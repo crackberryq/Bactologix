@@ -59,11 +59,11 @@ def test_inspect_and_extend_from_basis_setup(tmp_path):
         page.get_by_role('button', name='Continue to settings', exact=True).click()
         page.get_by_role('button', name='DeepSafe', exact=True).click()
         families = [
-            {'profile_id': '=SAMPLE()', 'comparator_reference_count': 3, 'seed_tree_ready': False,
+            {'profile_id': '=SAMPLE()', 'comparator_reference_count': 3, 'comparator_gap_count': 2, 'seed_tree_ready': False,
              'placement_status': 'declared', 'placement_panels': ['Example'], 'panel_statuses': [
                  {'panel_id': 'p1', 'display_name': 'Example', 'validation_status': 'in_review',
                   'calibration_status': 'pending'}]},
-            {'profile_id': 'control-B', 'comparator_reference_count': 0, 'seed_tree_ready': True,
+            {'profile_id': 'control-B', 'comparator_reference_count': 0, 'comparator_gap_count': 0, 'seed_tree_ready': True,
              'placement_status': 'unmatched', 'placement_panels': []},
             {'profile_id': 'control-C', 'comparator_reference_count': 1, 'seed_tree_ready': None,
              'placement_status': 'unknown', 'placement_panels': []}]
@@ -79,6 +79,8 @@ def test_inspect_and_extend_from_basis_setup(tmp_path):
         panel.get_by_text('View coverage by family (3)').click()
         table = panel.get_by_role('table', name='Coverage by family')
         expect(table.get_by_role('rowheader', name='=SAMPLE()')).to_be_visible()
+        expect(table.get_by_text('Missing comparison groups · 2', exact=True)).to_be_visible()
+        expect(table.get_by_text('Missing comparison groups · Unknown', exact=True)).to_be_visible()
         expect(table.get_by_text('Validation · in review', exact=False)).to_be_visible()
         expect(table.get_by_text('No exact label match')).to_be_visible()
         expect(table.locator('tbody tr').last.locator('td').last).to_contain_text('Unknown')
@@ -96,6 +98,7 @@ def test_inspect_and_extend_from_basis_setup(tmp_path):
         assert rows[0]['Family'] == "'=SAMPLE()"
         assert rows[0]['Panel ID'] == 'p1' and rows[0]['Validation'] == 'in_review'
         assert rows[1]['Comparator references'] == '0' and rows[2]['Seed tree'] == 'Unknown'
+        assert [r['Missing comparison groups'] for r in rows] == ['2', '0', 'Unknown']
         assert len(rows) == len(families)
 
         page.get_by_role('button', name='Manage DeepSafe references').click()

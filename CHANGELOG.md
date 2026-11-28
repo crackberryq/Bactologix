@@ -1,3 +1,7 @@
+## 0.1.0a155.dev2 — Track comparator gaps by family
+
+Family coverage and its TSV export include each profile’s recorded comparator gaps. The follow-up dialog keeps advanced settings attached to the review in which they were edited. Includes the guided follow-up and sequence settings introduced in dev1.
+
 ## 0.1.0a155.dev1 — Guided pipeline sequences and DeepSafe follow-up
 
 Review each pipeline’s settings within a sequence. Completed BaSIS screenings have a guided DeepSafe follow-up that shows the reference selection before creating the draft. The reference inventory distinguishes comparison coverage from the placement panels declared by the selected registry.

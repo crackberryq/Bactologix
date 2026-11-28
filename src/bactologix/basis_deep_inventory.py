@@ -202,8 +202,11 @@ def _seed_coverage(path, declarations):
             placement = 'No panel declares this label'
         counts[status] += 1
         n = group['reference_count']
+        missing_groups = group.get('missing_comparison_groups')
+        gap_count = len(missing_groups) if isinstance(missing_groups, list) else None
         families.append(dict(profile_id=family, comparator_reference_count=n, seed_tree_ready=group['tree_ready'],
-                             placement_status=status, placement_panels=names, panel_statuses=panels))
+                             comparator_gap_count=gap_count, placement_status=status, placement_panels=names,
+                             panel_statuses=panels))
         items.append(f'{family} · {n} seed comparators · {placement}')
     ready = sum(g['tree_ready'] for g in groups)
     detail = (f"{sum(g['reference_count'] for g in groups)} seed comparator references. "

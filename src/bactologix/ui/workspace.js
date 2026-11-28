@@ -144,6 +144,7 @@ function request(kind,payload={},background=false,swap=null){
  if(['poll_ui_task','cancel_ui_task'].includes(kind))U.pendingTaskToken=payload.token;
  U.background=background||observation;U.requestOrigin={kind,view:U.view,runId:U.runId,...(swap?{swap}:{})};
  if(payload.sequence_edit&&kind==='run_config_editor'){U.requestOrigin.sequenceEdit=payload.sequence_edit;U.requestOrigin.applyStep=payload.apply_step;}
+ if(kind==='apply_followup_options')U.requestOrigin.followup={id:U.modal?.id,epoch:U.asyncEpoch,text:payload.text};
  if(kind==='recheck_job_ownership')U.requestOrigin.jobId=payload.id;
  if(kind==='basis_deep_inventory')U.requestOrigin.inventoryKey=currentInventoryPanel()?.dataset.inventoryKey;
  if(kind==='inspect_run'&&runBy(payload.id))U.requestOrigin.checkRevision=runCheckRevision(runBy(payload.id));
@@ -1834,7 +1835,7 @@ function familyCoverageTable(row,key){
  <table class="family-coverage-table" aria-label="Coverage by family"><thead><tr><th scope="col">Family</th><th scope="col">Comparator references</th><th scope="col">Seed tree</th><th scope="col">Placement panel</th></tr></thead><tbody>${families.map(f=>{
   const panels=familyPanels(f),status=placementLabels[f.placement_status]||placementLabels.unknown;
   const panelDetails=panels.length?`<ul>${panels.map(p=>`<li><strong>${e(p.display_name||p.panel_id||'Unnamed panel')}</strong>${p.panel_id&&p.panel_id!==p.display_name?` <code>${e(p.panel_id)}</code>`:''}<small>Validation · ${e((p.validation_status||'unknown').replaceAll('_',' '))}<br>Calibration · ${e((p.calibration_status||'unknown').replaceAll('_',' '))}</small></li>`).join('')}</ul>`:'';
-  return `<tr><th scope="row">${e(f.profile_id)}</th><td><span class="family-mobile-label" aria-hidden="true">Comparator references</span>${e(f.comparator_reference_count??'Unknown')}</td><td><span class="family-mobile-label" aria-hidden="true">Seed tree</span>${seedReadiness(f)}</td><td><span class="family-mobile-label" aria-hidden="true">Placement panel</span>${e(status)}${panelDetails}</td></tr>`;
+  return `<tr><th scope="row">${e(f.profile_id)}</th><td><span class="family-mobile-label" aria-hidden="true">Comparator references</span>${e(f.comparator_reference_count??'Unknown')}<small>Missing comparison groups · ${e(f.comparator_gap_count??'Unknown')}</small></td><td><span class="family-mobile-label" aria-hidden="true">Seed tree</span>${seedReadiness(f)}</td><td><span class="family-mobile-label" aria-hidden="true">Placement panel</span>${e(status)}${panelDetails}</td></tr>`;
  }).join('')}</tbody></table></details>
  <div class="button-row">${btn('download-family-coverage','Download coverage TSV',false,'','download')}</div>`;
 }
@@ -1843,11 +1844,11 @@ function downloadFamilyCoverage(){
  if(!panel||panel.dataset.inventoryKey!==cached?.key)return;
  const inventory=cached.inventory,row=inventory?.rows.find(r=>r.label==='Seed family coverage'&&Array.isArray(r.families));
  if(!row?.families.length)return;
- const rows=[['Source','Version','Family','Comparator references','Seed tree','Placement status','Panel ID','Panel','Validation','Calibration']];
+ const rows=[['Source','Version','Family','Comparator references','Missing comparison groups','Seed tree','Placement status','Panel ID','Panel','Validation','Calibration']];
  for(const family of row.families){
   const panels=familyPanels(family);
   for(const entry of panels.length?panels:[null]){
-   rows.push([inventory.source,inventory.version,family.profile_id,family.comparator_reference_count??'Unknown',seedReadiness(family),
+   rows.push([inventory.source,inventory.version,family.profile_id,family.comparator_reference_count??'Unknown',family.comparator_gap_count??'Unknown',seedReadiness(family),
     placementLabels[family.placement_status]||placementLabels.unknown,entry?.panel_id,entry?.display_name,
     entry?(entry.validation_status||'unknown'):'',entry?(entry.calibration_status||'unknown'):'']);
   }
@@ -3031,7 +3032,9 @@ if(U.requestOrigin?.kind==='basis_deep_inventory'&&(response.inventory||!respons
  U.deepInventory={key:U.requestOrigin.inventoryKey,inventory:response.inventory,error:response.ok?'':response.message};
  if(!response.ok)U.error='';
 }
-if(response.followup_options&&U.modal?.kind==='followup'){
+if(response.followup_options&&U.modal?.kind==='followup'&&U.modal.editOptions&&
+ U.requestOrigin?.followup?.id===U.modal.id&&U.requestOrigin.followup.epoch===U.asyncEpoch&&
+ U.requestOrigin.followup.text===val('followup-edit-'+U.modal.id)){
  const id=U.modal.id,options=response.followup_options;U.modal.editOptions=false;
  setDraft('followup-yaml-'+id,options.text);setDraft('followup-enabled-'+id,options.enabled);
  const toggle=$('#followup-enabled-'+id);if(toggle)toggle.checked=options.enabled;

@@ -92,8 +92,8 @@ def test_family_coverage_uses_only_labels_declared_by_the_selected_registry(tmp_
     profile_dir = tmp_path / 'seed/profiles'
     profile_dir.mkdir(parents=True)
     put(profile_dir.parent / 'coverage.json', [
-        dict(profile_id='Family A', reference_count=3, tree_ready=False),
-        dict(profile_id='Family AB', reference_count=0, tree_ready=True),
+        dict(profile_id='Family A', reference_count=3, tree_ready=False, missing_comparison_groups=['A', 'B']),
+        dict(profile_id='Family AB', reference_count=0, tree_ready=True, missing_comparison_groups=[]),
         dict(profile_id='Family B', reference_count=4, tree_ready=False),
     ])
     first = registry('First')['panels'][0]
@@ -109,6 +109,7 @@ def test_family_coverage_uses_only_labels_declared_by_the_selected_registry(tmp_
     assert '7 seed comparator references' in row['detail']
     assert any('placement is off' in note for note in view['notes'])
     a, ab, b = row['families']
+    assert [entry['comparator_gap_count'] for entry in (a, ab, b)] == [2, 0, None]
     assert a['placement_panels'] == ['First', 'Second']
     assert a['panel_statuses'] == [
         dict(panel_id='First', display_name='First', validation_status='reviewed', calibration_status='pending'),
