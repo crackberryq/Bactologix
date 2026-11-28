@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from bactologix import basis_catalog_builder as builder
 from bactologix.store import Store
+from bactologix.ui_backend import dispatch, handle_request
 
 
 class BasisCatalogTests(unittest.TestCase):
@@ -101,3 +102,57 @@ class BasisCatalogTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][-3:], ['draft-doi', '--', '10.1234/example'])
         self.assertEqual(json.loads(result['text']), doc)
         self.assertFalse(self.store.all(builder.RESULTS))
+
+    def test_completed_doi_lookup_collects_metadata_and_cancelled_lookup_keeps_catalog_empty(self):
+        document = {'name': 'Papers', 'version': '1', 'schema': 'basis-reference-catalog-spec-v1',
+                    'records': [{'id': 'paper-1', 'kind': 'reference', 'status': 'pending', 'citation': 'Paper one'}]}
+        result = {'download': {'text': json.dumps(document)}}
+        task = {'kind': 'basis_catalog_doi', 'status': 'cancelled', 'result': result}
+        with patch('bactologix.async_tasks.poll', return_value=task):
+            def poll(request_id):
+                return handle_request(self.store, {'id': request_id, 'kind': 'poll_ui_task',
+                                                   'payload': {'token': 't'}}, {})
+            self.assertTrue(poll('first')['ok'])
+            self.assertEqual(dispatch(self.store, 'basis_item_list', {})['basis_items']['total'], 0)
+            task['status'] = 'completed'
+            self.assertTrue(poll('second')['ok'])
+            self.assertTrue(poll('third')['ok'])
+        rows = dispatch(self.store, 'basis_item_list', {})['basis_items']['items']
+        self.assertEqual([(row['id'], row['review_status']) for row in rows], [('paper-1', 'Unreviewed')])
+
+    def test_verified_catalog_intake_and_review_of_one_named_part(self):
+        request = builder.request(self.store, 'build', str(self.spec))
+        dest = self.store.home / 'resources/basis-catalogs/built'
+        dest.mkdir(parents=True)
+        contents = {'schema': 'basis-reference-catalog-v1', 'name': 'Example', 'version': 'one',
+                    'records': [{'id': ref, 'kind': 'reference', 'citation': ref, 'status': status}
+                                for ref, status in [('one', 'approved'), ('two', 'pending')]]}
+        raw = json.dumps(contents).encode()
+        (dest / 'catalog.json').write_bytes(raw)
+        receipt = dict(schema='basis-reference-catalog-status-v1', name='Example', version='one',
+                       approved=1, pending=1, excluded=0, placement_registry=None, output=str(dest),
+                       catalog_sha256=hashlib.sha256(raw).hexdigest())
+        self.execute(request, 'built', receipt)
+        page = dispatch(self.store, 'basis_item_list', {})['basis_items']
+        self.assertEqual(page['total'], 2)
+        self.assertEqual({r['review_status'] for r in page['items']}, {'Unreviewed'})
+        key = next(r['key'] for r in page['items'] if r['id'] == 'one')
+        evidence = dict(item_key=key, reviewer='Reviewer A', recorded_by='Curator B',
+                        reviewed_on='2026-11-28', notes='Decision received by email.')
+        for scope, part in [(None, ''), ('part', '  '), ('item', 'Section 2')]:
+            with self.assertRaises(ValueError):
+                dispatch(self.store, 'basis_item_record', {**evidence, 'scope': scope, 'part': part})
+        row = dispatch(self.store, 'basis_item_record',
+                       dict(evidence, scope='part', part='Section 2'))['basis_item']
+        self.assertEqual(row['review_status'], 'Partially reviewed')
+        exported = dispatch(self.store, 'basis_item_export', {'item_key': key, 'part': 'Section 2'})
+        doc = json.loads(exported['download']['text'])
+        self.assertEqual(len(doc['items']), 1)
+        self.assertEqual([r['part'] for r in doc['items'][0]['reviews']], ['Section 2'])
+        result = dispatch(self.store, 'basis_item_import', {'document': doc})
+        self.assertEqual(result['basis_items']['total'], 2)
+        self.assertEqual(len(dispatch(self.store, 'basis_item_get', {'item_key': key})['basis_item']['reviews']), 1)
+        self.assertEqual(dispatch(self.store, 'basis_item_collect', {'catalog_id': 'built'})['basis_items']['total'], 2)
+        (dest / 'catalog.json').write_bytes(raw + b' ')
+        with self.assertRaisesRegex(ValueError, 'differs'):
+            dispatch(self.store, 'basis_item_collect', {'catalog_id': 'built'})

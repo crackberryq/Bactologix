@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import subprocess
+import sqlite3
 from tempfile import TemporaryFile
 
 from .channels import owned
@@ -141,6 +142,21 @@ def execute(ctx):
         raise ValueError('The reported catalog location differs from the requested directory.')
     row = {**receipt, **payload, 'job': ctx.job['id']}
     ctx.store.put(RESULTS, ctx.job['id'], row)
+    from . import basis_item_reviews
+    from .basis_deep_inventory import _read, package_manifest
+    try:
+        if action == 'check':
+            raw = _read(Path(payload['spec']))
+            if hashlib.sha256(raw).hexdigest() != payload['spec_sha256']:
+                raise ValueError('The specification changed after the native check.')
+            document = json.loads(raw)
+        else:
+            _, _, document = package_manifest(ctx.store, payload.get('build_id') or ctx.job['id'])
+        added = basis_item_reviews.collect(ctx.store, document)
+        ctx.write(f"Working catalog · {added['added_items']} new item revisions.")
+    except (OSError, ValueError, sqlite3.OperationalError) as exc:
+        # A verified native package remains usable if the separate review index is unavailable.
+        ctx.write(f"The native catalog {action} succeeded. Working catalog intake was skipped: {exc}")
     ctx.write(f"{row['name']} {row['version']} · {row['approved']} approved, "
               f"{row['pending']} pending, {row['excluded']} excluded.")
     if row['output']:

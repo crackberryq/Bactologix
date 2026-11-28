@@ -24,6 +24,14 @@ Open **Pipelines & databases → Databases & models → BaSIS** to choose the in
 
 A catalog records sources, citations, licensing and review decisions. Approved supporting files are archived with the package. An approved placement registry can be selected for a new follow-up. To change placement coverage, supply the complete researcher-reviewed registry, including each panel you intend to keep, and select the replacement option. The new version keeps the former registry as supporting evidence. Select the new catalog when reviewing a follow-up draft. To change the complete comparison bundle used by ordinary runs, choose the prepared BaSIS resource folder with its receipt in **Databases & models** and save the selection for future runs.
 
+### Collaborate on individual catalog entries
+
+You can collect and share references before anyone reviews them. In **Pipelines & databases → Databases & models → BaSIS**, open the item reviews for a reference revision. Choose the whole entry or give the part you checked a precise name, such as “Table 2, rows 4–6”. A named-part review leaves the rest of the entry open for review. Other entries keep their own status.
+
+If a colleague emails you a decision, select the matching revision, record your colleague as the reviewer and yourself as the person entering the review. Include the date, the exact part and the colleague’s finding. Different researchers can record independent reviews. A changed revision starts its own review history.
+
+The collection exchange includes unreviewed references and can travel by email. To return reviews of a named part, find it in **Review history** and choose **Export this part’s reviews**. The recipient imports the file to merge those reviews. Repeat imports keep a single copy of each review. These JSON exchanges contain the reference metadata and review records. Share source documents separately when colleagues need the underlying files. A review records what someone examined. The analysis configuration determines which resources DeepSafe uses.
+
 ## Source and release compatibility
 
 Refresh the BaSIS release catalogue and install `v0.4.0a4`. This release is

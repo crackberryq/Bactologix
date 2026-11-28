@@ -898,3 +898,29 @@ td{padding:18px 20px;line-height:1.55}
   .family-coverage-table tbody th, .family-coverage-table td { padding: 2px 0; border: 0; }
   .family-mobile-label { display: inline; color: var(--muted); font-weight: 500; margin-right: 8px; }
 }
+
+.review-entry, .review-exchange, .review-history { margin: 18px 0; border-top: 1px solid var(--border); padding-top: 16px; }
+.review-entry h3, .reference-reviews h3, .reference-reviews h4 { margin: 0 0 6px; }
+.review-entry p, .reference-reviews p { margin: 4px 0 10px; }
+.reference-reviews { min-width: 0; overflow-wrap: anywhere; }
+.reference-reviews .review-search { display: flex; align-items: end; gap: 8px; }
+.reference-reviews .review-search .field { flex: 1; margin: 0; }
+.review-item-list, .review-scope ul { list-style: none; padding: 0; }
+.review-item-list>li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-block-end: 1px solid var(--border); }
+.review-item-list>li>div { min-width: 0; }
+.review-item-list>li>.btn { flex-shrink: 0; }
+.review-item-list p { color: var(--ink); }
+.review-item-list small, .review-pagination>span, .review-scope .secondary-line { color: var(--muted); }
+.review-pagination { align-items: center; }
+.review-item-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.review-item-list strong { margin-inline-end: 8px; }
+.review-item-form { margin: 16px 0; padding: 16px; background: var(--paper); border: 1px solid var(--border); border-radius: 8px; }
+.review-form-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr)); gap: 12px; }
+.review-scope { padding: 12px 0; border-block-end: 1px solid var(--border); }
+.review-scope li+li { margin-top: 10px; }
+.review-file-label { position: relative; display: inline-flex; cursor: pointer; }
+.review-file-label input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.review-file-label:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media(max-width:600px) {
+ .review-item-list>li { align-items: flex-start; flex-direction: column; gap: 6px; }
+}

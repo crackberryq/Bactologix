@@ -1,3 +1,7 @@
+## 0.1.0a156.dev1 — Share reviews of individual BaSIS catalog entries
+
+Collect references before review and record which revision or named part a colleague checked. Share the collection with its unreviewed entries, or return the reviews of a selected part.
+
 ## 0.1.0a155.dev2 — Track comparator gaps by family
 
 Family coverage and its TSV export include each profile’s recorded comparator gaps. The follow-up dialog keeps advanced settings attached to the review in which they were edited. Includes the guided follow-up and sequence settings introduced in dev1.

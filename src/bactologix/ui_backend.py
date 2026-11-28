@@ -26,7 +26,7 @@ from . import databases, updates, hardware, methods, telemetry, support, worksta
 from . import setup_state, assessment, compute_memory, variants
 from . import isolate_actions, output_inputs
 from . import desktop, trajectory_preview
-from . import reference_catalog, basis_catalog_builder, basis_catalog_extension
+from . import reference_catalog, basis_catalog_builder, basis_catalog_extension, basis_item_reviews
 from . import database_builder, followup, maintenance, database_runs, run_config, run_revisions, default_config, installations, readiness
 
 _SNAPSHOTS = {}
@@ -296,6 +296,49 @@ def _run_detail(store, run, *, just_created=False):
     return {"detail": run, "keep_modal": True}
 
 
+def _basis_item_action(store, kind, p):
+    if store.channel != 'dev':
+        raise ValueError('Catalog item reviews are available in Bactologix Dev.')
+    key = p.get('item_key')
+    response = {'keep_modal': True}
+    if kind == 'basis_item_export':
+        document = basis_item_reviews.exchange(store, key, p.get('part'))
+        name = 'basis-item-reviews.json' if key else 'basis-working-catalog.json'
+        response['download'] = {'name': name, 'type': 'application/json',
+                                'text': json.dumps(document, indent=2, ensure_ascii=False) + '\n'}
+        return response
+    if kind == 'basis_item_get':
+        response['basis_item'] = basis_item_reviews.get_item(store, key)
+        return response
+    if kind == 'basis_item_record':
+        scope, part = p.get('scope'), p.get('part', '')
+        if scope not in ('item', 'part') or not isinstance(part, str):
+            raise ValueError('Choose the scope of this review.')
+        if scope == 'part' and not part.strip():
+            raise ValueError('Name the part that was reviewed.')
+        if scope == 'item' and part:
+            raise ValueError('Clear the part name before recording a whole-item review.')
+        basis_item_reviews.record_review(store, key, reviewer=p.get('reviewer'),
+                                         reviewed_on=p.get('reviewed_on'), recorded_by=p.get('recorded_by'),
+                                         part=part, notes=p.get('notes', ''))
+        response['basis_item'] = basis_item_reviews.get_item(store, key)
+        response['message'] = 'Review recorded for the selected part.' if p.get('part') else 'Review recorded for this item.'
+    elif kind in ('basis_item_collect', 'basis_item_import'):
+        if kind == 'basis_item_collect' and 'catalog_id' in p:
+            from .basis_deep_inventory import package_manifest
+            _, _, document = package_manifest(store, p['catalog_id'])
+        else:
+            document = p.get('document')
+        added = basis_item_reviews.merge(store, document)
+        response['message'] = (f"Added {added['added_items']} item revisions and "
+                               f"{added['added_reviews']} review records.")
+    elif kind != 'basis_item_list':
+        raise ValueError('Unknown catalog review action.')
+    response['basis_items'] = basis_item_reviews.page(store, query=p.get('query', ''),
+                                                     offset=p.get('offset', 0), limit=p.get('limit', 25))
+    return response
+
+
 def dispatch(store, kind, p):
     """Only named UI commands are allowed. Browser-supplied objects are not trusted."""
     if not isinstance(p, dict):
@@ -482,6 +525,9 @@ def dispatch(store, kind, p):
         return {'inventory': inspect_inventory(store, catalog_id=p.get('catalog_id'), installation=p.get('installation'),
                 deep=p.get('deep'), resources_directory=p.get('resources_directory'), scope=p.get('scope'),
                 resource_receipts=p.get('resource_receipts')), 'keep_modal': True}
+    if kind in {'basis_item_list', 'basis_item_get', 'basis_item_record', 'basis_item_collect',
+                'basis_item_import', 'basis_item_export'}:
+        return _basis_item_action(store, kind, p)
     if kind == 'basis_catalog_doi':
         return {'download': basis_catalog_builder.citation_draft(store, p.get('doi')), 'keep_modal': True}
     if kind == 'basis_catalog_template':
@@ -490,8 +536,11 @@ def dispatch(store, kind, p):
         spec = basis_catalog_extension.create(store, p.get('id'), p.get('version'), p.get('additions'),
                                               p.get('reviewer'), p.get('replace_registry', False), p.get('base_identity'),
                                               p.get('license'))
-        return {'basis_extension_spec': spec, 'keep_modal': True,
-                'message': 'New catalog manifest prepared. Check the combined records, then build this version.'}
+        draft = store.get(basis_catalog_extension.DRAFTS, Path(spec).stem) or {}
+        message = 'New catalog manifest prepared. Check the combined records, then build this version.'
+        if draft.get('review_intake_error'):
+            message += ' Could not add its records to the working catalog: ' + draft['review_intake_error']
+        return {'basis_extension_spec': spec, 'keep_modal': True, 'message': message}
     if kind == 'basis_catalog_job':
         payload = basis_catalog_builder.request(store, p.get('action'), p.get('spec'), p.get('id'))
         basis_catalog_extension.bind_parent(store, payload)
@@ -1083,7 +1132,12 @@ def handle_request(store, request, session):
             value = {'async_task': async_tasks.submit(store, owner, request['id'], kind, payload), 'keep_modal': True}
         elif kind in {'poll_ui_task', 'cancel_ui_task'}:
             action = async_tasks.poll if kind == 'poll_ui_task' else async_tasks.cancel
-            value = {'async_task': action(store, owner, payload.get('token')), 'keep_modal': True}
+            task = action(store, owner, payload.get('token'))
+            if kind == 'poll_ui_task' and task['kind'] == 'basis_catalog_doi' and task['status'] == 'completed':
+                # A cancelled, expired, or stale background lookup must never add a record.
+                citation = json.loads(task['result']['download']['text'])
+                basis_item_reviews.collect(store, citation)
+            value = {'async_task': task, 'keep_modal': True}
         elif kind in {'inspect_run', 'inspect_results', 'job_log', 'job_metrics',
                       'inspect_workstation', 'isolate_export_receipt'}:
             # These same read requests drive the automatic active-job poll.

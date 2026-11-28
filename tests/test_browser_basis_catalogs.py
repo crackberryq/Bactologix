@@ -1,12 +1,13 @@
 """DeepSafe inventory, versioned extension and preserved draft navigation."""
 import csv
+import json
 import os
 
 import pytest
 
 from bactologix import run_config
 from bactologix.store import Store
-from test_browser import render_component
+from test_browser import open_databases, render_component
 
 pytestmark = pytest.mark.skipif(os.environ.get('BACTOLOGIX_BROWSER_TESTS') != '1',
                                 reason='Enable the browser acceptance job to run Chromium')
@@ -127,7 +128,7 @@ def test_inspect_and_extend_from_basis_setup(tmp_path):
         page.get_by_label('Add records from').select_option('citation')
         page.get_by_label('Reference ID').fill('control-notes')
         page.get_by_label('Citation', exact=True).fill('Calibration study')
-        page.get_by_label('Reviewed by').fill('Test curator')
+        page.get_by_label('Inclusion approved by').fill('Test curator')
         expect(prepare).to_be_enabled()
         prepare.click()
         extension = respond('basis_catalog_extension', basis_extension_spec='/local/combined.json')
@@ -140,5 +141,127 @@ def test_inspect_and_extend_from_basis_setup(tmp_path):
         page.get_by_role('button', name='Resume editing', exact=True).click()
         respond('basis_deep_inventory', inventory=inventory('Configured draft resources'))
         expect(page.get_by_text('Configured draft resources', exact=False).first).to_be_visible()
+        assert not errors
+        browser.close()
+
+
+def test_review_only_the_named_part_and_exchange_with_a_colleague(tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+    from bactologix.ui_backend import dispatch
+
+    native = {'schema': 'basis-reference-catalog-spec-v1', 'records': [
+        {'id': 'field-notes', 'kind': 'reference', 'source': 'https://example.org/notes',
+         'citation': 'Field notebook', 'source_version': 'Edition 1', 'sha256': 'a' * 64,
+         'path': '/private/sender/field-notes', 'status': 'pending'},
+        {'id': 'control-paper', 'kind': 'reference', 'citation': 'Research note',
+         'status': 'approved', 'source': '/private/sender/local-note'}]}
+    errors = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+
+        def interact(page, store, kind):
+            page.wait_for_function('k=>window.acceptanceEvents.at(-1)?.value.kind===k', arg=kind)
+            event = page.evaluate('window.acceptanceEvents.at(-1).value')
+            result = dispatch(store, kind, event['payload'])
+            page.evaluate('r=>window.acceptanceRender(r)', {'id': event['id'], 'ok': True, **result})
+            return result
+
+        def open_collection(name):
+            store = Store(tmp_path / name)
+            store.channel = 'dev'
+            page = browser.new_page(viewport={'width': 1440, 'height': 1000})
+            page.set_default_timeout(6000)
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.route('http://workspace.test/**', lambda r: r.fulfill(body='<html><body></body></html>'))
+            page.goto('http://workspace.test/')
+            render_component(page, store)
+            open_databases(page)
+            page.locator('[data-action="database-tool"][data-id="basis"]').click()
+            interact(page, store, 'basis_deep_inventory')
+            page.get_by_role('button', name='Open item reviews').click()
+            interact(page, store, 'basis_item_list')
+            return page, store
+
+        def upload(page, store, filename):
+            page.locator('#basis-review-upload').set_input_files(filename)
+            return interact(page, store, 'basis_item_import')
+
+        def download(page, store, filename):
+            with page.expect_download() as dl:
+                interact(page, store, 'basis_item_export')
+            dl.value.save_as(filename)
+            return json.loads(filename.read_text())
+
+        def row(page, reference):
+            return page.locator('.review-item-list li').filter(has_text=reference)
+
+        def open_item(page, store, reference):
+            row(page, reference).get_by_role('button', name='View item').click()
+            interact(page, store, 'basis_item_get')
+
+        def back(page, store):
+            page.get_by_role('button', name='Back to item reviews').click()
+            interact(page, store, 'basis_item_list')
+
+        author, home = open_collection('author')
+        manifest = tmp_path / 'native.json'
+        manifest.write_text(json.dumps(native))
+        upload(author, home, manifest)
+        for record in native['records']:
+            expect(row(author, record['id'])).to_contain_text('Unreviewed')
+        author.get_by_role('button', name='Export review index').click()
+        index_file = tmp_path / 'catalog.json'
+        index = download(author, home, index_file)
+        assert len(index['items']) == 2 and all(not r['reviews'] for r in index['items'])
+        assert '/private/sender' not in index_file.read_text()
+
+        peer, lab = open_collection('colleague')
+        upload(peer, lab, index_file)
+        open_item(peer, lab, 'field-notes')
+        peer.set_viewport_size({'width': 390, 'height': 844})
+        detail = peer.get_by_role('dialog', name='Reference item')
+        assert detail.evaluate('dialog => dialog.scrollWidth <= dialog.clientWidth + 1')
+        expect(peer.get_by_text('a' * 64, exact=True)).to_be_visible()
+        expect(peer.get_by_role('link', name='Open source')).to_have_attribute('href', 'https://example.org/notes')
+        for part in ('Table 2', 'Methods'):
+            peer.get_by_role('button', name='Record review').click()
+            expect(peer.get_by_label('Reviewed scope')).to_have_value('part')
+            peer.get_by_label('Reviewed by').fill('Peer A')
+            peer.get_by_label('Recorded by').fill('Peer B')
+            peer.get_by_label('Date reviewed').fill('2026-10-20')
+            peer.get_by_label('Review notes').fill('Received by email. ' + part)
+            peer.get_by_label('Part reviewed').fill('   ')
+            expect(peer.get_by_role('button', name='Save review')).to_be_disabled()
+            peer.get_by_label('Part reviewed').fill(part)
+            peer.get_by_label('Reviewed scope').select_option('item')
+            expect(peer.get_by_label('Part reviewed')).to_have_count(0)
+            peer.get_by_label('Reviewed scope').select_option('part')
+            expect(peer.get_by_label('Part reviewed')).to_have_value(part)
+            peer.get_by_role('button', name='Save review').click()
+            interact(peer, lab, 'basis_item_record')
+            expect(peer.get_by_text('Partially reviewed', exact=True)).to_be_visible()
+        peer.locator('.review-scope').filter(has=peer.get_by_role('heading', name='Table 2')).get_by_role(
+            'button', name='Export this part’s reviews').click()
+        scoped_file = tmp_path / 'table2.json'
+        scoped = download(peer, lab, scoped_file)
+        assert [r['id'] for r in scoped['items']] == ['field-notes']
+        assert [r['part'] for r in scoped['items'][0]['reviews']] == ['Table 2']
+        assert 'Methods' not in scoped_file.read_text()
+
+        for _ in range(2):
+            upload(author, home, scoped_file)
+        expect(row(author, 'field-notes')).to_contain_text('Partially reviewed')
+        expect(row(author, 'control-paper')).to_contain_text('Unreviewed')
+        open_item(author, home, 'field-notes')
+        expect(author.locator('.review-scope')).to_have_count(1)
+        history = author.locator('.review-scope li')
+        expect(history).to_have_count(1)
+        expect(history).to_contain_text('Peer A · 2026-10-20')
+        expect(history).to_contain_text('Recorded by Peer B')
+        expect(history).to_contain_text('Received by email. Table 2')
+        back(author, home)
+        open_item(author, home, 'control-paper')
+        expect(author.get_by_text('Citation metadata only', exact=False)).to_be_visible()
+        expect(author.get_by_text('No reviews recorded for this revision.')).to_be_visible()
         assert not errors
         browser.close()

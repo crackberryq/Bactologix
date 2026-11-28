@@ -1,8 +1,8 @@
-# Bactologix 0.1.0a155.dev2 — Experimental development
+# Bactologix 0.1.0a156.dev1 — Experimental development
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 
-In a BaSIS draft, open **Settings → DeepSafe** to inspect the comparison references, documented gaps and available placement panels. To manage your own version, open **Pipelines & databases → Databases & models → BaSIS**. [Working with DeepSafe references](docs/REVIEWED_FOLLOWUP.md#working-with-deepsafe-references)
+In a BaSIS draft, open **Settings → DeepSafe** to inspect the comparison references, documented gaps and available placement panels. To manage your own version, open **Pipelines & databases → Databases & models → BaSIS**. [Working with DeepSafe references](docs/REVIEWED_FOLLOWUP.md#working-with-deepsafe-references) · [Collaborating on item reviews](docs/REVIEWED_FOLLOWUP.md#collaborate-on-individual-catalog-entries)
 
 [HybAs manifest inputs](docs/hybas-manifests.md)
 

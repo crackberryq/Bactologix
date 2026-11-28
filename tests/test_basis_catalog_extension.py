@@ -67,6 +67,17 @@ class CatalogExtensionTests(unittest.TestCase):
         self.assertEqual(spec['records'][-1]['citation'], 'Study notes')
         self.assertNotIn('path', spec['records'][-1])
 
+    def test_extension_records_items_without_attesting_and_keeps_draft_if_index_unavailable(self):
+        from bactologix import basis_item_reviews
+        draft = self.create()
+        page = basis_item_reviews.page(self.store)
+        self.assertEqual(page['total'], len(json.loads(draft.read_text())['records']))
+        self.assertEqual({i['review_status'] for i in page['items']}, {'Unreviewed'})
+        with patch.object(basis_item_reviews, 'collect', side_effect=ValueError('unreadable optional metadata')):
+            other = self.create(version='3')
+        self.assertTrue(other.is_file())
+        self.assertIn('unreadable optional metadata', self.store.get(extension.DRAFTS, other.stem)['review_intake_error'])
+
     def test_rejects_ambiguous_parent_records_and_modified_package(self):
         with self.assertRaisesRegex(ValueError, 'different version'):
             self.create(version='1')

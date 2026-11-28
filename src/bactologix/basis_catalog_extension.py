@@ -2,11 +2,12 @@
 import hashlib
 import json
 import os
+import sqlite3
 from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from . import basis_catalog_builder
+from . import basis_catalog_builder, basis_item_reviews
 from .basis_deep_inventory import _read, package_manifest, workspace_extension_source
 from .channels import owned
 from .local import git_read, host_path, local_path
@@ -222,7 +223,12 @@ def create(store, build_id, version, additions, reviewer='', replace_registry=Fa
             if output.is_symlink() or not output.is_file() or output.read_bytes() != data:
                 raise ValueError('A saved extension draft has changed. Restore it or choose another version.')
     lineage = {**parent, 'name': name, 'version': old_version}
-    store.put(DRAFTS, identity, {'path': str(output), 'spec_sha256': digest, 'parent': lineage})
+    draft = {'path': str(output), 'spec_sha256': digest, 'parent': lineage}
+    try:
+        basis_item_reviews.collect(store, spec)
+    except (OSError, ValueError, sqlite3.OperationalError) as exc:
+        draft['review_intake_error'] = str(exc)
+    store.put(DRAFTS, identity, draft)
     return str(output)
 
 

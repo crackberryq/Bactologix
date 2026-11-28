@@ -1912,6 +1912,83 @@ function catalogExtensionReady(id,mode,previous){
  const version=catalogExtensionValue('version');
  return !!(version&&version.toLowerCase()!==String(previous||'').trim().toLowerCase()&&catalogAdditions(mode)&&(!['bundled','workspace'].includes(id)||catalogExtensionValue('reviewer'))&&(id!=='workspace'||catalogExtensionValue('license')));
 }
+function reviewListRequest(offset=0){
+ return {query:U.itemReviewQuery||'',offset,limit:25};
+}
+function reviewStatus(status){
+ return badge(status,status==='Reviewed'?'green':status==='Partially reviewed'?'amber':'');
+}
+function itemReviewList(){
+ const page=U.itemReviewPage;
+ const search=field('basis-review-query','Find a reference','','search','maxlength="400"');
+ const results=page?.items||[];
+ let list='<p class="settings-note" role="status">Loading reference items…</p>';
+ if(page&&results.length){
+  list=`<ul class="review-item-list">${results.map(row=>`<li><div><strong>${e(row.id)}</strong>
+    ${reviewStatus(row.review_status)}<p>${e(row.citation||row.source||'Citation unavailable')}</p>
+    <small>${e(row.source_version||'Source version unrecorded')} · Item revision ${e(row.key.slice(0,12))}</small></div>
+    ${btn('basis-review-item','View item',false,row.key)}</li>`).join('')}</ul>
+   <div class="button-row review-pagination">${btn('basis-review-prev','Previous',false,'','',page.offset===0)}
+   <span>${page.offset+1}–${page.offset+results.length} of ${page.total}</span>
+   ${btn('basis-review-next','Next',false,'','',page.offset+results.length>=page.total)}</div>`;
+ }else if(page){
+  list=`<p class="research-empty" role="status">${U.itemReviewQuery?'No matching reference items.':'Your review collection is empty. Import a catalog or look up a citation to add items.'}</p>`;
+ }
+ return `<section class="reference-reviews" aria-label="Reference collection">
+ <div class="review-search">${search}${btn('basis-review-search','Search')}</div>${list}
+ <section class="review-exchange"><h3>Share with colleagues</h3>
+ <p>The index includes reviewed and unreviewed items, their citations and revisions, and any recorded review scopes, names, dates and notes. Reference files are shared separately.</p>
+ <div class="button-row">${btn('basis-review-export','Export review index',false,'','download')}
+ <label class="btn review-file-label">Import catalog or reviews<input id="basis-review-upload" type="file" accept=".json,application/json"></label></div>
+ </section></section>`;
+}
+function reviewFormReady(){
+ const form=$('.review-item-form');
+ if(!form||!form.checkValidity())return false;
+ const required=form.querySelectorAll('input[required]');
+ return [...required].every(input=>input.value.trim());
+}
+function reviewDetail(item,editing){
+ if(!item)return '<p role="status">Loading item details…</p>';
+ const reviews=item.reviews||[],parts=[...new Set(reviews.map(r=>r.part))];
+ const history=parts.map((part,index)=>{
+  const descriptions=reviews.filter(r=>r.part===part).map(r=>`<li><strong>${e(r.reviewer)}</strong> · ${e(r.reviewed_on)}
+   <span class="secondary-line">Recorded by ${e(r.recorded_by)}</span>${r.notes?`<p>${e(r.notes)}</p>`:''}</li>`).join('');
+  return `<section class="review-scope"><h4>${e(part||'Entire item')}</h4><ul>${descriptions}</ul>
+   ${btn('basis-review-export-scope',part?'Export this part’s reviews':'Export whole-item reviews',false,String(index),'download')}</section>`;
+ }).join('');
+ const links=[];
+ for(const value of [item.source,item.citation]){
+  try{
+   const url=new URL(value);
+   if(/^https?:$/.test(url.protocol)&&!url.username&&!url.password&&!links.includes(url.href))links.push(url.href);
+  }catch{}
+ }
+ const named=val('basis-review-scope','part')==='part';
+ const form=editing?`<form class="review-item-form"><h3>Record a review</h3>
+  ${select('basis-review-scope','Reviewed scope',[['part','Named part of this item'],['item','Entire item']],'part')}
+  ${named?field('basis-review-part','Part reviewed','','text','required maxlength="500" placeholder="For example, Table 2 or the source attribution"'):''}
+  <div class="review-form-fields">${field('basis-review-reviewer','Reviewed by','','text','required maxlength="500"')}
+  ${field('basis-review-recorder','Recorded by','','text','required maxlength="500"')}
+  ${field('basis-review-date','Date reviewed','','date','required')}</div>
+  ${area('basis-review-notes','Review notes','','rows="3" maxlength="5000" placeholder="What was checked? You can record a colleague’s emailed findings here."')}
+  <div class="button-row">${btn('basis-review-save','Save review',true)}${btn('basis-review-cancel','Cancel')}</div></form>`
+  :item.sha256||item.citation||item.source?btn('basis-review-start','Record review',true):'<p class="settings-note">Import a source, citation or file checksum to identify the item being reviewed.</p>';
+ return `<section class="reference-reviews"><div class="review-item-heading"><h3>${e(item.id)}</h3>${reviewStatus(item.review_status)}</div>
+  <p>${e(item.citation||'Citation unavailable')}</p>${item.source?`<small class="secondary-line">Source · ${e(item.source)}</small>`:''}
+  ${links.map((url,i)=>`<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${i?'Open citation':'Open source'}</a>`).join(' · ')}
+  <p class="settings-note">${item.source_version?`Source version · ${e(item.source_version)}<br>`:''}
+  ${item.sha256?`File SHA256 · <code>${e(item.sha256)}</code>`:'Citation metadata only · File content has no recorded checksum'}
+  <br>Item revision · <code>${e(item.key)}</code></p>
+  ${form}<div class="review-history"><h3>Review history</h3>${history||'<p>No reviews recorded for this revision.</p>'}</div></section>`;
+}
+function beginItemReview(){
+ const today=new Date();
+ setDraft('basis-review-date',[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-'));
+ for(const field of ['reviewer','part','notes'])setDraft('basis-review-'+field,'');
+ setDraft('basis-review-scope','part');
+ U.modal.editReview=true;renderModal();$('#basis-review-part')?.focus();
+}
 function basisCatalogBuilder(){
  const builder=S.basis_catalog_builder;
  if(!builder)return '';
@@ -1929,6 +2006,8 @@ function basisCatalogBuilder(){
  return `<section id="basis-references" class="card"><div class="card-head"><h2>DeepSafe references</h2></div><div class="card-body">
  ${source}${basisInventoryPanel(payload,'catalogs',!selected?btn('basis-view-starter','Explore release starter',false,'','resources')+btn('basis-bundle-location','Choose a prepared bundle',false,'','folder'):'')}
  <p>Regular runs use the prepared reference bundle selected below. A catalog with an approved placement registry can be chosen when creating a follow-up draft.</p>
+ <section class="review-entry"><h3>Researcher reviews</h3><p>Record the exact item or part each colleague checked. Catalog inclusion is managed separately.</p>
+ <div class="button-row">${btn('basis-review-list','Open item reviews',false,'','file')}${recent.some(r=>r.job===selected)?btn('basis-review-collect','Add catalog items to review',false,selected,'plus'):''}</div></section>
  <details class="guided-details" id="basis-catalog-editor" ${U.catalogEditorOpen?'open':''}><summary>Build a researcher-curated catalog</summary>
  <p>Describe local reference files in a JSON manifest with their sources, licenses and review decisions. A build copies the approved files into a versioned package.</p>
  ${disabled?notice('Builder unavailable','Activate a BaSIS Dev release with the reference catalog builder.') : ''}
@@ -2150,6 +2229,16 @@ function identificationMatches(){const d=U.identification;return !!d&&val('ident
 function syncIdentification(){for(const b of $$('[data-action="save-identification"],[data-action="continue-identification"]'))b.disabled=!U.identification?.valid||!identificationMatches();}
 function renderModal(){const m=U.modal;if(!m){$('#modal-root').innerHTML='';$('.app-shell').removeAttribute('inert');return;}
 let title='',desc='',body='',foot='',wide=false;
+if(m.kind==='basis-review-list'){
+ wide=true;title='Reference item reviews';desc='Combine catalog records and reviews from different researchers.';
+ body=itemReviewList();
+}
+if(m.kind==='basis-review-item'){
+ wide=true;title='Reference item';desc='Each review applies to the selected revision and the scope its reviewer examined.';
+ const item=U.itemReviewDetail?.key===m.id?U.itemReviewDetail:null;
+ body=reviewDetail(item,m.editReview);
+ foot=btn('basis-review-back','Back to item reviews',false,'','arrow');
+}
 if(m.kind==='stop-sequence'||m.kind==='delete-sequence'){
  const plan=sequenceSelectedPlan(m.id),remove=m.kind==='delete-sequence';
  title=remove?'Delete sequence?':'Stop sequence?';
@@ -2177,7 +2266,7 @@ if(m.kind==='output-files'){wide=true;title='All tool outputs';desc='Browse live
 if(m.kind==='notifications'){wide=true;title='Notifications';desc='Job outcomes, researcher reviews and update availability.';body=notificationCenter();}
 if(m.kind==='factory-reset'){wide=true;title='Review workspace reset';desc='Developer action · permanent deletion of the reviewed managed data.';body=resetPanel()+asyncProgress();foot=btn('execute-factory-reset','Permanently reset reviewed data',true,'','trash',!resetConfirmed());}
 if(m.kind==='redownload-database'){wide=true;title='Download database again';desc='Keep the existing database and prepare a separate replacement candidate.';body=redownloadPanel()+asyncProgress();foot=btn('start-database-redownload','Prepare new snapshot',true,m.id,'download',!U.redownloadPlan?.alternative.available||!val('redownload-reviewed',false));}
-const priorModal=$('.isolate-modal,.isolate-folder-modal,.notification-modal,[data-modal-kind="usage"]'),keepIsolatePosition=priorModal?.dataset.modalKind===m.kind,priorActive=parentElement.activeElement||document.activeElement,focusInIsolate=keepIsolatePosition&&priorModal.contains(priorActive),priorFocus=focusInIsolate?{id:priorActive.id,action:priorActive.dataset.action,key:priorActive.dataset.id,label:priorActive.getAttribute('aria-label')}:null,priorBodyScroll=keepIsolatePosition?$('.modal-body')?.scrollTop:0,priorGraph=keepIsolatePosition?$('.isolate-graph-scroll'):null,priorGraphScroll=priorGraph?{top:priorGraph.scrollTop,left:priorGraph.scrollLeft}:null;
+const priorModal=$('.isolate-modal,.isolate-folder-modal,.notification-modal,[data-modal-kind="usage"],[data-modal-kind="basis-review-list"],[data-modal-kind="basis-review-item"]'),keepIsolatePosition=priorModal?.dataset.modalKind===m.kind,priorActive=parentElement.activeElement||document.activeElement,focusInIsolate=keepIsolatePosition&&priorModal.contains(priorActive),priorFocus=focusInIsolate?{id:priorActive.id,action:priorActive.dataset.action,key:priorActive.dataset.id,label:priorActive.getAttribute('aria-label')}:null,priorBodyScroll=keepIsolatePosition?$('.modal-body')?.scrollTop:0,priorGraph=keepIsolatePosition?$('.isolate-graph-scroll'):null,priorGraphScroll=priorGraph?{top:priorGraph.scrollTop,left:priorGraph.scrollLeft}:null;
 if(m.kind==='isolate'){
  wide=true;title='Isolate · '+m.id;desc='Original inputs, linked analyses and recorded history in one place.';
  const d=U.isolate?.sample?.id===m.id?U.isolate:null,tab=U.isolateTab||'files';
@@ -2387,7 +2476,7 @@ if(m.kind==='basis-extend'){
  select('basis-extension-input','Add records from',[['path','Manifest on this workstation'],['upload','Choose a JSON manifest file'],['citation','Add a citation for review']],'path')+
  (mode==='citation'?field('basis-extension-record','Reference ID','','text','maxlength="101" placeholder="e.g. calibration-notes"')+field('basis-extension-citation','Citation')+'<p class="settings-note">This creates a pending bibliography entry. Approved local files can be added through a manifest.</p>':mode==='upload'?`<div class="field"><label for="basis-extension-upload">Additions manifest (JSON)</label><input id="basis-extension-upload" type="file" accept=".json,application/json"></div><p class="settings-note">${U.extensionUpload?e(U.extensionFilename)+' · '+e(U.extensionUpload.records.length)+' records':'Approved records need absolute file paths on the BaSIS workstation.'}</p>`:
  field('basis-extension-additions','Additions manifest (JSON file path)','','text','autocomplete="off"')+'<p class="settings-note">Relative reference paths resolve from the folder containing this manifest.</p>')+
- (fromResources?field('basis-extension-reviewer','Reviewed by','','text','maxlength="200"')+`<p class="settings-note">Your name records approval to include ${m.id==='workspace'?'the prepared registry and its resource receipt':'the listed release files'} in this catalog.</p>`:'')+
+ (fromResources?field('basis-extension-reviewer','Inclusion approved by','','text','maxlength="200"')+`<p class="settings-note">Your name records approval to include ${m.id==='workspace'?'the prepared registry and its resource receipt':'the listed release files'} in this catalog.</p>`:'')+
  (m.id==='workspace'?field('basis-extension-license','Source license or terms reference'):'')+
  (mode==='citation'?'':`<label class="check-field"><input type="checkbox" id="basis-extension-replace" ${val('basis-extension-replace',false)?'checked':''}><span>Use a replacement placement registry<small>Include one approved replacement with a new ID. The previous registry is retained as an archived reference.</small></span></label>`)+
  btn('basis-catalog-template','Download additions template',false,'','download');
@@ -2447,10 +2536,13 @@ if(m.kind==='versions')filterVersions();
 if(['new-run','edit-run'].includes(m.kind)&&U.runConfigTab==='settings')filterRunSettings();
 if(m.kind==='environments')syncEnvironmentControls();
 if(m.kind==='cleanup-preview')syncCleanupConfirmation();
+if(m.kind==='basis-review-item'&&m.editReview){
+ const save=$('.modal [data-action="basis-review-save"]');if(save)save.disabled=!reviewFormReady();
+}
 if(m.kind==='isolate')syncIsolateExport();
 renderBusy();
 if(keepIsolatePosition){const body=$('.modal-body');if(body)body.scrollTop=priorBodyScroll||0;const graph=$('.isolate-graph-scroll');if(graph&&priorGraphScroll){graph.scrollTop=priorGraphScroll.top;graph.scrollLeft=priorGraphScroll.left;}}
-if(priorFocus){const target=priorFocus.id?$$('.isolate-modal [id],.isolate-folder-modal [id],.notification-modal [id],[data-modal-kind="usage"] [id]').find(n=>n.id===priorFocus.id):$$('.isolate-modal [data-action],.isolate-folder-modal [data-action],.notification-modal [data-action],[data-modal-kind="usage"] [data-action]').find(n=>n.dataset.action===priorFocus.action&&n.dataset.id===priorFocus.key&&n.getAttribute('aria-label')===priorFocus.label);if(target&&!target.disabled)target.focus({preventScroll:true});}
+if(priorFocus){const target=priorFocus.id?$$('.modal [id]').find(n=>n.id===priorFocus.id):$$('.modal [data-action]').find(n=>n.dataset.action===priorFocus.action&&n.dataset.id===priorFocus.key&&n.getAttribute('aria-label')===priorFocus.label);if(target&&!target.disabled)target.focus({preventScroll:true});}
 }
 function sampleImportPreview(){
  const d=U.sampleImport;if(!d)return '<p class="padded">Preview the table to review resolved folders and row errors.</p>';
@@ -2492,6 +2584,17 @@ if(U.modal?.kind==='followup'&&t.id==='followup-reviewed'){const submit=$('.moda
 if(U.modal?.kind==='followup'&&['source','scope','catalog','enabled'].some(key=>t.id==='followup-'+key+'-'+U.modal.id)){
  if(t.id==='followup-source-'+U.modal.id)delete U.drafts['followup-scope-'+U.modal.id];
  setDraft('followup-reviewed',false);renderModal();loadDeepInventory();return;
+}
+if(t.id==='basis-review-scope'){renderModal();return;}
+if(t.id==='basis-review-upload'&&U.modal?.kind==='basis-review-list'){
+ const file=t.files?.[0],dialog=U.modal;
+ if(!file)return;
+ try{
+  const document=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+  if(U.modal!==dialog||t.files?.[0]!==file)return;
+  request('basis_item_import',{document,...reviewListRequest()});
+ }catch(err){if(U.modal===dialog)toast(err instanceof SyntaxError?'The file contains invalid JSON.':err.message,true);}
+ t.value='';return;
 }
 if(t.id==='basis-extension-input'){renderModal();return;}
 if(t.id==='basis-extension-upload'){
@@ -2562,6 +2665,9 @@ if(t.id==='yaml-upload'||t.id==='sample-upload'){
 }
 function onChange(event){if(event.target.id==='reference-upload'){const f=event.target.files[0];if(f){if(f.size>2000000){U.error='Specification exceeds 2 MB';render();return;}f.text().then(text=>{setDraft('reference-spec',text);render();});}return;}const result=change(event);persistWizard();return result;}
 function onInput(event){
+ if(event.target.closest('.review-item-form')){
+  const save=$('.modal [data-action="basis-review-save"]');if(save)save.disabled=!reviewFormReady();
+ }
  if(U.modal?.kind==='basis-extend'&&event.target.id?.startsWith('basis-extension-')){
   const id=U.modal.id,previous=S.basis_catalog_builder?.results.find(r=>r.job===id)?.version;
   $('.modal [data-action="create-basis-extension"]').disabled=!catalogExtensionReady(id,val('basis-extension-input','path'),previous);
@@ -2844,6 +2950,38 @@ else if(action==='create-basis-extension'){
  if(U.modal.baseIdentity)payload.base_identity=U.modal.baseIdentity;
  request('basis_catalog_extension',payload);
 }
+else if(action==='basis-review-list'||action==='basis-review-back'||action==='basis-review-collect'){
+ const resume=action==='basis-review-back';
+ U.itemReviewQuery=resume?U.itemReviewQuery:'';
+ setDraft('basis-review-query',U.itemReviewQuery);
+ const payload=reviewListRequest(resume?(U.itemReviewPage?.offset||0):0);
+ U.itemReviewPage=null;modal('basis-review-list');
+ if(action==='basis-review-collect')request('basis_item_collect',{catalog_id:id,...payload});
+ else request('basis_item_list',payload);
+}
+else if(action==='basis-review-search'||action==='basis-review-next'||action==='basis-review-prev'){
+ const page=U.itemReviewPage;
+ const offset=action==='basis-review-search'?0:Math.max(0,(page?.offset||0)+(action==='basis-review-next'?1:-1)*(page?.limit||25));
+ if(action==='basis-review-search')U.itemReviewQuery=v('basis-review-query').trim();
+ request('basis_item_list',reviewListRequest(offset));
+}
+else if(action==='basis-review-item'){
+ U.itemReviewDetail=null;modal('basis-review-item',id);request('basis_item_get',{item_key:id});
+}
+else if(action==='basis-review-start'&&U.modal?.kind==='basis-review-item')beginItemReview();
+else if(action==='basis-review-cancel'&&U.modal?.kind==='basis-review-item'){U.modal.editReview=false;renderModal();}
+else if(action==='basis-review-save'&&U.modal?.kind==='basis-review-item'&&reviewFormReady()){
+ const part=v('basis-review-scope')==='part'?v('basis-review-part').trim():'';
+ if(v('basis-review-scope')==='part'&&!part){$('#basis-review-part').focus();return;}
+ request('basis_item_record',{item_key:U.modal.id,scope:v('basis-review-scope'),part,reviewer:v('basis-review-reviewer').trim(),
+  recorded_by:v('basis-review-recorder').trim(),reviewed_on:v('basis-review-date'),notes:v('basis-review-notes').trim(),
+  ...reviewListRequest(U.itemReviewPage?.offset||0)});
+}
+else if(action==='basis-review-export')request('basis_item_export',{});
+else if(action==='basis-review-export-scope'&&U.modal?.kind==='basis-review-item'&&U.itemReviewDetail?.key===U.modal.id){
+ const part=[...new Set(U.itemReviewDetail.reviews.map(r=>r.part))][Number(id)];
+ if(part!==undefined)request('basis_item_export',{item_key:U.modal.id,part});
+}
 else if(action==='basis-catalog-doi')request('basis_catalog_doi',{tool:'basis',doi:v('basis-catalog-doi')});
 else if(action==='basis-catalog-template')request('basis_catalog_template',{});
 else if(action==='basis-catalog-run')request('basis_catalog_job',{action:id,spec:v('basis-catalog-spec')});
@@ -2954,7 +3092,11 @@ else if(action==='open-report-folder'&&U.report)request('open_report_folder',{id
 else if(action==='open-original')request('open_original',{id});
 else if(action==='download-report'&&U.report){const r=U.report;download(r.path.split('/').pop(),Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),'text/html');}
 }
-function keydown(event){if(['Enter',' '].includes(event.key)&&event.target.closest?.('[data-action="isolate-node"]')){event.preventDefault();event.target.closest('[data-action="isolate-node"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.key==='Escape'&&U.navOpen){event.preventDefault();closeNavigation();return;}if(event.key==='Escape'&&$('.workspace-tools[open]')){$('.workspace-tools').removeAttribute('open');$('.workspace-tools summary').focus();return;}if(event.key==='Tab'&&U.navOpen){const nodes=$$('.sidebar a,.sidebar button').filter(n=>n.getClientRects().length&&!n.disabled),first=nodes[0],last=nodes.at(-1),focused=parentElement.activeElement;if(event.shiftKey&&focused===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&focused===last){event.preventDefault();first.focus();}}if(event.key==='Escape'&&U.modal){event.preventDefault();closeModal();}if(event.key==='Tab'&&U.modal){const nodes=$$('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href],.modal summary,.modal [data-action="isolate-node"]').filter(n=>!n.disabled&&!n.hidden&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');const first=nodes[0],last=nodes[nodes.length-1],focused=parentElement.activeElement;if(event.shiftKey&&focused===first){last?.focus();event.preventDefault();}else if(!event.shiftKey&&focused===last){first?.focus();event.preventDefault();}}}
+function keydown(event){
+ if(event.key==='Enter'&&event.target.id==='basis-review-query'){
+  event.preventDefault();$('.modal [data-action="basis-review-search"]')?.click();return;
+ }
+ if(['Enter',' '].includes(event.key)&&event.target.closest?.('[data-action="isolate-node"]')){event.preventDefault();event.target.closest('[data-action="isolate-node"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.key==='Escape'&&U.navOpen){event.preventDefault();closeNavigation();return;}if(event.key==='Escape'&&$('.workspace-tools[open]')){$('.workspace-tools').removeAttribute('open');$('.workspace-tools summary').focus();return;}if(event.key==='Tab'&&U.navOpen){const nodes=$$('.sidebar a,.sidebar button').filter(n=>n.getClientRects().length&&!n.disabled),first=nodes[0],last=nodes.at(-1),focused=parentElement.activeElement;if(event.shiftKey&&focused===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&focused===last){event.preventDefault();first.focus();}}if(event.key==='Escape'&&U.modal){event.preventDefault();closeModal();}if(event.key==='Tab'&&U.modal){const nodes=$$('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href],.modal summary,.modal [data-action="isolate-node"]').filter(n=>!n.disabled&&!n.hidden&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');const first=nodes[0],last=nodes[nodes.length-1],focused=parentElement.activeElement;if(event.shiftKey&&focused===first){last?.focus();event.preventDefault();}else if(!event.shiftKey&&focused===last){first?.focus();event.preventDefault();}}}
 // This watcher survives component disposal and Streamlit reconnects during an update.
 function watchAppRestart(){
  const u=S.app_update;if(!u)return;
@@ -3043,6 +3185,11 @@ if(response.followup_options&&U.modal?.kind==='followup'&&U.modal.editOptions&&
 if(response.basis_extension_spec){
  U.modal=null;U.catalogEditorOpen=true;if($('#basis-catalog-editor'))$('#basis-catalog-editor').open=true;
  setDraft('basis-catalog-spec',response.basis_extension_spec);
+}
+if(response.basis_items&&['basis-review-list','basis-review-item'].includes(U.modal?.kind))U.itemReviewPage=response.basis_items;
+if(response.basis_item&&U.modal?.kind==='basis-review-item'&&response.basis_item.key===U.modal.id){
+ U.itemReviewDetail=response.basis_item;
+ if(U.requestOrigin?.kind==='basis_item_record')U.modal.editReview=false;
 }
 if(response.ok&&response.refreshed_catalog&&U.modal?.kind==='versions'&&U.modal.id===response.refreshed_catalog&&!U.versionChoiceExplicit){U.drafts['version-'+U.modal.id]=defaultPipelineVersion(U.modal.id);}
 if(response.ok&&response.restored_runs){U.cleanupPlan=null;U.cleanupSelected=[];U.detail=null;if(U.restoreOpenRun&&response.restored_runs.includes(U.restoreOpenRun)){U.view='run';U.runId=U.restoreOpenRun;U.runDetailTab='activity';U.modal=null;U.results=null;writeRoute();}U.restoreOpenRun=null;}
