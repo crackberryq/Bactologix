@@ -192,7 +192,7 @@ def snapshot(store, *, cached=False):
             "swap_mb": compute_memory.allowance(cfg),
             "aware_state": run.get("aware"), "status": status, "assessment": assessment.summary(store, run, run_jobs=run_jobs), "busy": bool(active), "archived": run["id"] in archived, "dry_run_ok": checked, "aware": "off" if kraken_mode == "off" else "aware",
             "kraken_mode": "off" if cfg.get("run_kraken") is False else kraken_mode,
-            "can_micp_handoff": "micpscope" in available_outputs,
+            "can_micp_handoff": run["tool"] == "hybas" and status == "completed",
             "output_input_targets": available_outputs,
             "output_input_description": output_inputs.description(run, cfg) if available_outputs else "",
             "can_followup": bool(followup_sources), "followup_sources": followup_sources,
