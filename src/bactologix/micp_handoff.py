@@ -43,6 +43,15 @@ def source_files(source):
     return files
 
 
+def source_sample(source, *, annotated):
+    sid = source['sample']['id']
+    sample = dict(id=sid, mode=source['sample']['mode'], path=source['output'])
+    if annotated:
+        sample['micp_handoff'] = dict(source_run=source['id'], source_commit=source['commit'],
+            files=[dict(path=str(p.resolve()), sha256=digest(p)) for p in source_files(source)])
+    return sample
+
+
 def create(store, source_id, *, settings=None, sequence_step=None):
     from .runs import create_run, template, parse_config, run_status, dry_run_current, check_run_files
     source = store.get('runs', source_id)
@@ -52,11 +61,7 @@ def create(store, source_id, *, settings=None, sequence_step=None):
     text = settings['config'] if settings else store.get('configs', 'micpscope', template('micpscope'))
     if not parse_config(text).get('reference_database'):
         raise ValueError('Select a completed reference database in GeneScope resources before creating this draft')
-    sid = source['sample']['id']
-    files = source_files(source)
-    handoff = dict(source_run=source['id'], source_commit=source['commit'],
-                   files=[dict(path=str(p.resolve()), sha256=digest(p)) for p in files])
-    sample = dict(id=sid, mode=source['sample']['mode'], path=source['output'], micp_handoff=handoff)
+    sample = source_sample(source, annotated=True)
     # Cross-pipeline provenance is separate from same-pipeline result inheritance.
     return create_run(store, 'micpscope', sample, text, source['cores'], source['memory_mb'],
                       label=source['label'] + ' · GeneScope', installation=settings['installation'] if settings else None, sequence_step=sequence_step)

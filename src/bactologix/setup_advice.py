@@ -108,6 +108,10 @@ def _input_inventory(sample, tool):
                 issues.append(platform + ' input folder could not be reviewed.')
         if not platforms:
             issues.append('The registered read mode is not supported by this input review.')
+    elif tool == 'micpscope' and sample.get('output_source'):
+        files('Annotation .faa', [root / 'annotation' / (sid + '.faa')])
+        files('Annotation .gff', [root / 'annotation' / (sid + '.gff')])
+        files('Final assembly FASTA', [root / 'work/final/assembly.final.fasta'])
     else:
         required = ('faa',) if tool == 'micpscope' else ('fna', 'faa', 'gff')
         for suffix in required:
@@ -125,16 +129,29 @@ def _request(store, payload):
     tool = payload.get('tool')
     if tool not in PIPELINES:
         raise ValueError('Choose an installed pipeline to review.')
-    ids = payload.get('ids')
+    saved = 'source_run_ids' in payload
+    if saved and payload.get('ids'):
+        raise ValueError('Select registered isolates or saved outputs for this batch.')
+    ids = payload.get('source_run_ids' if saved else 'ids')
     if not isinstance(ids, list) or not 1 <= len(ids) <= 500 or any(not isinstance(sid, str) for sid in ids):
-        raise ValueError('Select between 1 and 500 registered samples for setup advice.')
+        raise ValueError('Select between 1 and 500 inputs for setup advice.')
     samples = []
-    for sid in sorted(set(ids)):
-        valid_id(sid)
-        sample = store.get('samples', sid)
-        if not sample or sample.get('id') != sid:
-            raise ValueError('A selected sample is no longer registered. Refresh the sample list.')
-        samples.append(sample)
+    if saved:
+        from .output_inputs import validate_sources
+        sources = [store.get('runs', rid) for rid in sorted(set(ids))]
+        if any(not source for source in sources):
+            raise ValueError('A selected source run no longer exists. Refresh and choose its outputs again.')
+        validate_sources(store, tool, sources)
+        for source in sources:
+            samples.append({'id': source['sample']['id'], 'path': source['output'],
+                            'mode': source['sample'].get('mode'), 'output_source': source['id']})
+    else:
+        for sid in sorted(set(ids)):
+            valid_id(sid)
+            sample = store.get('samples', sid)
+            if not sample or sample.get('id') != sid:
+                raise ValueError('A selected sample is no longer registered. Refresh the sample list.')
+            samples.append(sample)
     config = payload.get('config')
     if not isinstance(config, dict) or config.get('tool') != tool or not isinstance(config.get('text'), str):
         raise ValueError('Review the current settings for this pipeline first.')

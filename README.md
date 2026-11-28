@@ -1,4 +1,4 @@
-# Bactologix 0.1.0a152.dev1 — Experimental development
+# Bactologix 0.1.0a153.dev1 — Experimental development
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 
@@ -28,6 +28,10 @@ Closing the last dedicated app/browser window stops only that desktop session's 
 Home highlights work needing attention and recent runs. New runs follow **Purpose → Inputs → Settings → Review**, with advanced settings and compute limits available under Settings. **Activity** in the header opens the job queue; **Pipelines & databases** combines software setup and database management. Existing saved links remain usable.
 
 Results show execution and evidence coverage separately. Storage starts with measured filesystem capacity, category filters and a review of selected deletion paths. **Leave editor** retains edits in the current browser tab; use the final save action to create a durable run draft. Removing a sample registration asks for confirmation and keeps its files.
+
+### Use a completed assembly in a new run
+
+In **New run**, choose **BaSIS** or **GeneScope** and open **Inputs** to select saved Bactologix outputs. Pick the isolate, then the HybAs assembly to use. The choices show the original run label, date and saved configuration. For isolates with several assemblies, compare their AWARE and polishing settings before selecting. Review the sources and save the drafts. In **Runs**, select the new drafts and choose **Validate run**, then **Run / resume** after validation succeeds.
 
 ### Pipeline sequences
 

@@ -1,3 +1,7 @@
+## 0.1.0a153.dev1 — Choose saved HybAs outputs in a regular run
+
+The BaSIS and GeneScope run wizard can create drafts from completed HybAs runs. Sources are grouped by isolate, with their saved polishing and AWARE settings visible when choosing between assemblies. You can reuse different source assemblies in the same batch.
+
 ## 0.1.0a152.dev1 — Sequence controls and job recovery
 
 Pipeline sequences can cancel their outstanding jobs and remaining steps. Drafts and finished sequences can be removed while retaining their runs and outputs. Activity and the updater guide users through checking an interrupted job and resuming an empty queue. Report actions now align beneath each title, with equal-width buttons that adapt to the available space.

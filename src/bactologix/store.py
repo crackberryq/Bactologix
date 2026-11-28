@@ -186,15 +186,35 @@ class Store:
             rows = db.execute("SELECT body FROM items WHERE kind=? ORDER BY rowid DESC", (kind,)).fetchall()
         return [json.loads(row[0]) for row in rows]
 
-    @mutation
     def register_run(self, run):
+        self.register_runs([run])
+
+    @mutation
+    def register_runs(self, runs, *, sources=()):
+        from .runs import run_status
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute("SELECT body FROM items WHERE kind='installs' AND id=?", (run['installation'],)).fetchone()
-            installed = json.loads(row[0]) if row else {}
-            if not installed.get('ready') or installed.get('version', {}).get('commit') != run['commit']:
-                raise ValueError('The installation changed or was removed while creating this draft. Refresh and try again.')
-            db.execute("INSERT INTO items VALUES ('runs',?,?)", (run['id'], json.dumps(run)))
+            related = {source['id']: [] for source in sources}
+            if related:
+                placeholders = ','.join('?' for _ in related)
+                jobs = db.execute("SELECT id,kind,status,payload FROM jobs WHERE kind='workflow' "
+                                  f"AND json_extract(payload,'$.run_id') IN ({placeholders}) ORDER BY rowid DESC", list(related))
+                for job in jobs:
+                    payload = json.loads(job['payload'])
+                    related[payload['run_id']].append(dict(job, payload=payload))
+            for source in sources:
+                sid = source['id']
+                row = db.execute("SELECT body FROM items WHERE kind='runs' AND id=?", (sid,)).fetchone()
+                archived = db.execute("SELECT 1 FROM items WHERE kind='run_visibility' AND id=? "
+                                      "AND json_extract(body,'$.archived')=1", (sid,)).fetchone()
+                if not row or json.loads(row[0]) != source or archived or run_status(source, related[sid], False) != 'completed':
+                    raise ValueError('A source run changed while creating these drafts. Refresh and choose its outputs again.')
+            for run in runs:
+                row = db.execute("SELECT body FROM items WHERE kind='installs' AND id=?", (run['installation'],)).fetchone()
+                installed = json.loads(row[0]) if row else {}
+                if not installed.get('ready') or installed.get('version', {}).get('commit') != run['commit']:
+                    raise ValueError('The installation changed or was removed while creating this draft. Refresh and try again.')
+                db.execute("INSERT INTO items VALUES ('runs',?,?)", (run['id'], json.dumps(run)))
 
     @mutation
     def activate_installation(self, key):

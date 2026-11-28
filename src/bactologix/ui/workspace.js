@@ -502,7 +502,6 @@ function sequenceNativeAvailable(editor,sample){
  return !!native&&(editor.steps.includes('hybas')||!native.input_manifest||
   editor.steps.every(tool=>sequenceReuseRuns(editor,{sample,source:null},tool).length>0));
 }
-function sequenceRunLabel(run){return (run.label||run.sample.id)+' · '+run.id+' · '+run.status;}
 function sequenceEditor(plan=null){
  const membership=!!plan&&plan.state!=='draft';
  const rows=(plan?.rows||[]).map(r=>({
@@ -556,12 +555,12 @@ function sequenceIsolateInputs(editor,row){
  const native=sequenceNativeAvailable(editor,row.sample);
  const options=native?[sequenceOption('',withAssembly?'Run HybAs from registered reads':'Use registered assembly and annotation folder',row.source===null?'':row.source)]:[];
  if(row.source===undefined)options.unshift('<option value="choose" selected disabled>Choose a starting input</option>');
- options.push(...sources.map(r=>sequenceOption(r.id,(r.status==='completed'?'Use completed HybAs output':'Continue HybAs draft')+' · '+sequenceRunLabel(r),row.source)));
+ options.push(...sources.map(r=>sequenceOption(r.id,(r.status==='completed'?'Use completed HybAs output':'Continue HybAs draft')+' · '+outputChoiceLabel(r,sources),row.source)));
  if((row.source&&!sources.some(r=>r.id===row.source))||(row.source===null&&!native))options.unshift(sequenceOption(row.source||'','Input unavailable · choose another source',row.source||''));
  const changes=editor.steps.filter(t=>t!=='hybas').map(tool=>{
   const runs=sequenceReuseRuns(editor,row,tool),selected=row.reuse[tool]||'';
   if(!runs.length&&!selected)return '';
-  const choices=[sequenceOption('','Run '+sequenceName(tool),selected),...runs.map(r=>sequenceOption(r.id,'Use completed output · '+sequenceRunLabel(r),selected))];
+  const choices=[sequenceOption('','Run '+sequenceName(tool),selected),...runs.map(r=>sequenceOption(r.id,'Use completed output · '+outputChoiceLabel(r,runs),selected))];
   if(selected&&!runs.some(r=>r.id===selected))choices.push(sequenceOption(selected,'Output unavailable · choose another source',selected));
   return '<label class="field"><span>'+e(sequenceName(tool))+' step</span><select data-seq-reuse="'+e(tool)+'" data-sample="'+e(row.sample)+'">'+choices.join('')+'</select></label>';
  }).join('');
@@ -583,10 +582,11 @@ function sequenceIsolatesPanel(editor){
 }
 function sequenceRowSummary(editor,row){
  const usesHybAs=editor.steps.includes('hybas');
- const start=row.source?'HybAs '+row.source:usesHybAs?'Registered reads':'Registered pipeline inputs';
+ const source=row.source&&runBy(row.source);
+ const start=source?'HybAs · '+outputRunLabel(source):row.source?'HybAs source unavailable':usesHybAs?'Registered reads':'Registered pipeline inputs';
  return '<li><strong>'+e(row.sample)+'</strong><div>Input · '+e(start)+'</div>'+editor.steps.map(tool=>{
   const id=tool==='hybas'?row.source:row.reuse[tool],run=id&&runBy(id);
-  return '<div>'+e(sequenceName(tool))+' · '+(run?.status==='completed'?'Reuse '+e(id):run?'Continue '+e(id):'Run')+'</div>';
+  return '<div>'+e(sequenceName(tool))+' · '+(run?.status==='completed'?'Reuse '+e(outputRunLabel(run)):run?'Continue '+e(outputRunLabel(run)):'Run')+'</div>';
  }).join('')+'</li>';
 }
 function sequenceReviewPanel(editor){
@@ -1480,12 +1480,13 @@ function runSettingsPanel(c){
 function setupAdvicePayload(){
  const c=runEditor();if(wizardKind()!=='new-run'||!c)return null;
  const budget=draftBudget(c.tool);
- return {tool:c.tool,ids:S.samples.filter(s=>val('run-sample-'+s.id,false)).map(s=>s.id),config:runConfigPayload(),cores:Number(val('run-cores',budget.cores)),memory_mb:Number(val('run-memory',budget.memory_mb)),swap_mb:draftSwap('run')};
+ const selected=usingOutputInputs(c.tool)?{source_run_ids:outputSelections(c.tool)}:{ids:selectedRunInputs(c.tool).map(s=>s.id)};
+ return {tool:c.tool,...selected,config:runConfigPayload(),cores:Number(val('run-cores',budget.cores)),memory_mb:Number(val('run-memory',budget.memory_mb)),swap_mb:draftSwap('run')};
 }
 function setupAdviceContext(){
  const p=setupAdvicePayload();if(!p)return null;
  const source=activeInstall(p.tool);
- return JSON.stringify({payload:p,source:source?{id:source.id,source:source.source,version:source.version,ready:source.ready,setup_completed:source.setup_completed}:null,samples:S.samples.filter(s=>p.ids.includes(s.id))});
+ return JSON.stringify({payload:p,source:source?{id:source.id,source:source.source,version:source.version,ready:source.ready,setup_completed:source.setup_completed}:null,samples:selectedRunInputs(p.tool).map(({sourceRun,...sample})=>sourceRun?{sample,source:sourceRun.id,version:sourceRun.draft_generation}:sample)});
 }
 function setupAdviceFresh(){return !!U.setupAdvice&&!U.setupAdviceInvalidated&&U.setupAdviceContext===setupAdviceContext();}
 function invalidateSetupAdvice(){
@@ -1499,7 +1500,7 @@ function adviceValue(value){return value===null||value===undefined?'Not recorded
 function setupAdvicePanel(c){
  if(wizardKind()!=='new-run')return '';
  if(U.setupAdvice&&U.setupAdviceContext!==setupAdviceContext())U.setupAdviceInvalidated=true;
- const advice=U.setupAdvice?.tool===c.tool?U.setupAdvice:null,fresh=!!advice&&setupAdviceFresh(),selected=S.samples.some(s=>val('run-sample-'+s.id,false));
+ const advice=U.setupAdvice?.tool===c.tool?U.setupAdvice:null,fresh=!!advice&&setupAdviceFresh(),selected=selectedRunInputs(c.tool).length>0&&!missingOutputSelection(c.tool);
  const title=`<div class="setup-advice-heading"><div><h3 tabindex="-1" data-setup-advice-heading>Setup adviser</h3><p>Review your selected inputs and compare settings with the selected source’s starting values.</p></div>${btn('review-setup',advice?'Refresh review':'Review setup',false,'','check',!selected)}</div>`;
  if(!advice)return `<section class="setup-advice" aria-label="Setup adviser">${title}<p class="setup-advice-empty">Suggestions stay separate from your settings until you choose to apply one. No analysis starts here.</p></section>`;
  const source=advice.source||{};
@@ -1523,13 +1524,13 @@ function runReview(c,chosen,budget={cores:val('run-cores',S.resource_defaults?.[
  const current=editingCurrentDraft();
  const title=current?'Save changes to this draft?':variant?'Ready to create a variant?':revision?'Ready to create a revised draft?':'Ready to create your drafts?';
  const detail=current?'Save changes keeps this run ID and its job history. Validate the updated settings before launching.':variant?'Your variant gets its own run. Validate the variant before launching it.':revision?'These settings will be saved in a new revision. Select Validate run on the revised draft.':'Each sample gets its own saved run. Nothing starts until you launch it.';
- return `<div class="settings-intro"><div><h3>${title}</h3><p>${detail}</p></div></div><div class="review-stats"><div><span>Samples</span><strong>${chosen.length}</strong></div><div><span>CPU per run</span><strong data-review-budget="cores">${e(budget.cores)} cores</strong></div><div><span>Physical RAM budget</span><strong data-review-budget="memory">${e(budget.memory_mb)} MB</strong></div><div><span>Additional disk swap</span><strong data-review-budget="swap">${automatic?'Automatic':Number(budget.swap_mb)>0?e(budget.swap_mb)+' MB':'Off'}</strong></div>${!automatic&&Number(budget.swap_mb)>0?`<div><span>Requested scheduling budget</span><strong>${e(computeTotal(budget.memory_mb,budget.swap_mb))}</strong></div>`:''}</div>${automatic?'<p class="settings-note">Creating the draft calculates and saves the allowance using current capacity.</p>':reviewSwapNotice(budget.swap_mb)}<dl class="review-settings">${pairs.map(([k,v])=>`<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('')}</dl><div class="review-samples">${chosen.map(s=>`<div>${icon('samples')}<strong>${e(s.id)}</strong><span>${e(readMode(s.mode))}</span></div>`).join('')||'<p>No samples selected. Return to Samples to choose one.</p>'}</div><p class="settings-note">Validate the saved settings before launching the run.</p>`;
+ return `<div class="settings-intro"><div><h3>${title}</h3><p>${detail}</p></div></div><div class="review-stats"><div><span>Samples</span><strong>${chosen.length}</strong></div><div><span>CPU per run</span><strong data-review-budget="cores">${e(budget.cores)} cores</strong></div><div><span>Physical RAM budget</span><strong data-review-budget="memory">${e(budget.memory_mb)} MB</strong></div><div><span>Additional disk swap</span><strong data-review-budget="swap">${automatic?'Automatic':Number(budget.swap_mb)>0?e(budget.swap_mb)+' MB':'Off'}</strong></div>${!automatic&&Number(budget.swap_mb)>0?`<div><span>Requested scheduling budget</span><strong>${e(computeTotal(budget.memory_mb,budget.swap_mb))}</strong></div>`:''}</div>${automatic?'<p class="settings-note">Creating the draft calculates and saves the allowance using current capacity.</p>':reviewSwapNotice(budget.swap_mb)}<dl class="review-settings">${pairs.map(([k,v])=>`<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('')}</dl><div class="review-samples">${chosen.map(s=>`<div>${icon('samples')}<strong>${e(s.id)}</strong><span>${s.sourceRun?'HybAs · '+e(outputChoiceLabel(s.sourceRun,compatibleOutputs(c.tool).filter(r=>r.sample.id===s.id))):e(readMode(s.mode))}</span></div>`).join('')||'<p>No samples selected. Return to Samples to choose one.</p>'}</div><p class="settings-note">Validate the saved settings before launching the run.</p>`;
 }
 function wizardPage(){
  if(!U.wizard)return heading('RUN DRAFT','No unfinished draft.','Start a new draft from your registered samples.',btn('new-run','Create run drafts',true));
  const revision=U.wizard.kind==='edit-run',c=runEditor(),tab=U.runConfigTab||(revision?'settings':'purpose'),step=tab==='yaml'?'settings':tab;
- const selectedCount=revision?0:S.samples.filter(s=>val('run-sample-'+s.id,false)).length;
- const empty=!c||(!revision&&!selectedCount);
+ const selectedCount=revision?0:selectedRunInputs(val('run-tool','hybas')).length;
+ const empty=!c||(!revision&&(!selectedCount||missingOutputSelection(val('run-tool','hybas'))));
  const ready=revision||!!activeInstall(val('run-tool','hybas'))?.ready;
  const current=editingCurrentDraft();
  const saveAction=current?'save-current-draft':revision?'save-run-revision':'create-runs';
@@ -1560,6 +1561,7 @@ function selectRunPipeline(tool){
  const budget=draftBudget(tool);setDraft('run-cores',budget.cores);setDraft('run-memory',budget.memory_mb);setSwapDraft('run',budget.swap_mb||0);
  const c=runEditor();
  if(U.runConfigTab==='purpose'){render();return;}
+ if(usingOutputInputs(tool)&&!selectedRunInputs(tool).length)U.runConfigTab='samples';
  if(c){if(c.raw){U.runSettingTab[c.tool]='advanced';U.runConfigTab='yaml';render();}else if(U.runConfigTab==='yaml'&&Object.keys(c.changes).length)request('run_config_editor',{...runConfigPayload(),view:'yaml'});else render();}
  else request('run_config_editor',{tool,view:U.runConfigTab||'samples'});
 }
@@ -1569,13 +1571,83 @@ function deliverySettings(chosen){
  return '<section class="guided-panel"><h3>Results delivery</h3><label class="check-field"><input id="run-auto-delivery" type="checkbox" '+(enabled?'checked':'')+'><span>Copy results to isolate folder when run finishes</span></label>'+
  (enabled?'<p>After successful completion, save a verified results ZIP in each folder below. The workspace retains all working files.</p>'+chosen.map(sample=>field('run-delivery-'+sample.id,e(sample.id)+' · isolate folder',deliveryFolder(sample))).join(''):'<p>Review and copy results later from Results.</p>')+'</section>';
 }
+function supportsOutputInputs(tool){return tool==='basis'||tool==='micpscope';}
+function usingOutputInputs(tool){
+ return supportsOutputInputs(tool)&&U.wizard?.inputSource==='outputs';
+}
+function outputRunLabel(run){
+ const time=Date.parse(run.created||'');
+ return [run.label!==run.id&&run.label,readMode(run.sample.mode),run.output_input_description,
+         Number.isFinite(time)?new Date(time).toLocaleString():''].filter(Boolean).join(' · ');
+}
+function compatibleOutputs(tool){
+ return S.runs.filter(r=>r.output_input_targets?.includes(tool));
+}
+function outputSelections(tool){return U.wizard?.outputSelections?.[tool]||[];}
+function setOutputSelections(tool,ids){
+ (U.wizard.outputSelections||={})[tool]=ids;
+ invalidateSetupAdvice();
+}
+function selectedRunInputs(tool){
+ if(!usingOutputInputs(tool))return S.samples.filter(s=>val('run-sample-'+s.id,false));
+ const ids=new Set(outputSelections(tool));
+ return compatibleOutputs(tool).filter(r=>ids.has(r.id)).map(r=>({...r.sample,sourceRun:r}));
+}
+function missingOutputSelection(tool){
+ return usingOutputInputs(tool)&&selectedRunInputs(tool).length!==outputSelections(tool).length;
+}
+function matchingOutputGroups(tool){
+ const query=val('run-output-filter','').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+ const groups=new Map();
+ for(const r of compatibleOutputs(tool)){
+  const sample=r.sample.id;
+  if(!groups.has(sample))groups.set(sample,[]);
+  groups.get(sample).push(r);
+ }
+ return [...groups].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([sample,runs])=>{
+  const matches=runs.filter(r=>query.every(word=>(sample+' '+outputRunLabel(r)).toLocaleLowerCase().includes(word)));
+  return {sample,runs,matches};
+ }).filter(g=>g.matches.length);
+}
+function outputChoiceLabel(r,runs){
+ const label=outputRunLabel(r);
+ const same=runs.filter(other=>outputRunLabel(other)===label);
+ return same.length>1?label+' · Copy '+(same.findIndex(other=>other.id===r.id)+1):label;
+}
+function outputInputChoices(tool){
+ const groups=matchingOutputGroups(tool),selected=new Set(outputSelections(tool));
+ const count=selected.size;
+ const available=groups.some(g=>g.matches.length===1&&!g.runs.some(r=>selected.has(r.id)));
+ const rows=groups.map(({sample,runs,matches})=>{
+  const choice=runs.find(r=>selected.has(r.id));
+  if(runs.length===1)return '<div class="sample-choice"><label class="source-card"><input type="checkbox" data-output-pick="'+e(sample)+'" value="'+e(runs[0].id)+'" '+(choice?'checked':'')+'><span><strong>'+e(sample)+'</strong><small>'+e(outputRunLabel(runs[0]))+'</small></span></label></div>';
+  const options=choice&&!matches.includes(choice)?[choice,...matches]:matches;
+  return '<div class="saved-output-choice"><label><strong>'+e(sample)+'</strong><span>'+runs.length+' saved outputs</span><select data-output-pick="'+e(sample)+'" aria-label="Saved output for '+e(sample)+'"><option value="">Choose a version to include</option>'+options.map(r=>'<option value="'+e(r.id)+'" '+(choice===r?'selected':'')+'>'+e(outputChoiceLabel(r,runs))+'</option>').join('')+'</select></label>'+(choice?'<small>'+e(outputChoiceLabel(choice,runs))+'</small>':'')+'</div>';
+ }).join('');
+ return '<div class="settings-intro"><strong role="status">'+count+' isolate'+(count===1?'':'s')+' selected</strong><div class="button-row">'+btn('select-single-outputs','Select all single matches',false,'','check',!available)+btn('clear-output-selection','Clear selection',false,'','',!count)+'</div></div>'+
+  (missingOutputSelection(tool)?notice('A selected output is unavailable','Clear the selection and choose current results before continuing.',true):'')+
+  (rows||'<p>No outputs match this search.</p>');
+}
+function runInputsPanel(tool){
+ const outputs=usingOutputInputs(tool);
+ const heading='<div class="settings-intro"><div><h3>Connect your inputs</h3><p>'+e(S.pipelines[tool].name)+' · Choose one input for each isolate you want to include.</p></div></div>';
+ const sourceSwitch=supportsOutputInputs(tool)?'<div class="button-row input-source-switch" role="group" aria-label="Input source">'+
+  ['registered','outputs'].map(key=>'<button type="button" class="btn '+((key==='outputs')===outputs?'primary':'')+'" data-action="choose-input-source" data-id="'+key+'" aria-pressed="'+((key==='outputs')===outputs)+'">'+icon(key==='outputs'?'results':'folder')+(key==='outputs'?'Bactologix outputs':'Registered inputs')+'</button>').join('')+'</div>':'';
+ if(outputs){
+  const files=tool==='basis'?'final assembly and annotation':'annotated proteins';
+  return heading+sourceSwitch+'<p>Use the '+files+' from completed HybAs runs. Versions are grouped by isolate and show the configured polishing and AWARE settings.</p>'+
+   (compatibleOutputs(tool).length||outputSelections(tool).length?field('run-output-filter','Find an isolate, run label or strategy',val('run-output-filter',''),'search','autocomplete="off"')+'<div data-output-choices>'+outputInputChoices(tool)+'</div>':empty('No compatible HybAs outputs','This pipeline needs a completed HybAs run with '+files+'. You can also choose Registered inputs.'));
+ }
+ return heading+sourceSwitch+'<div class="button-row">'+btn('new-sample','Connect input folder',false,'','plus')+'</div>'+
+  (S.samples.length?S.samples.map(s=>'<div class="sample-choice"><label class="source-card"><input type="checkbox" id="run-sample-'+e(s.id)+'" data-sample="'+e(s.id)+'" '+(val('run-sample-'+s.id,false)?'checked':'')+'><span><strong>'+e(s.id)+'</strong><small>'+e(s.path)+'</small></span></label></div>').join(''):empty('No input folders connected yet.','Connect the folder containing the inputs for your chosen pipeline.'));
+}
 function renderNewRun(){
- const tool=val('run-tool','hybas'),c=runEditor(),tab=U.runConfigTab||'purpose',step=tab==='yaml'?'settings':tab,chosen=S.samples.filter(s=>val('run-sample-'+s.id,false));
- let body=`<nav class="tabs run-config-tabs wizard-stepper" aria-label="New run steps">${[['purpose','Purpose'],['samples','Inputs'],['settings','Settings'],['review','Review']].map(([id,label],i)=>`<button type="button" class="tab ${step===id?'active':''}" data-action="run-config-tab" data-id="${id}" ${step===id?'aria-current="step"':''} ${['settings','review'].includes(id)&&(!c||!chosen.length)?'disabled':''}><span class="step-number" aria-hidden="true">${i+1}</span>${label}</button>`).join('')}</nav>`;
- if(tab==='purpose')return body+`<div class="wizard-purpose"><h2>What would you like to do?</h2><div class="purpose-grid" role="group" aria-label="Run purpose">${runPurposes.filter(([id])=>S.pipelines[id]).map(([id,title,desc,inputs,ico])=>`<button type="button" class="purpose-card ${tool===id?'selected':''}" data-action="run-purpose" data-id="${id}" aria-pressed="${tool===id}">${icon(ico)}<span class="purpose-copy"><strong>${e(title)}</strong>${badge(S.pipelines[id].name)}<span>${e(desc)}</span></span><span class="purpose-input"><strong>Input:</strong> ${e(inputs)}</span></button>`).join('')}</div><div class="purpose-next">${icon('folder')}<div><strong>Next: connect your inputs</strong><p>Select registered samples or connect a folder on your computer.</p></div></div>${helpDetails('How these pipelines fit together','HybAs creates assemblies from sequencing reads. BaSIS reviews genomic screening evidence. GeneScope explores annotated proteins and application databases. Each pipeline has its own input requirements; choose the task you need next.')}<p class="settings-note">No run has been created yet.</p></div>`;
+ const tool=val('run-tool','hybas'),c=runEditor(),tab=U.runConfigTab||'purpose',step=tab==='yaml'?'settings':tab,chosen=selectedRunInputs(tool);
+ let body=`<nav class="tabs run-config-tabs wizard-stepper" aria-label="New run steps">${[['purpose','Purpose'],['samples','Inputs'],['settings','Settings'],['review','Review']].map(([id,label],i)=>`<button type="button" class="tab ${step===id?'active':''}" data-action="run-config-tab" data-id="${id}" ${step===id?'aria-current="step"':''} ${['settings','review'].includes(id)&&(!c||!chosen.length||missingOutputSelection(tool))?'disabled':''}><span class="step-number" aria-hidden="true">${i+1}</span>${label}</button>`).join('')}</nav>`;
+ if(tab==='purpose')return body+`<div class="wizard-purpose"><h2>What would you like to do?</h2><div class="purpose-grid" role="group" aria-label="Run purpose">${runPurposes.filter(([id])=>S.pipelines[id]).map(([id,title,desc,inputs,ico])=>`<button type="button" class="purpose-card ${tool===id?'selected':''}" data-action="run-purpose" data-id="${id}" aria-pressed="${tool===id}">${icon(ico)}<span class="purpose-copy"><strong>${e(title)}</strong>${badge(S.pipelines[id].name)}<span>${e(desc)}</span></span><span class="purpose-input"><strong>Input:</strong> ${e(inputs)}</span></button>`).join('')}</div><div class="purpose-next">${icon('folder')}<div><strong>Next: connect your inputs</strong><p>${supportsOutputInputs(tool)?'Select registered inputs or use outputs from a completed HybAs run.':'Select registered samples or connect a folder on your computer.'}</p></div></div>${helpDetails('How these pipelines fit together','HybAs creates assemblies from sequencing reads. BaSIS reviews genomic screening evidence. GeneScope explores annotated proteins and application databases. Each pipeline has its own input requirements; choose the task you need next.')}<p class="settings-note">No run has been created yet.</p></div>`;
  if(!c)return body+'<p role="status">Loading saved configuration…</p>';
- if(tool==='micpscope')body+=notice('GeneScope inputs','Register a folder containing annotation/&lt;sample_id&gt;.faa. Optional files in the same folder: &lt;sample_id&gt;.evidence.csv, &lt;sample_id&gt;.gff (coordinates), &lt;sample_id&gt;.interpro.tsv (existing signatures). Read mode does not affect this workflow.');
- if(tab==='samples')body+=`<div class="settings-intro"><div><h3>Connect your inputs</h3><p>${e(S.pipelines[tool].name)} · Select the samples to include. Each sample receives its own draft.</p></div>${btn('new-sample','Connect input folder',false,'','plus')}</div><p class="inline-info">Connecting a folder registers its location. Original files stay where they are. Unchecking a sample only excludes it from these drafts.</p>${S.samples.length?S.samples.map(s=>`<div class="sample-choice"><label class="source-card"><input type="checkbox" id="run-sample-${e(s.id)}" data-sample="${e(s.id)}" ${val('run-sample-'+s.id,false)?'checked':''}><span><strong>${e(s.id)}</strong><small>${e(s.path)}</small></span></label></div>`).join(''):empty('No input folders connected yet.','Connect the folder containing the inputs for your chosen pipeline.')}`;
+ if(tool==='micpscope'&&!usingOutputInputs(tool))body+=notice('GeneScope inputs','Register a folder containing annotation/&lt;sample_id&gt;.faa. Optional files in the same folder: &lt;sample_id&gt;.evidence.csv, &lt;sample_id&gt;.gff (coordinates), &lt;sample_id&gt;.interpro.tsv (existing signatures). Read mode does not affect this workflow.');
+ if(tab==='samples')body+=runInputsPanel(tool);
  else if(tab==='settings')body+=`<div class="run-draft-intro"><strong>Review the settings for your drafts.</strong><span>Start with saved defaults. Customize only what this task needs.</span></div>${select('run-tool','Pipeline',Object.keys(S.pipelines).map(t=>[t,S.pipelines[t].name]),tool)}${deliverySettings(chosen)}${runComputeBudget(tool)}${setupAdvicePanel(c)}${runSettingsPanel(c)}`;
  else if(tab==='review')body+=runReview(c,chosen)+deliverySettings(chosen)+setupAdvicePanel(c);
  else body+=`${runComputeBudget(tool)}${runSettingTabs(c)}<div class="guided-panel"><div class="settings-intro"><div><h3>Full configuration</h3><p>Edit custom keys or paste your existing YAML. Returning to the controls checks its format.</p></div>${btn('run-config-tab','Back to controls',false,'settings')}</div>${area('run-yaml-'+tool,'Run configuration YAML',c.text,'spellcheck="false" rows="18" data-run-yaml="'+tool+'"')}</div>`;
@@ -1641,6 +1713,13 @@ function renderSavedRun(r,d){
   if(r.aware_state)body+=notice(r.status==='aware_complete'?'AWARE complete':'AWARE outputs available','Retained groups are ready to inspect. Assembly completion is tracked separately.')+btn('aware-outputs','Open AWARE outputs',true,r.id,'file',r.busy||r.archived);
   if(r.identification?.state==='awaiting_review')body+=notice('Identification complete','Review the Kraken report and finalize the target before filtering or assembly. This run can be closed and reopened later.');
   if(r.identification?.selection)body+=notice('Finalized identification decision',e(r.identification.selection.name)+' · TaxID '+e(r.identification.selection.taxid)+' · '+e(r.identification.selection.mode)+'. The original YAML and the reviewed decision are both retained.');
+  const receipt=r.sample.output_source;
+  const inputSource=runBy(receipt?.id||r.sample.micp_handoff?.source_run||r.parent);
+  if(r.tool!=='hybas'&&(receipt||inputSource?.tool==='hybas')){
+   const source=receipt?{...receipt,sample:r.sample,output_input_description:receipt.description}:inputSource;
+   body+='<div class="padded"><strong>HybAs input</strong><p>'+e(outputRunLabel(source))+'</p>'+
+    (inputSource?btn('run-detail','Open source run',false,inputSource.id):'')+'</div>';
+  }
   const transition=r.followup_transition;if(transition)body+=notice('Recorded follow-up source','Screening '+e(transition.screening_commit.slice(0,12))+' · Follow-up '+e(transition.commit.slice(0,12))+' · Scope '+e(transition.scope));
   const names=r.tool==='micpscope'?['threads','memory_mb']:r.tool==='hybas'?['kraken_decision_mode','polish_mode','run_busco','run_prokka','run_multiqc']:['deep.aware.enabled','deep.aware.preset','deep.enabled'];
   body+=(r.variant?notice('Result variant',r.variant.checkpoints+' checkpoint groups available from '+r.variant.parent+'. '+(r.variant.mode==='native_cache'?'Native BaSIS jobs verify each cached execution identity before deciding whether to reuse it.':r.variant.mode==='mixed'?'Verified completed results are restored into this run. Other native BaSIS cache candidates are rechecked before reuse.':'Verified intermediate results are restored into this run; downstream work follows the native workflow.')+(r.variant.unknown_changes?.length?' Changes requiring recomputation: '+e(r.variant.unknown_changes.join(', '))+'.':''))+`<details class="guided-details"><summary>Result inheritance · ${r.variant.checkpoints} groups</summary><p>Changed settings: ${e(r.variant.changed.join(', ')||'None')}</p>${(r.variant.items||[]).map(x=>`<div class="readiness-environment"><strong>${e(x.rule)}</strong><span>${e(x.outputs.join(', ')||'Verified native cache candidate')}</span></div>`).join('')}</details>`:'')+`<div class="settings-intro"><div><h3>Your saved run</h3><p>Review its settings and validation status.</p></div></div>${runReadiness(r,d)}<div class="review-stats"><div><span>Read mode</span><strong>${e(readMode(r.sample.mode))}</strong></div><div><span>CPU per run</span><strong>${r.cores} cores</strong></div><div><span>Physical RAM budget</span><strong>${r.memory_mb} MB</strong></div><div><span>Additional disk swap</span><strong>${Number(r.swap_mb)>0?e(r.swap_mb)+' MB':'Off'}</strong></div>${Number(r.swap_mb)>0?`<div><span>Requested scheduling budget</span><strong>${e(computeTotal(r.memory_mb,r.swap_mb))}</strong></div>`:''}</div>${savedFields(settings.filter(f=>names.includes(f.name)))}<details class="guided-details"><summary>Folders and source version</summary><dl class="saved-run-locations"><div><dt>Input folder</dt><dd>${e(r.sample.path)}</dd></div><div><dt>Results folder</dt><dd>${e(d.output)}</dd></div><div><dt>Source version</dt><dd>${e(r.commit?.slice(0,12))}${r.parent?' · Parent '+e(r.parent):''}</dd></div></dl></details><div class="button-row">${r.run_type!=='followup'&&r.reuse_reviewed?btn('create-variant','Create variant',false,r.id,'branch',r.archived||r.busy||r.status!=='completed'):''}${r.can_micp_handoff?btn('micp-handoff','Create GeneScope draft',false,r.id,'',r.archived):''}${r.can_handoff?btn('handoff','Create BaSIS AWARE draft',false,r.id,'',r.archived):''}${r.can_followup?btn('followup','Review follow-up',false,r.id,'',r.archived):''}</div>`;
@@ -2242,6 +2321,11 @@ if(t.id==='defaults-auto-swap-hybas'||t.id==='run-auto-swap-hybas'){
 }
 if(t.id?.startsWith('compute-swap-enabled-')){const tool=t.id.slice('compute-swap-enabled-'.length);if(t.checked&&!(Number(val('compute-swap-'+tool,0))>0))setDraft('compute-swap-'+tool,8192);render();$('#'+t.id)?.focus();return;}
 if(t.id==='setup-pipeline'){U.setupTool=t.value;setDraft('hardware-target',t.value);render();}
+if(t.hasAttribute('data-output-pick')&&wizardKind()==='new-run'){
+ const tool=val('run-tool','hybas'),sample=t.dataset.outputPick,ids=outputSelections(tool).filter(id=>runBy(id)?.sample.id!==sample);
+ if(t.value&&(t.tagName==='SELECT'||t.checked))ids.push(t.value);
+ setOutputSelections(tool,ids);render();$$('[data-output-pick]').find(el=>el.dataset.outputPick===sample)?.focus();return;
+}
 if(t.dataset.sample&&wizardKind()==='new-run'){invalidateSetupAdvice();render();}
 if(['run-cores','run-memory','run-swap','revision-cores','revision-memory','revision-swap'].includes(t.id)){invalidateSetupAdvice();syncComputeBudget(t.id.startsWith('revision-')?'revision':'run');}
 if(['run-swap-enabled','revision-swap-enabled'].includes(t.id)){
@@ -2289,6 +2373,9 @@ if(t.id==='support-text'){setDraft('support-reviewed',false);const box=$('#suppo
 if(['run-cores','revision-cores','run-memory','revision-memory','run-swap','revision-swap'].includes(t.id)){invalidateSetupAdvice();const kind=t.id.endsWith('cores')?'cores':t.id.endsWith('swap')?'swap':'memory',label=$('[data-review-budget="'+kind+'"]');if(label)label.textContent=t.value+(kind==='cores'?' cores':' MB');}
 if(t.dataset.runField){const c=runEditor(),f=c?.fields.find(f=>f.key===t.dataset.runField);if(f)editRunField(c,f,t.type==='checkbox'?t.checked:t.value);}
 if(t.dataset.runYaml){const c=runEditor();if(c.scope!=='defaults')invalidateSetupAdvice();c.text=t.value;c.changes={};c.raw=true;updateDefaultStatus();}
+if(t.id==='run-output-filter'){
+ U.drafts[t.id]=t.value;const choices=$('[data-output-choices]');if(choices)choices.innerHTML=outputInputChoices(val('run-tool','hybas'));persistWizard();return;
+}
 if(t.id&&t.type!=='file')U.drafts[t.id]=t.type==='checkbox'?t.checked:t.value;if(/^compute-(memory|swap)-/.test(t.id))syncDefaultCompute(t.id.replace(/^compute-(memory|swap)-/,''));if(/^(run|revision)-(cores|memory|swap)$/.test(t.id))syncComputeBudget(t.id.startsWith('revision-')?'revision':'run');if(t.id?.startsWith('identification-'))syncIdentification();if(t.id?.startsWith('environment-cache-'))syncEnvironmentControls();if(t.id?.startsWith('dbpath-')){const tool=U.resourceTool||'hybas',key=t.id.slice(('dbpath-'+tool+'-').length);delete dbState(tool).resets[key];setDraft('dbcand-'+tool+'-'+key,'');for(const b of $$('[data-action="save-databases"]'))b.disabled=false;const pos=t.selectionStart,id=t.id;render();const field=$('#'+id);field?.focus();if(pos!==null)field?.setSelectionRange(pos,pos);}if(t.id==='sample-table')syncSampleImport();if(t.id==='comparison-search')refreshComparison(true);if(t.id==='history-search')refreshHistory(true);if(t.id==='compatibility-search')filterCompatibility();if(t.id==='results-search')filterResults();if(t.id===editorSearchId(runEditor()||{}))filterRunSettings();if(t.id==='version-search'||(t.id==='version-channel'||t.id==='release-channel'))filterVersions();if(['registered-sample-search','run-search','cleanup-search'].includes(t.id)){const pos=t.selectionStart,id=t.id;render();$('#'+id).focus();$('#'+id).setSelectionRange(pos,pos);}}
 function click(event){if(!event.target.closest('.workspace-tools'))$('.workspace-tools')?.removeAttribute('open');if(event.target.closest('.skip')){event.preventDefault();closeNavigation(false);$('#main').focus();$('#main').scrollIntoView({block:'start'});return;}const nav=event.target.closest('[data-nav]');if(nav){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate(nav.dataset.nav);return;}const a=event.target.closest('[data-action]');if(!a||a.id==='support-plugin')return;if(a.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}const action=a.dataset.action,id=a.dataset.id;draftInputs();U.error='';
 if(action==='cancel-ui-task'){const task=U.asyncTasks[id];if(task){task.cancelled=true;settleStorageTask(task,'cancelled');}render();return;}
@@ -2411,9 +2498,17 @@ else if(action==='new-run'||action==='sample-draft'){
  U.runBudgets={};U.budgetDefaults={};U.wizard={kind:'new-run'};U.runConfigs={};U.runConfigGroup={};U.runSettingTab={};U.runConfigTab='purpose';U.runComputeOpen=false;setDraft('run-tool',val('run-tool','hybas'));setDraft('run-setting-search','');U.runBudgetTool=val('run-tool','hybas');const budget=draftBudget(U.runBudgetTool);setDraft('run-cores',budget.cores);setDraft('run-memory',budget.memory_mb);setSwapDraft('run',budget.swap_mb||0);
  openWizard();
 }
+else if(action==='choose-input-source'){U.wizard.inputSource=id;invalidateSetupAdvice();render();}
+else if(action==='select-single-outputs'||action==='clear-output-selection'){
+ const tool=val('run-tool','hybas'),ids=new Set(action==='clear-output-selection'?[]:outputSelections(tool));
+ if(action==='select-single-outputs')for(const {runs,matches} of matchingOutputGroups(tool)){
+  if(matches.length===1&&!runs.some(r=>ids.has(r.id)))ids.add(matches[0].id);
+ }
+ setOutputSelections(tool,[...ids]);render();
+}
 else if(action==='run-purpose')selectRunPipeline(id);
 else if(action==='review-setup'||action==='apply-setup-advice'){
- const payload=setupAdvicePayload();if(!payload||!payload.ids.length)return;
+ const payload=setupAdvicePayload();if(!payload||!(payload.source_run_ids||payload.ids).length||missingOutputSelection(payload.tool))return;
  const apply=action==='apply-setup-advice';
  if(apply&&(!setupAdviceFresh()||!U.setupAdvice.settings?.some(item=>item.name===id&&item.applicable&&item.change!==null&&item.change!==undefined))){invalidateSetupAdvice();return;}
  const kind=apply?'apply_setup_advice':'inspect_setup_advice';
@@ -2541,7 +2636,10 @@ else if(action==='save-config')request('save_default_config',{...runConfigPayloa
 else if(action==='download-yaml')requestEditor(editorUI().runConfigTab,false,{download:true});
 else if(action==='create-runs'){
  const tool=val('run-tool','hybas'),automatic=autoSwapSelected('run',tool);
- request('create_runs',{tool,auto_delivery:!!val('run-auto-delivery',false),delivery_folders:Object.fromEntries(S.samples.filter(s=>val('run-sample-'+s.id,false)).map(s=>[s.id,deliveryFolder(s)])),ids:S.samples.filter(s=>val('run-sample-'+s.id,false)).map(s=>s.id),
+ const inputs=selectedRunInputs(tool);
+ if(!inputs.length||missingOutputSelection(tool))return;
+ request('create_runs',{tool,auto_delivery:!!val('run-auto-delivery',false),delivery_folders:Object.fromEntries(inputs.map(s=>[s.id,deliveryFolder(s)])),
+  ...(usingOutputInputs(tool)?{source_run_ids:inputs.map(s=>s.sourceRun.id)}:{ids:inputs.map(s=>s.id)}),
   cores:Number(v('run-cores')),memory_mb:Number(v('run-memory')),config:runConfigPayload(),
   ...(tool==='hybas'?{auto_swap:automatic}:{}),...(automatic?{}:{swap_mb:draftSwap('run')})});
 }
@@ -2765,6 +2863,10 @@ if(response.database_run_plan)U.databaseRunPlan=response.database_run_plan;
 if(response.database_check){const c=response.database_check,t=c.tool;dbState(t).checks[c.id]=c;setDraft(dbPath(t,c.id),c.path);delete dbState(t).resets[c.id];}
 if(response.database_saved){clearDatabases(response.database_saved);}
 if(response.result_delivery)U.delivery=response.result_delivery;if(response.delivery_path)U.deliveryPath=response.delivery_path;
+if(response.ok&&response.created_output_draft_ids?.length){
+ U.selected=response.created_output_draft_ids;U.runList='current';U.runSampleFilter=null;
+ setDraft('run-search','');setDraft('run-filter-tool','all');setDraft('run-filter-status','all');
+}
 if(response.discovery)U.discovery=response.discovery;if(response.local_envs)U.localEnvs=response.local_envs;if(response.local_install){U.localInstall=response.local_install;setDraft('existing-source',response.local_install.path);setDraft('existing-cache',response.local_install.rule_cache);}if(response.detail){U.detail=response.detail;const run=runBy(U.detail.id);U.detailRevision=U.requestOrigin?.checkRevision||(run?runCheckRevision(run):null);}if(response.identification){U.identification=response.identification;setDraft('identification-mode',response.identification.mode);setDraft('identification-taxid',response.identification.taxid);setDraft('identification-candidate',response.identification.taxid);}if(response.sample_import){U.toast=null;U.sampleImport=response.sample_import;U.importText=U.importRequestText;}if(response.comparison)U.comparison=response.comparison;if(response.compatibility)U.compatibility=response.compatibility;if(response.storage){U.storage=response.storage;if(U.requestOrigin?.kind==='scan_storage')U.cleanupNeedsRefresh=true;}if(response.results)U.results=response.results;if(response.output_files){U.outputFiles={draft_generation:U.requestOrigin?.draftGeneration??0,...response.output_files};setDraft('output-snapshot',response.output_files.snapshot);}if(response.methods)U.methods={draft_generation:U.requestOrigin?.draftGeneration??0,...response.methods};if(response.log)U.log=response.log;if(response.usage)U.usage=response.usage;if(response.support&&U.modal?.kind==='support'){U.support=response.support;setDraft('support-text',response.support.text);setDraft('support-reviewed',false);}if(response.report)U.report=response.report;if(response.download)download(response.download.name,response.download.base64?Uint8Array.from(atob(response.download.base64),c=>c.charCodeAt(0)):response.download.text,response.download.type);if(response.ok&&['create_runs','update_run_draft','revise_run'].includes(U.requestOrigin?.kind))clearWizard();if(response.ok&&!response.keep_modal&&!backgroundResponse)U.modal=null;if(response.navigate){if(response.navigate==='jobs'&&U.requestOrigin?.kind==='workflow'&&U.requestOrigin.view==='run'&&U.view==='run'&&U.requestOrigin.runId===U.runId){U.runDetailTab='activity';writeRoute(true);}else{U.view=response.navigate;writeRoute();}}if(response.open_run){U.runDetailTab='overview';U.revision=null;U.revisionConfig=null;U.modal=null;U.view='run';U.runId=response.open_run;writeRoute(true);}}
 function reportCompanions(report){
  const run=report.run_id||report.run;

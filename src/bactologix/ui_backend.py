@@ -19,12 +19,12 @@ from .engine import doctor, enqueue, enqueue_workflows, launch_worker
 from .local import browse_folders, discover_environments, discover_installations, inspect_installation, local_path
 from .runs import (absolute_path, clone_runs, command, create_run,
                    parse_config, register_sample, remove_sample, archive_runs, reports, template,
-                   dry_run_current, run_status, check_run_files, basis_annotation_problem)
+                   dry_run_current, run_status, check_run_files)
 from .store import identifier, display_read, transient_lock
 from .storage_guard import activity
 from . import databases, updates, hardware, methods, telemetry, support, workstation, queue, results, storage, storage_cleanup, compatibility, comparisons, sample_imports
 from . import setup_state, assessment, compute_memory, variants
-from . import isolate_actions
+from . import isolate_actions, output_inputs
 from . import desktop, trajectory_preview
 from . import reference_catalog, basis_catalog_builder
 from . import database_builder, followup, maintenance, database_runs, run_config, run_revisions, default_config, installations, readiness
@@ -184,6 +184,7 @@ def snapshot(store, *, cached=False):
         checked = dry_run_current(store, run)
         status = run_status(run, run_jobs, checked)
         followup_sources = followup.source_options(store, run) if status == "completed" else []
+        available_outputs = output_inputs.targets(run, status, run['id'] in archived)
         runs.append({k: run.get(k) for k in ("id", "tool", "sample", "label", "parent", "created", "output", "commit", "dry_run_ok", "cores", "memory_mb", "reuse", "run_type", "variant", "identification", "experimental")} | {
             "reuse_reviewed": variants.reviewed_release(run),
             "previous_draft_jobs": run.get("previous_draft_jobs", []),
@@ -191,12 +192,13 @@ def snapshot(store, *, cached=False):
             "swap_mb": compute_memory.allowance(cfg),
             "aware_state": run.get("aware"), "status": status, "assessment": assessment.summary(store, run, run_jobs=run_jobs), "busy": bool(active), "archived": run["id"] in archived, "dry_run_ok": checked, "aware": "off" if kraken_mode == "off" else "aware",
             "kraken_mode": "off" if cfg.get("run_kraken") is False else kraken_mode,
-            "can_micp_handoff": run["tool"] == "hybas" and status == "completed",
+            "can_micp_handoff": "micpscope" in available_outputs,
+            "output_input_targets": available_outputs,
+            "output_input_description": output_inputs.description(run, cfg) if available_outputs else "",
             "can_followup": bool(followup_sources), "followup_sources": followup_sources,
             "followup_transition": run.get('followup_transition'),
             "review_enabled": cfg.get("kraken_review_before_filtering", False), "strategy": cfg.get("polish_mode", "—"),
-            "can_handoff": run["tool"] == "hybas" and status == "completed" and
-                basis_annotation_problem(run['output'], run['sample']['id']) is None})
+            "can_handoff": "basis" in available_outputs})
     configs = {t: run_config.defaults(store, t) for t in PIPELINES}
     catalogs = {}
     for tool in PIPELINES:
@@ -722,7 +724,14 @@ def dispatch(store, kind, p):
         cores, memory = int(p.get("cores", defaults['cores'])), int(p.get("memory_mb", defaults['memory_mb']))
         if not 1 <= cores <= 512 or not 512 <= memory <= 2000000:
             raise ValueError("CPU or memory budget is outside the supported range")
-        samples = [_item(store, "samples", sid) for sid in _ids(p)]
+        sources = []
+        if 'source_run_ids' in p:
+            if p.get('ids'):
+                raise ValueError('Select registered isolates or saved outputs for this batch.')
+            sources = [_item(store, "runs", rid) for rid in _ids({'ids': p['source_run_ids']})]
+            samples = [run['sample'] for run in sources]
+        else:
+            samples = [_item(store, "samples", sid) for sid in _ids(p)]
         text = run_config.defaults(store, tool)
         if "config" in p:
             config = p["config"]
@@ -740,14 +749,19 @@ def dispatch(store, kind, p):
             choices = p.get('delivery_folders') or {}
             for sample in samples:
                 destinations[sample['id']] = str(destination(store, choices.get(sample['id'])))
-        made = []
-        for sample in samples:
-            try:
-                made.append(create_run(store, tool, sample, text, cores, memory, **({'auto_swap': True} if auto_swap else {}),
-                                       **({'delivery_folder': destinations[sample['id']]} if destinations else {})))
-            except Exception as exc:
-                raise ValueError(f"Created {len(made)} draft(s). {sample['id']}: {exc}") from exc
+        if sources:
+            made = output_inputs.create_drafts(store, tool, sources, text, cores, memory, destinations)
+        else:
+            made = []
+            for sample in samples:
+                try:
+                    made.append(create_run(store, tool, sample, text, cores, memory, **({'auto_swap': True} if auto_swap else {}),
+                                           **({'delivery_folder': destinations[sample['id']]} if destinations else {})))
+                except Exception as exc:
+                    raise ValueError(f"Created {len(made)} draft(s). {sample['id']}: {exc}") from exc
         response = {"message": f"Created {len(made)} independent drafts with this run configuration.", "navigate": "runs"}
+        if sources and len(made) > 1:
+            response['created_output_draft_ids'] = [draft['id'] for draft in made]
         if len(made) == 1:
             response.update(_run_detail(store, made[0], just_created=True))
             response.update(keep_modal=False, open_run=made[0]["id"])

@@ -26,7 +26,9 @@ def sequence_runs(workspace, installation, sample, tmp_path, monkeypatch):
     register_sample(workspace, 'second', str(other), 'illumina_only')
     parents = []
     for label in ('First assembly', 'Revised assembly'):
-        parent = create_run(workspace, 'hybas', sample, '{}', 1, 1024, label=label)
+        config = ('run_kraken: false\npolish_mode: none' if not parents
+                  else 'kraken_decision_mode: aware\npolish_mode: tripolish\nracon_rounds: 2')
+        parent = create_run(workspace, 'hybas', sample, config, 1, 1024, label=label)
         annotation = Path(parent['output'], 'annotation')
         annotation.mkdir(exist_ok=True)
         for extension in ('fna', 'faa', 'gff'):
@@ -275,3 +277,64 @@ def test_stop_sequence_wait_for_exit_then_delete_record(workspace, sequence_page
     assert page.get_by_text('Create your first pipeline sequence').is_visible()
     assert workspace.job(job)['status'] == 'cancelled'
     assert Path(workspace.get('runs', child)['output'], 'safety/report.html').is_file()
+
+
+def test_regular_run_connects_saved_outputs_by_isolate_and_strategy(workspace, sequence_page, sequence_runs):
+    page = sequence_page
+    first, revised, _ = sequence_runs
+    second = workspace.get('samples', 'second')
+    reads = Path(second['path'], 'raw', 'illumina')
+    reads.mkdir(parents=True)
+    for mate in ('R1', 'R2'):
+        (reads / f'second_{mate}.fastq').write_text('@test\nACGT\n+\nIIII\n')
+    single = create_run(workspace, 'hybas', second, '{}', 1, 1024, label='Original assembly')
+    annotation = Path(single['output'], 'annotation')
+    annotation.mkdir()
+    for ext in ('fna', 'gff', 'faa'):
+        (annotation / f'second.{ext}').write_text('fixture\n')
+    single['completed'] = single['created']
+    workspace.put('runs', single['id'], single)
+
+    def respond(kind):
+        event = page.evaluate('window.acceptanceEvents.at(-1).value')
+        assert event['kind'] == kind
+        response = dispatch(workspace, kind, event['payload'])
+        page.evaluate("""({workspace,response}) => {
+            Object.assign(acceptanceWorkspace,workspace); acceptanceRender(response);
+        }""", {'workspace': snapshot(workspace), 'response': dict(id=event['id'], ok=True, **response)})
+        return event['payload']
+
+    page.evaluate('(workspace)=>{Object.assign(acceptanceWorkspace,workspace);acceptanceRender(null);}', snapshot(workspace))
+    page.get_by_role('link', name='Runs', exact=True).click()
+    page.get_by_role('button', name='Create run drafts', exact=True).first.click()
+    control(page, 'run-purpose', 'basis').click()
+    page.get_by_role('button', name='Continue to inputs').click()
+    respond('run_config_editor')
+    control(page, 'choose-input-source', 'outputs').click()
+    pick = page.get_by_label('Saved output for sample', exact=True)
+    assert 'Tri-polish' in pick.inner_text()
+    assert first not in pick.inner_text() and revised not in pick.inner_text()
+    page.set_viewport_size({'width': 390, 'height': 900})
+    assert_workspace_fits_viewport(page, 'saved outputs, phone')
+    page.set_viewport_size({'width': 1440, 'height': 960})
+    control(page, 'select-single-outputs').click()
+    assert pick.input_value() == ''
+    assert page.locator('input[data-output-pick="second"]').is_checked()
+    search = page.get_by_label('Find an isolate, run label or strategy')
+    search.fill('tri-polish')
+    control(page, 'select-single-outputs').click()
+    search.fill('')
+    assert pick.input_value() == revised
+    page.get_by_role('button', name='Continue to settings').click()
+    page.get_by_role('button', name='Review drafts').click()
+    respond('run_config_editor')
+    assert 'Tri-polish' in page.locator('.review-samples').inner_text()
+    control(page, 'review-setup').click()
+    reviewed = respond('inspect_setup_advice')
+    assert set(reviewed['source_run_ids']) == {revised, single['id']}
+    assert 'ids' not in reviewed
+    control(page, 'create-runs').click()
+    saved = respond('create_runs')
+    assert set(saved['source_run_ids']) == {revised, single['id']}
+    assert not saved.get('ids') and not workspace.jobs()
+    assert '2 selected' in page.locator('.selection-bar').inner_text()
