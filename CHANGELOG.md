@@ -1,3 +1,7 @@
+## 0.1.0a154.dev2 — Keep DeepSafe settings and reference coverage in view
+
+Includes the BaSIS reference inventory and versioned catalog extensions. DeepSafe activation controls appear above the inventory. The database save bar stays pinned only while a location has unsaved changes.
+
 ## 0.1.0a154.dev1 — Inspect and extend BaSIS reference catalogs
 
 BaSIS setup shows the comparison references and placement panels supplied by the selected source. Researchers can start a new catalog version from bundled resources or a saved catalog and retain the earlier version for existing work.
