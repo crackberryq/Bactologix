@@ -172,6 +172,10 @@ def test_dev_publication_cannot_be_selected_by_legacy_regular_installers(publica
     (dist / f'bactologix-{version}-py3-none-any.whl').write_bytes(content)
     (dist / f'bactologix-{version}.tar.gz').write_bytes(b'development source fixture')
     (root / 'scripts/windows').mkdir(parents=True)
+    (root / 'src/bactologix').mkdir(parents=True)
+    source_root = Path(__file__).resolve().parents[1]
+    for name in ['scripts/dev_job_check.py', 'src/bactologix/queue.py', 'src/bactologix/supervision.py']:
+        (root / name).write_bytes((source_root / name).read_bytes())
     (dist / 'Bactologix-Windows.zip').write_bytes(b'regular installer must not be published')
     (dist / 'Bactologix-Dev-Windows.zip').write_bytes(b'dev installer fixture')
     # This test isolates asset naming; native payload/source verification has
@@ -187,7 +191,7 @@ def test_dev_publication_cannot_be_selected_by_legacy_regular_installers(publica
     assert release['tag_name'] == 'dev-v' + version
     assert release['name'] == f'Bactologix Dev {version} — Development'
     names = {asset['name'] for asset in release['assets']}
-    assert names == {f'Bactologix-Dev-{version}.whl', f'bactologix-{version}.tar.gz', 'Bactologix-Dev-Windows.zip', 'Bactologix-Dev-Setup.exe', 'Bactologix-Dev-Setup.build.json', 'SHA256SUMS'}
+    assert names == {f'Bactologix-Dev-{version}.whl', f'bactologix-{version}.tar.gz', 'Bactologix-Dev-Windows.zip', 'Bactologix-Dev-Setup.exe', 'Bactologix-Dev-Setup.build.json', 'Bactologix-Dev-Job-Check.pyz', 'SHA256SUMS'}
     assert 'Bactologix-Windows.zip' not in names
     # Frozen a85 updater tag parsing and installer wheel-asset eligibility.
     with pytest.raises(InvalidVersion):
@@ -224,3 +228,42 @@ def test_windows_release_requires_native_executable_receipt(publication):
     with pytest.raises(ValueError, match='executable, build receipt and ZIP'):
         publisher.publish(root, dist, COMMIT)
     assert not any(method in {'POST', 'PATCH'} for _, method, _ in state['calls'])
+
+
+def test_portable_job_check_keeps_unknown_processes_blocked_until_verified_restart(tmp_path, monkeypatch):
+    import os
+    import subprocess
+    import sys
+    from bactologix import supervision
+    from bactologix.store import Store
+
+    monkeypatch.setenv('BACTOLOGIX_CHANNEL', 'dev')
+    monkeypatch.setenv('BACTOLOGIX_DEV_HOME', str(tmp_path / 'dev'))
+    store = Store()
+    jid = store.submit('smoke', {})
+    store.claim()
+    supervision.save(store, jid, {'job_id': jid, 'identities': [{'pid': 399999999, 'created': 1}],
+                                  'ownership_complete': False, 'cleanup_confirmed': False}, 'process')
+    root = Path(__file__).resolve().parents[1]
+    archive = publisher.build_dev_job_check(root, tmp_path)
+    original = archive.read_bytes()
+    assert publisher.build_dev_job_check(root, tmp_path).read_bytes() == original
+
+    # Simulate a kernel restart only in the test subprocess, preserving the receipt.
+    (tmp_path / 'sitecustomize.py').write_text(
+        'import os, pathlib\n'
+        'original = pathlib.Path.read_text\n'
+        'def read(path, *args, **kwargs):\n'
+        '    if str(path) == "/proc/sys/kernel/random/boot_id": return os.environ["TEST_BOOT_ID"]\n'
+        '    if str(path) == "/etc/machine-id": return "a" * 32\n'
+        '    return original(path, *args, **kwargs)\n'
+        'pathlib.Path.read_text = read\n')
+    env = {**os.environ, 'PYTHONPATH': os.pathsep.join([str(tmp_path), str(root / 'src')])}
+    def check(boot):
+        return subprocess.check_output([sys.executable, str(archive), jid], text=True,
+                                       env={**env, 'TEST_BOOT_ID': boot * 32})
+    assert 'This boot is recorded' in check('1')
+    assert 'This boot is recorded' in check('1')
+    assert store.job(jid)['status'] == 'running'
+    assert 'interrupted' in check('2')
+    assert store.job(jid)['status'] == 'interrupted' and store.queue_snapshot()['paused']

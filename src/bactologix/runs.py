@@ -344,9 +344,9 @@ def current_draft_jobs(run, jobs):
 
 def run_status(run, jobs, checked):
     related = current_draft_jobs(run, jobs)
-    active = next((j for j in related if j["status"] in {"queued", "running"}), None)
-    if active:
-        return active["status"]
+    for active_status in ("running", "queued"):
+        if any(job["status"] == active_status for job in related):
+            return active_status
     execution = next((j for j in related if j["payload"].get("action") in {"run", "continue"}), None)
     failures = {"failed", "cancelled", "interrupted"}
     if execution and execution["status"] in failures:

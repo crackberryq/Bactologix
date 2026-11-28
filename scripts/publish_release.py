@@ -96,6 +96,19 @@ def finish_draft(release, expected, version):
     return record
 
 
+def build_dev_job_check(root, dist):
+    import zipfile
+    archive = dist / 'Bactologix-Dev-Job-Check.pyz'
+    entries = {'__main__.py': root / 'scripts/dev_job_check.py',
+               'recovery/queue.py': root / 'src/bactologix/queue.py',
+               'recovery/supervision.py': root / 'src/bactologix/supervision.py'}
+    with zipfile.ZipFile(archive, 'w') as bundle:
+        for name, path in entries.items():
+            # Stable metadata keeps the checksum identical when CI retries publication.
+            bundle.writestr(zipfile.ZipInfo(name), path.read_bytes())
+    return archive
+
+
 def publish(root, dist, commit):
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Publish from an exact checked commit.')
@@ -147,6 +160,8 @@ def publish(root, dist, commit):
         packages.extend(builder.verify_build(root, dist, commit, version,
                                              channel='dev' if development else 'stable',
                                              wheel=wheel if development else None))
+    if development:
+        packages.append(build_dev_job_check(root, dist))
     checksum = dist / 'SHA256SUMS'
     checksum.write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name + '\n'
                                for p in packages))

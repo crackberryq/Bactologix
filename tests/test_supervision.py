@@ -94,6 +94,7 @@ def test_transient_control_fault_keeps_owned_writer_running_and_stop_works(fixtu
         process = supervision.snapshot(store, jid, 'process')
         assert process['source_commit'] == 'a' * 40
         assert process['run_id'] == 'fixture' and process['command_sha256']
+        assert process['native_boot'] == supervision.current_boot()
         assert process['pgid'] == process['pid']
         assert process['created'] == psutil.Process(process['pid']).create_time()
         assert process['cleanup_confirmed'] is False
@@ -585,3 +586,89 @@ def test_process_inspection_gap_cannot_become_verified_cleanup(fixture, monkeypa
     assert not supervision.remaining(record['identities'])
     assert queue.reconcile_interrupted(store) == []
     with pytest.raises(supervision.MonitoringInterrupted): queue.recover_interrupted(store)
+
+
+@pytest.mark.parametrize(('record_case', 'can_recover'), [
+    ('prior_boot', True), ('same_boot', False), ('other_install', False),
+    ('legacy', False), ('unreadable_boot', False), ('other_job', False), ('invalid_boot', False),
+    ('live_identity', False),
+])
+def test_recheck_incomplete_native_ownership(tmp_path, monkeypatch, record_case, can_recover):
+    import uuid
+    from bactologix.ui_backend import dispatch
+    store = Store(tmp_path)
+    jid = store.submit('smoke', {})
+    store.claim()
+    boot = {'installation': 'a' * 64, 'boot_id': str(uuid.uuid4())}
+    previous = dict(boot, boot_id=str(uuid.uuid4()))
+    if record_case == 'same_boot':
+        previous = boot
+    if record_case == 'other_install':
+        previous['installation'] = 'b' * 64
+    if record_case == 'invalid_boot':
+        previous['boot_id'] = 'bad mark'
+    with subprocess.Popen([sys.executable, '-c', 'pass']) as harmless:
+        harmless.wait()
+    record = {'identities': [{'pid': harmless.pid, 'created': 1.0}], 'job_id': jid,
+              'ownership_complete': False, 'cleanup_confirmed': False}
+    if record_case != 'legacy':
+        record['native_boot'] = previous
+    if record_case == 'other_job':
+        record['job_id'] = 'job-other'
+    if record_case == 'live_identity':
+        current = psutil.Process()
+        record['identities'] = [{'pid': current.pid, 'created': current.create_time()}]
+    supervision.save(store, jid, record, 'process')
+    monkeypatch.setattr(supervision, 'current_boot', lambda: None if record_case == 'unreadable_boot' else boot)
+    reply = dispatch(store, 'recheck_job_ownership', {'id': jid})
+    assert reply['keep_modal']
+    assert store.job(jid)['status'] == ('interrupted' if can_recover else 'running')
+    assert store.queue_snapshot()['paused'] == can_recover
+    assert store.job(jid)['cancel'] == 0
+    assert supervision.snapshot(store, jid, 'process') == record
+
+
+def test_explicit_check_binds_legacy_receipt_to_job_journal_machine_and_kernel(tmp_path, monkeypatch):
+    import fcntl
+    import uuid
+    store = Store(tmp_path)
+    jid = store.submit('smoke', {})
+    store.claim()
+    record = {'job_id': jid, 'ownership_complete': False, 'cleanup_confirmed': False,
+              'identities': [{'pid': 1, 'created': 1.0}]}
+    supervision.save(store, jid, record, 'process')
+    native = supervision.path(store, jid, 'process')
+    raw_native = native.read_bytes()
+    receipt = supervision.path(store, jid, 'ownership-recheck')
+    saved_boot = {'installation': 'a' * 64, 'boot_id': str(uuid.uuid4())}
+    current = dict(saved_boot)
+    monkeypatch.setattr(supervision, 'current_boot', lambda: dict(current))
+    assert not queue.reconcile_interrupted(store) and not receipt.exists()
+    with (store.home / 'worker.lock').open('a+') as lease:
+        fcntl.flock(lease, fcntl.LOCK_EX)
+        assert 'lock' in queue.recheck_job(store, jid) and not receipt.exists()
+    with monkeypatch.context() as local:
+        local.setattr(supervision, 'remaining', lambda ids: ids)
+        assert 'still present' in queue.recheck_job(store, jid) and not receipt.exists()
+    assert 'boot is recorded' in queue.recheck_job(store, jid)
+    baseline = receipt.read_bytes()
+    assert not queue.reconcile_interrupted(store)
+    assert 'boot is recorded' in queue.recheck_job(store, jid)
+    assert baseline == receipt.read_bytes() and raw_native == native.read_bytes()
+    current.update(installation='b' * 64, boot_id=str(uuid.uuid4()))
+    assert 'unconfirmed' in queue.recheck_job(store, jid)
+    assert baseline == receipt.read_bytes()
+    current['installation'] = saved_boot['installation']
+    native.unlink()
+    assert 'missing' in queue.recheck_job(store, jid)
+    assert not queue.reconcile_interrupted(store)
+    supervision.save(store, jid, dict(record, command_sha256='changed'), 'process')
+    assert not queue.reconcile_interrupted(store)
+    assert store.job(jid)['status'] == 'running'
+    native.write_bytes(raw_native)
+    with monkeypatch.context() as local:
+        local.setattr(supervision, 'remaining', lambda ids: ids)
+        assert 'still present' in queue.recheck_job(store, jid)
+    assert 'interrupted' in queue.recheck_job(store, jid)
+    assert store.job(jid)['status'] == 'interrupted' and store.queue_snapshot()['paused']
+    assert native.read_bytes() == raw_native

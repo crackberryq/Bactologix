@@ -132,7 +132,7 @@ function asyncProgress(){
  return `<section class="async-checks" aria-label="Background checks">${rows.map(([id,task])=>`<div class="async-check" role="status"><div><strong>${e(labels[task.kind]||'Checking saved information')}</strong><span class="secondary-line">${task.progress?e(task.progress.stage)+' · '+e(Number(task.progress.entries||0).toLocaleString())+' entries checked · '+e(task.progress.elapsed_seconds)+'s elapsed':'You can continue using the workspace.'}</span>${task.progress?.path?`<span class="secondary-line path-cell">${e(task.progress.path)}</span>`:''}<span class="async-check-progress" aria-hidden="true"></span></div>${btn('cancel-ui-task','Cancel check',false,id)}</div>`).join('')}</section>`;
 }
 function request(kind,payload={},background=false,swap=null){
- if(S.workspace_busy&&!['refresh','cancel_job','close_desktop'].includes(kind)){
+ if(S.workspace_busy&&!['refresh','recheck_job_ownership','cancel_job','close_desktop'].includes(kind)){
   if(!background)toast('Workspace is reconnecting. Try the action again when it is synced.',true);
   schedulePoll();return;
  }
@@ -142,6 +142,7 @@ function request(kind,payload={},background=false,swap=null){
  if(U.pending){if(!background&&U.background){U.queuedRequest={kind,payload:structuredClone(payload),swap,context:asyncContext()};renderBusy();}return;}
  if(['poll_ui_task','cancel_ui_task'].includes(kind))U.pendingTaskToken=payload.token;
  U.background=background||observation;U.requestOrigin={kind,view:U.view,runId:U.runId,...(swap?{swap}:{})};
+ if(kind==='recheck_job_ownership')U.requestOrigin.jobId=payload.id;
  if(kind==='inspect_run'&&runBy(payload.id))U.requestOrigin.checkRevision=runCheckRevision(runBy(payload.id));
  if(kind==='inspect_methods'||kind==='inspect_output_files')U.requestOrigin.draftGeneration=runBy(payload.id)?.draft_generation??0;
  U.pending=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-');
@@ -327,7 +328,7 @@ function diskSafetyPanel(j){
  return `<section class="disk-safety-panel" data-disk-safety="${e(j.id)}" data-connection-fresh="${diskConnectionFresh()}" aria-label="Storage protection"><div role="status" aria-live="polite"><h3>${e(title)}</h3><p>${e(explanation)}</p></div>${diskVolumeList([...(d.volumes||[]),...(d.advisory_volumes||[]).map(v=>({...v,label:(v.label||'Storage')+' · monitoring only'}))])}${!rechecking&&errors.length?`<p class="disk-safety-error">${errors.map(e).join(' · ')}</p>`:''}${original.length?`<p><strong>Reason for this pause</strong> · ${original.map(e).join(' · ')}</p>`:''}<p class="disk-safety-policy">${thresholds.warning_bytes>thresholds.pause_bytes?`Warning below ${e(warning)} · `:''}${paused&&d.reason==='low_space'?'Pause below':'All runs stop at or below'} ${e(floor)} · Resume requires ${d.reason==='low_space'?'at least':'more than'} ${e(resume)} free on every protected filesystem and a successful storage check.</p>${paused&&needsSpace?'<p>Free space outside this active run, or use Stop run before Bactologix export or cleanup. Never remove files from the active run.</p>':''}${paused?`<p class="disk-safety-resume">${e(resumeMessage)}</p>`:''}<small>${rechecking?'Last successful storage check':'Last storage check'}: ${e(d.checked_at||'Unavailable')}. <span class="disk-safety-connection">${diskConnectionFresh()?'':'Connection is stale; reconnect for current storage and resume controls.'}</span></small></section>`;
 }
 function runProgress(r,compact=false){
- // Jobs are newest first. Never carry an earlier attempt's counts into a retry.
+ // Progress and controls refer to the same current-draft attempt.
  const j=latestRunJob(r);
  if(!j||!['queued','running'].includes(j.status))return '';
  const queued=j.status==='queued',paused=diskPaused(j),fresh=progressFresh(j),p=workflowProgress(j,true),counts=taskCounts(p);
@@ -343,12 +344,19 @@ function runCheckRevision(run){
  const attempt=S.jobs.find(j=>['workflow','workflow_unlock'].includes(j.kind)&&j.payload?.run_id===run.id&&!activeJob(j));
  return JSON.stringify([run.draft_generation,run.commit,run.dry_run_ok,run.archived,run.identification,run.aware_state,attempt?.id,attempt?.status]);
 }
-function latestRunJob(r){return r?S.jobs.find(j=>['workflow','workflow_unlock'].includes(j.kind)&&j.payload?.run_id===r.id&&!r.previous_draft_jobs?.includes(j.id)):null;}
+function latestRunJob(r){
+ if(!r)return null;
+ const attempts=S.jobs.filter(j=>['workflow','workflow_unlock'].includes(j.kind)&&j.payload?.run_id===r.id&&!r.previous_draft_jobs?.includes(j.id));
+ return attempts.find(j=>j.status==='running')||attempts.find(j=>j.status==='queued')||attempts[0];
+}
+function checkJobButton(j){
+ return j.status==='running'?btn('check-job-status','Check job status',false,j.id,'clock'):'';
+}
 function runControls(r){
  const j=latestRunJob(r);if(!j||!['queued','running'].includes(j.status))return '';
  const queued=j.status==='queued',execution=j.kind==='workflow'&&['run','continue'].includes(j.payload.action),locked=!!S.queue?.update_active;
  const stop=stopUnconfirmed(j)?'Stop attempted · exit unconfirmed':j.cancel?'Stopping…':queued?'Cancel queued '+(execution?'run':'task'):'Stop '+(execution?'run':'task');
- return `<section class="run-controls" aria-label="Run controls"><div class="button-row">${diskResumeButton(j)}${btn('cancel-job',stop,false,j.id,'stop',!!j.cancel||stopUnconfirmed(j))}${btn('job-log','View log',false,j.id,'file')}${queued?btn(j.held?'release-job':'hold-job',j.held?'Release hold':'Hold job',false,j.id,'',locked):''}${S.queue?btn(S.queue.paused?'resume-queue':'pause-queue',workspaceDiskStop()?'Queue blocked by storage':S.queue.paused?'Resume queue':S.jobs.some(j=>j.status==='running')?'Pause queue after current job':'Pause queue',false,'','',locked||!!workspaceDiskStop()):''}</div>${S.queue?`<p>Stopping keeps saved outputs and logs. ${workspaceDiskStop()?'Review the workspace storage stop in Jobs & progress.':diskPaused(j)?'The queue pause is separate from this storage pause and only affects waiting jobs.':'Pausing the queue lets the current job keep running; waiting jobs will not start.'}</p>`:''}</section>${diskSafetyPanel(j)}`;
+ return `<section class="run-controls" aria-label="Run controls"><div class="button-row">${diskResumeButton(j)}${btn('cancel-job',stop,false,j.id,'stop',!!j.cancel||stopUnconfirmed(j))}${btn('job-log','View log',false,j.id,'file')}${checkJobButton(j)}${queued?btn(j.held?'release-job':'hold-job',j.held?'Release hold':'Hold job',false,j.id,'',locked):''}${S.queue?btn(S.queue.paused?'resume-queue':'pause-queue',workspaceDiskStop()?'Queue blocked by storage':S.queue.paused?'Resume queue':S.jobs.some(j=>j.status==='running')?'Pause queue after current job':'Pause queue',false,'','',locked||!!workspaceDiskStop()):''}</div>${jobCheckResult(j)}${S.queue?`<p>Stopping keeps saved outputs and logs. ${workspaceDiskStop()?'Review the workspace storage stop in Jobs & progress.':diskPaused(j)?'The queue pause is separate from this storage pause and only affects waiting jobs.':'Pausing the queue lets the current job keep running; waiting jobs will not start.'}</p>`:''}</section>${diskSafetyPanel(j)}`;
 }
 function refreshProgress(){
  // Only the small indicators change when a connection stops delivering snapshots.
@@ -1122,7 +1130,28 @@ function queuePanel(){
  const status=stop?'Queue blocked by low disk space':q.paused?(storage.paused||storage.waiting?'Queue paused · storage protection active':q.running.length?'Finishing current job · queue paused':'Queue paused'):q.waiting.length&&q.held_count===q.waiting.length?'All waiting jobs are held':'Queue enabled';
  return `<section class="card queue-controls" aria-label="Queue controls"><div class="card-head"><div><h2>${e(status)}</h2><p>${storage.label}${running} running · ${q.waiting.length-q.held_count} ${stop?'waiting':'eligible waiting'} · ${q.held_count} held</p></div>${stop?'':btn(q.paused?'resume-queue':'pause-queue',q.paused?'Resume queue':q.running.length?'Stop after current job':'Pause queue',true,'','',locked)}</div><div class="padded">${stop?storageStopPanel(stop):q.paused&&q.pause_reason==='storage_recovered'?notice('Storage check passed','Waiting jobs are held. Release the jobs you want, then resume the queue. To retry a stopped run, open its saved run.'):''}${helpDetails('How queue controls work','Queue pause prevents the next job from starting; it does not suspend current tools or resume a storage-paused run. Holds and the waiting order are saved across browser and app restarts.')}${q.paused&&q.pause_reason==='interruption'?notice('Review interrupted work before resuming',`${q.recovered.length} attempt(s) were marked interrupted when the worker recovered at ${e(q.recovered_at)}. Review their logs and saved runs below. Resume queue starts only eligible waiting jobs; it never retries interrupted attempts.`,true):''}${locked?notice('Application update in progress','Queue controls are unavailable until this update finishes.'):''}${q.waiting.length?`<ol class="waiting-jobs" aria-label="Waiting order">${q.waiting.map((row,index)=>{const j=S.jobs.find(j=>j.id===row.id);return `<li class="waiting-job" data-waiting-job="${e(row.id)}"><span class="waiting-position">${index+1}</span><div class="waiting-description"><strong>${e(j?jobLabel(j):row.kind)}</strong><small>${e(row.id)}</small>${badge(row.held?'Held':q.paused?'Paused':'Waiting',row.held||q.paused?'amber':'blue')}</div><div class="button-row">${btn(row.held?'release-job':'hold-job',row.held?'Release hold':'Hold job',false,row.id,'',locked||!!stop&&row.held)}${btn('queue-up','Move up',false,row.id,'',locked||index===0)}${btn('queue-down','Move down',false,row.id,'',locked||index===q.waiting.length-1)}</div></li>`;}).join('')}</ol><p class="inline-info">Held jobs are skipped until released. Releasing a hold does not resume a paused queue. Reordering does not change a job’s settings or automatically resolve dependencies.</p>`:'<p>No waiting jobs.</p>'}</div></section>`;
 }
-function jobCard(j){return `<div class="job-card" data-job-id="${e(j.id)}"><div><div class="job-title">${e(jobLabel(j))}</div><div class="job-sub">${e(j.id)} · ${e(j.created)}</div>${j.guidance?guidancePanel(j):j.error?`<p class="error">${e(j.error)}</p>`:''}</div><div>${jobStatus(j)}${j.cancel&&j.status==='running'?'<small class="secondary-line">Stop requested</small>':''}</div><div class="button-row">${runBy(j.payload.run_id)?btn('run-detail','Review run',false,j.payload.run_id):''}${j.kind==='workstation'?btn('workstation-detail','Review check',false,j.id):''}${btn('job-log','View log',false,j.id,'file')}${j.kind==='isolate_export'?btn('isolate-export-receipt','View export receipt',false,j.id,'file'):''}${usageButton(j)}${diskResumeButton(j)}${['queued','running'].includes(j.status)&&!(j.kind==='app_update'&&j.status==='running')?btn('cancel-job',stopUnconfirmed(j)?'Exit unconfirmed':'Stop',false,j.id,'stop',stopUnconfirmed(j)):''}</div>${diskSafetyPanel(j)}${monitoringPanel(j,!activeJob(j))}${jobTelemetry(j)}</div>`;}
+function jobCheckResult(j){
+ const result=U.jobCheck;
+ return result?.id===j.id?'<p class="inline-info" role="status"><strong>Checked '+e(result.time)+'</strong> · '+e(result.message)+'</p>':'';
+}
+function jobStopButton(j){
+ if(!['queued','running'].includes(j.status)||j.kind==='app_update'&&j.status==='running')return '';
+ const disabled=stopUnconfirmed(j)||j.status==='running'&&j.cancel;
+ return btn('cancel-job',stopUnconfirmed(j)?'Exit unconfirmed':disabled?'Stop requested':'Stop',false,j.id,'stop',disabled);
+}
+function installerStopNote(j){
+ return j.kind==='app_update'&&j.status==='running'?'<p class="inline-info">Installation is protected while the application files are being replaced. Check job status if the installer appears to have exited.</p>':'';
+}
+function updateQueueBlockers(u){
+ const jobs=S.jobs.filter(activeJob),actions=btn('go-jobs','Open Activity',false,'','jobs');
+ if(!jobs.length)return u.queue_paused?notice('Queue paused','Review the queue in Activity before resuming it to install the update.',true)+actions:'';
+ return '<section class="card padded update-blockers" aria-label="Jobs blocking the update"><h3>Jobs blocking the update</h3>'+
+  jobs.slice(0,5).map(j=>'<article><strong>'+e(jobLabel(j))+'</strong> · '+jobStatus(j)+'<p class="secondary-line">'+e(j.id)+'</p><div class="button-row">'+
+   checkJobButton(j)+jobStopButton(j)+'</div>'+installerStopNote(j)+jobCheckResult(j)+'</article>').join('')+
+  (jobs.length>5?'<p>'+e(jobs.length-5)+' more in Activity.</p>':'')+
+  (u.queue_paused?'<p>Review the waiting jobs in Activity before resuming the queue.</p>':'')+actions+'</section>';
+}
+function jobCard(j){return `<div class="job-card" data-job-id="${e(j.id)}"><div><div class="job-title">${e(jobLabel(j))}</div><div class="job-sub">${e(j.id)} · ${e(j.created)}</div>${j.guidance?guidancePanel(j):j.error?`<p class="error">${e(j.error)}</p>`:''}</div><div>${jobStatus(j)}${j.cancel&&j.status==='running'?'<small class="secondary-line">Stop requested</small>':''}</div><div class="button-row">${runBy(j.payload.run_id)?btn('run-detail','Review run',false,j.payload.run_id):''}${j.kind==='workstation'?btn('workstation-detail','Review check',false,j.id):''}${btn('job-log','View log',false,j.id,'file')}${j.kind==='isolate_export'?btn('isolate-export-receipt','View export receipt',false,j.id,'file'):''}${usageButton(j)}${diskResumeButton(j)}${jobStopButton(j)}${checkJobButton(j)}</div>${installerStopNote(j)}${jobCheckResult(j)}${diskSafetyPanel(j)}${monitoringPanel(j,!activeJob(j))}${jobTelemetry(j)}</div>`;}
 const activeJob=j=>['queued','running'].includes(j.status);
 const jobPipeline=j=>j.payload.tool||runBy(j.payload.run_id)?.tool||S.installs.find(i=>i.id===j.payload.installation)?.tool||'';
 const jobKinds={factory_reset:'Workspace reset',database_redownload:'Database replacement preparation',isolate_export:'Isolate export',storage_cleanup:'Storage cleanup',workflow:'Saved-run workflow',environments:'Environment maintenance',database_download:'Database preparation',install:'Pipeline installation',connect:'Connect installation',check:'Runner check',smoke:'Software check',workstation:'Workstation check',app_update:'Application update'};
@@ -1947,7 +1976,8 @@ if(m.kind==='app-update'){
  <div class="version-list">${rows.map(r=>`<label class="source-card"><input type="radio" name="app-version-choice" value="${r.id}" ${String(r.id)===val('app-release')?'checked':''} ${!r.available||r.version===S.version?'disabled':''}><span><strong>${e(r.tag)}</strong> ${badge(r.prerelease?'Prerelease':'Stable',r.prerelease?'amber':'green')}${r.version===S.version?' '+badge('Running','green'):r.older?' '+badge('Older release','amber'):''}<small>${e(r.name)} · ${e(r.published_at||'')}</small>${!r.available?'<small>Installable wheel with checksum is not available.</small>':''}<a href="${e(safeURL(r.url))}" target="_blank" rel="noopener noreferrer">Release on GitHub ↗</a>${r.notes?`<details><summary>Release notes</summary><pre class="release-notes">${e(r.notes)}</pre></details>`:''}</span></label>`).join('')}</div>
  ${notice('Application update','Installs the selected version in the environment shown above. Finish queued/running jobs first. '+(u.automatic_restart?'After verification, the app restarts on this address and this tab refreshes automatically. Keep the terminal and tab open.':'This session needs a manual restart after installation: press Ctrl+C in its terminal, then run bactologix. Future updates launched with the new command restart automatically.')+' Pipeline runners, databases and run folders stay separate.')}
  ${chosen?.older?notice('Older release selected','Earlier app versions may support fewer pipeline revisions. Choose the intended release before installing.',true):''}
- ${!u.can_install?notice(u.restart_required?'Restart required':u.queue_paused?'Resume queue first':'Finish active jobs first',u.restart_required?u.automatic_restart?'The app is restarting automatically. Keep this tab open.':'Restart the app before installing another version.':u.queue_paused?'Open Jobs & progress and resume the queue before requesting an app update. Held jobs must finish or be cancelled.':'You can browse releases now and install when the job queue is idle.',true):''}`;
+ ${u.restart_required&&!u.active_job?notice('Restart required',u.automatic_restart?'The app is restarting automatically. Keep this tab open.':'Restart the app before installing another version.',true):''}
+ ${!u.can_install?updateQueueBlockers(u):''}`;
  foot=btn('install-app-release',chosen?'Install '+chosen.tag:'Choose an app release',true,'','download',!chosen?.available||!u.can_install||chosen.version===S.version);
 }
 if(m.kind==='apply-databases'){
@@ -2528,6 +2558,7 @@ else if(action==='result-manifest')request('download_result',{id,format:'manifes
 else if(action==='open-result-report'){U.report=null;modal('report',id);request('open_result_report',{id:U.runId,report_id:id});}
 else if(action==='result-report')request('download_result',{id:U.runId,format:'report',report_id:id});
 else if(action==='download-log')request('download_log',{id});
+else if(action==='check-job-status')request('recheck_job_ownership',{id});
 else if(action==='cancel-job')request('cancel_job',{id});
 else if(action==='resume-disk-job'){const j=S.jobs.find(j=>j.id===id);if(diskCanResume(j))request('resume_disk_paused_job',{job_id:id,generation:Number(a.dataset.generation)});}
 else if(action==='view-results')openRun(id,'results');
@@ -2614,6 +2645,9 @@ if(newResponse){if(!response.ok&&U.requestOrigin?.kind==='import_samples'){U.sam
 if(response.ok&&response.refreshed_catalog&&U.modal?.kind==='versions'&&U.modal.id===response.refreshed_catalog&&!U.versionChoiceExplicit){U.drafts['version-'+U.modal.id]=defaultPipelineVersion(U.modal.id);}
 if(response.ok&&response.restored_runs){U.cleanupPlan=null;U.cleanupSelected=[];U.detail=null;if(U.restoreOpenRun&&response.restored_runs.includes(U.restoreOpenRun)){U.view='run';U.runId=U.restoreOpenRun;U.runDetailTab='activity';U.modal=null;U.results=null;writeRoute();}U.restoreOpenRun=null;}
 if(response.ok&&['save_sequence','edit_sequence_isolates'].includes(U.requestOrigin?.kind)){U.sequenceEditor=null;U.sequenceOpen=false;writeRoute(true);}
+if(U.requestOrigin?.kind==='recheck_job_ownership'&&response.message){
+ U.jobCheck={id:U.requestOrigin.jobId,time:new Date().toLocaleTimeString(),message:response.message};
+}
 if(response.ok&&U.requestOrigin?.kind==='clear_job_history')resetHistoryFilters();
 if(response.removed_sample){
  if(response.ok&&U.modal?.kind==='remove-sample'&&U.modal.id===response.removed_sample)U.modal=null;

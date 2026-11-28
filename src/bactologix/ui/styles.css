@@ -820,3 +820,5 @@ td{padding:18px 20px;line-height:1.55}
 .sequence-card .card-body>details{margin-top:14px}
 .sequence-builder textarea{font-family:ui-monospace,monospace}
 @media(max-width:640px){.sequence-steps>li>.button-row{flex-basis:100%}.sequence-progress li{padding:8px}.sequence-footer{padding:14px}.sequence-builder .card-body,.sequence-card .card-body{min-width:0}.sequence-card p,.sequence-review-list li{overflow-wrap:anywhere}}
+
+.update-blockers article{border-top:1px solid var(--border);padding:12px 0}.update-blockers .button-row{justify-content:flex-start}

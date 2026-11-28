@@ -1,4 +1,4 @@
-# Bactologix 0.1.0a150.dev1 — Experimental development
+# Bactologix 0.1.0a151.dev1 — Experimental development
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 
@@ -324,6 +324,19 @@ interrupted only after obtaining the worker lock, then pauses the queue for revi
 Inspect the interrupted job and outputs before resuming. Surviving child processes
 retain the lock. Finish or cancel all queued jobs (including held jobs), and resume
 the queue before installing an application update.
+
+When a job still shows **Running**, choose **Check job status** in Activity or the
+updater. The check verifies the worker lock and recorded process identities. If
+an older version lost track of part of the process tree, the first check can
+record the current boot. After other work finishes, restart Windows and repeat
+the check. Bactologix marks the attempt interrupted once it verifies the restart
+and process exit. The job log and results remain available.
+
+If a job prevents installing this update, download **Bactologix-Dev-Job-Check.pyz**
+from the Dev release to a folder that survives restarts. Run it with the existing
+Dev installation's Python, passing the job ID from Activity. Use the same command
+after restarting if the first check says **This boot is recorded**. For a custom
+Dev workspace, pass its Linux path with `--home`.
 
 ### Guided failure recovery and workstation checks
 

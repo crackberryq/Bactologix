@@ -381,7 +381,7 @@ class Context:
     def remember_processes(self, proc, argv, guard):
         """Record identities before opening the native exec gate and as children appear."""
         import psutil
-        from .supervision import save
+        from .supervision import current_boot, save
         if self.native_record is None:
             run_id = self.job['payload'].get('run_id')
             try:
@@ -395,7 +395,7 @@ class Context:
             self.native_record = {'pid': proc.pid, 'created': created,
                 'pgid': pgid, 'job_id': self.job['id'], 'run_id': run_id,
                 'source_commit': self.source_commit, 'started': now(), 'cleanup_confirmed': False,
-                'ownership_complete': True,
+                'ownership_complete': True, 'native_boot': current_boot(),
                 'command_sha256': hashlib.sha256(json.dumps([str(x) for x in argv]).encode()).hexdigest()}
         identities = ([{'pid': pid, 'created': created} for pid, created in sorted(guard.tree.members)]
                       if guard is not None and guard.tree is not None else

@@ -395,3 +395,57 @@ def test_running_overview_polls_progress_and_rechecks_once_after_completion(prog
       progressRerender();
     }""")
     expect(page.locator('[data-readiness="environments"]')).to_contain_text('1 available')
+
+
+def test_running_attempt_owns_controls_despite_newer_records(progress_page):
+    from playwright.sync_api import expect
+
+    page = progress_page
+    page.evaluate("""() => {
+        const latest = {...progressJob, id:'later-check', status:'succeeded'};
+        const waiting = {...progressJob, id:'waiting-check', status:'queued'};
+        acceptanceWorkspace.jobs.unshift(latest, waiting);
+        progressRerender();
+    }""")
+    controls = page.get_by_role('region', name='Run controls')
+    stop = controls.get_by_role('button', name='Stop run', exact=True)
+    expect(stop).to_have_attribute('data-id', page.evaluate('progressJob.id'))
+    expect(controls.get_by_role('button', name='Check job status')).to_be_enabled()
+    page.evaluate("""() => {progressJob.status='succeeded';progressRerender();}""")
+    expect(controls.get_by_role('button', name='Cancel queued run')).to_have_attribute('data-id', 'waiting-check')
+
+
+def test_blocked_updater_exposes_running_job_and_checked_recovery(progress_page):
+    from playwright.sync_api import expect
+
+    page = progress_page
+    page.evaluate("""() => {
+        Object.assign(acceptanceWorkspace.app_update, {can_install:false, catalog:{releases:[]}});
+        progressRerender();
+    }""")
+    page.locator('[data-action="app-updates"]').first.click()
+    panel = page.get_by_role('region', name='Jobs blocking the update')
+    expect(panel).to_contain_text(page.evaluate('progressJob.id'))
+    expect(panel.get_by_role('button', name='Stop', exact=True)).to_be_enabled()
+    page.evaluate("acceptanceWorkspace.workspace_busy=true;progressRerender()")
+    panel.get_by_role('button', name='Check job status').click()
+    request = page.evaluate('window.acceptanceEvents.at(-1).value')
+    assert request['kind'] == 'recheck_job_ownership'
+    assert request['payload'] == {'id': page.evaluate('progressJob.id')}
+    page.evaluate("""message => {
+        acceptanceWorkspace.workspace_busy=false;
+        acceptanceRender({id:progressState.pending,ok:true,keep_modal:true,message});
+    }""", 'The workspace worker lock is held.')
+    expect(panel).to_contain_text('The workspace worker lock is held.')
+    page.evaluate("""() => {
+        Object.assign(progressJob, {kind:'app_update', payload:{release:{version:'TEST'}}});
+        Object.assign(acceptanceWorkspace.app_update, {active_job:progressJob.id, restart_required:true});
+        progressRerender();
+    }""")
+    expect(panel).to_contain_text('Installation is protected')
+    expect(panel.get_by_role('button', name='Stop', exact=True)).to_have_count(0)
+    expect(panel.get_by_role('button', name='Check job status')).to_be_enabled()
+    panel.get_by_role('button', name='Open Activity').click()
+    card = page.locator('.job-card').filter(has_text='Bactologix → vTEST')
+    expect(card.get_by_role('button', name='Check job status')).to_be_enabled()
+    expect(card.get_by_role('button', name='Stop', exact=True)).to_have_count(0)

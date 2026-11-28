@@ -1,6 +1,7 @@
 """Transactional waiting-order controls; held jobs remain queued for all safety guards."""
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 
@@ -75,17 +76,22 @@ def change(store, action, expected, jid=None):
         return snapshot(db)
 
 
-def recover_interrupted(store):
+def recover_interrupted(store, job_id=None):
     """Called only after the worker owns the OS lock, including surviving children."""
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        ids = [row[0] for row in db.execute("SELECT id FROM jobs WHERE status='running' ORDER BY rowid")]
+        query = "SELECT id FROM jobs WHERE status='running'"
+        if job_id is None:
+            rows = db.execute(query + " ORDER BY rowid")
+        else:
+            rows = db.execute(query + " AND id=?", (job_id,))
+        ids = [row[0] for row in rows]
         from .supervision import assert_recoverable
-        assert_recoverable(store, ids)
+        assert_recoverable(store, ids, enroll_legacy=job_id is not None)
         if ids:
             stamp = now()
-            db.execute("UPDATE jobs SET status='interrupted',finished=?,error=? WHERE status='running'",
-                       (stamp, 'Worker ended unexpectedly. Inspect outputs and logs before resuming.'))
+            db.executemany("UPDATE jobs SET status='interrupted',finished=?,error=? WHERE id=? AND status='running'",
+                           [(stamp, 'Worker ended unexpectedly. Inspect outputs and logs before resuming.', jid) for jid in ids])
             state = control(db)
             state.update(paused=True, pause_reason='interruption', recovered=ids, recovered_at=stamp)
             save_control(db, state)
@@ -110,7 +116,6 @@ def reconcile_interrupted(store):
     while still alive. Never use PID existence or telemetry age as proof of exit.
     Keep the lock through the database transaction to exclude a new worker claim.
     """
-    import fcntl
     with (store.home / 'worker.lock').open('a+') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -123,3 +128,25 @@ def reconcile_interrupted(store):
             # Passive refresh must keep the UI (and Stop) available. A worker's
             # explicit recovery still raises and cannot claim another job.
             return []
+
+
+def recheck_job(store, jid):
+    """Inspect one attempt under the worker lease. Never launch or signal native work."""
+    from .supervision import MonitoringInterrupted
+    job = store.job(jid)
+    if not job:
+        raise ValueError('This job no longer exists in the workspace.')
+    if job['status'] != 'running':
+        return f"The recorded job status is {job['status']}."
+    with (store.home / 'worker.lock').open('a+') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 'A worker or native process still holds the workspace worker lock. Recovery will wait until it is released.'
+        try:
+            recovered = recover_interrupted(store, jid)
+        except MonitoringInterrupted as exc:
+            return str(exc)
+    if recovered:
+        return 'Marked the abandoned attempt interrupted. Outputs and logs are retained. Review the paused queue in Activity.'
+    return 'The attempt changed during the check. Review its current status in Activity.'

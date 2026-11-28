@@ -343,3 +343,52 @@ def test_stop_after_current_is_kept_when_current_does_not_succeed(tmp_path, monk
     assert store.job(first)['status'] == result
     assert store.job(second)['status'] == 'queued'
     assert store.queue_snapshot()['paused']
+
+
+def test_user_recheck_keeps_installer_with_live_lease_and_never_starts_waiting_work(tmp_path):
+    import fcntl
+    store = Store(tmp_path)
+    jid = store.submit('app_update', {})
+    store.claim()
+    with (store.home / 'worker.lock').open('a+') as lease:
+        fcntl.flock(lease, fcntl.LOCK_EX)
+        response = dispatch(store, 'recheck_job_ownership', {'id': jid})
+        assert 'lock' in response['message'] and response['keep_modal']
+        assert store.job(jid)['status'] == 'running' and not store.job(jid)['cancel']
+    assert 'interrupted' in dispatch(store, 'recheck_job_ownership', {'id': jid})['message']
+    assert store.job(jid)['status'] == 'interrupted'
+    assert store.queue_snapshot()['paused']
+    assert 'interrupted' in dispatch(store, 'recheck_job_ownership', {'id': jid})['message']
+    assert len(store.jobs()) == 1
+    with pytest.raises(ValueError):
+        dispatch(store, 'recheck_job_ownership', {'id': jid, 'force': True})
+
+
+def test_user_recheck_targets_only_chosen_attempt(tmp_path):
+    store = Store(tmp_path)
+    first, second = [store.submit('smoke', {}) for _ in range(2)]
+    store.update_job(first, status='running')
+    store.update_job(second, status='running')
+    assert 'interrupted' in dispatch(store, 'recheck_job_ownership', {'id': first})['message']
+    assert store.job(second)['status'] == 'running'
+    assert store.queue_snapshot()['recovered'] == [first]
+
+
+def test_historical_running_workflow_takes_priority_over_newer_activity():
+    from bactologix.runs import run_status
+    run = {'id': 'run-one'}
+    jobs = [dict(kind='workflow', status=state, payload={'run_id': run['id']})
+            for state in ('succeeded', 'queued', 'running')]
+    assert run_status(run, jobs, False) == 'running'
+
+
+def test_user_recheck_reports_contention_without_clearing_the_job(tmp_path, monkeypatch):
+    store = Store(tmp_path)
+    jid = store.submit('smoke', {})
+    store.claim()
+    def locked(*args):
+        raise sqlite3.OperationalError('database is locked')
+    monkeypatch.setattr(queue, 'recheck_job', locked)
+    with pytest.raises(ValueError, match='database is busy'):
+        dispatch(store, 'recheck_job_ownership', {'id': jid})
+    assert store.job(jid)['status'] == 'running'

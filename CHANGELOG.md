@@ -1,3 +1,7 @@
+## 0.1.0a151.dev1 — Recover jobs that block an update
+
+The updater identifies each blocking job. Activity and Run show controls for the active attempt and can recheck process ownership. An incomplete process record can be resolved after a verified kernel restart. Older Dev installations can use the standalone job check before updating.
+
 ## 0.1.0a150.dev1 — Pipeline sequence builder and browser support
 
 Pipeline sequences now have their own sidebar workspace. Choose the order, add or remove isolates, and select compatible saved results for each isolate. The review shows which steps will run. GeneScope can use completed HybAs outputs from isolates originally imported with a read manifest.

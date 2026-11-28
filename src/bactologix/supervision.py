@@ -1,10 +1,12 @@
 """Control-plane diagnostics independent of the SQLite file being monitored."""
 from __future__ import annotations
+import hashlib
 import json
 import math
 import os
 import time
 import uuid
+from pathlib import Path
 
 
 class MonitoringInterrupted(RuntimeError):
@@ -85,14 +87,68 @@ def verify_exit(identities, timeout=3):
         time.sleep(.05)
 
 
-def assert_recoverable(store, ids):
+def current_boot():
+    """Bind native ownership to this Linux installation and kernel lifetime."""
+    try:
+        machine = uuid.UUID(Path('/etc/machine-id').read_text().strip())
+        boot = uuid.UUID(Path('/proc/sys/kernel/random/boot_id').read_text().strip())
+    except (OSError, ValueError):
+        return None
+    if not machine.int or not boot.int:
+        return None
+    return {'installation': hashlib.sha256(machine.bytes).hexdigest(), 'boot_id': str(boot)}
+
+
+def _prior_boot(previous, current):
+    if not isinstance(previous, dict) or not current:
+        return False
+    try:
+        boot = uuid.UUID(previous['boot_id'])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+    return bool(boot.int and previous.get('installation') == current['installation']
+                and str(boot) != current['boot_id'])
+
+
+def _require_reboot_evidence(store, jid, record, enroll_legacy):
+    """Known PIDs have exited, but the former worker could not enumerate every child."""
+    current = current_boot()
+    previous = record.get('native_boot')
+    if current and record.get('job_id') == jid:
+        if previous is None:
+            # Only an explicit check under the exclusive lease may establish this
+            # baseline for older releases. Bind it to this exact ownership journal.
+            digest = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+            receipt = snapshot(store, jid, 'ownership-recheck') or {}
+            if receipt.get('job_id') == jid and receipt.get('record_sha256') == digest:
+                previous = receipt.get('boot')
+            elif enroll_legacy:
+                save(store, jid, {'job_id': jid, 'record_sha256': digest, 'boot': current}, 'ownership-recheck')
+                previous = current
+        if _prior_boot(previous, current):
+            return
+        if previous == current:
+            raise MonitoringInterrupted(
+                'The known processes have exited, but the native process list was incomplete. '
+                'This boot is recorded. After other work finishes, restart the computer and check this job again.',
+                cleanup_confirmed=False)
+    raise MonitoringInterrupted('The worker lock is free, but the native process list was incomplete. '
+                                'Exit of all native processes is unconfirmed.', cleanup_confirmed=False)
+
+
+def assert_recoverable(store, ids, *, enroll_legacy=False):
     """The OS lock plus recorded native identities must both permit recovery."""
     for jid in ids:
         try:
             record = snapshot(store, jid, 'process')
+            if record is None and snapshot(store, jid, 'ownership-recheck') is not None:
+                raise MonitoringInterrupted('The native ownership record used for this check is missing. '
+                                            'Exit of all native processes is unconfirmed.', cleanup_confirmed=False)
             if record and record.get('cleanup_confirmed') is not True:
-                if record.get('ownership_complete') is False or not record.get('identities') or remaining(record['identities']):
-                    raise MonitoringInterrupted('Native work is still present or its cleanup is unconfirmed; monitoring remains interrupted.', cleanup_confirmed=False)
+                if remaining(record['identities']):
+                    raise MonitoringInterrupted('A recorded native process is still present. The job remains active.', cleanup_confirmed=False)
+                if record.get('ownership_complete') is False:
+                    _require_reboot_evidence(store, jid, record, enroll_legacy)
         except MonitoringInterrupted:
             raise
         except Exception as exc:

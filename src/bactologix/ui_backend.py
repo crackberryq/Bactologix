@@ -303,6 +303,17 @@ def dispatch(store, kind, p):
             raise ValueError('The desktop close request takes no parameters.')
         desktop.request_close()
         return {'desktop_closing': True, 'keep_modal': True}
+    if kind == 'recheck_job_ownership':
+        if set(p) != {'id'} or not isinstance(p['id'], str):
+            raise ValueError('Choose the job to check.')
+        try:
+            with display_read():
+                message = queue.recheck_job(store, p['id'])
+        except Exception as exc:
+            if not display_busy(exc):
+                raise
+            raise ValueError('The workspace database is busy. Check the job again in a moment.') from exc
+        return {'message': message, 'keep_modal': True}
     if kind == 'clear_job_history':
         cleared = store.clear_job_history()
         noun = 'attempt' if cleared == 1 else 'attempts'
@@ -1028,7 +1039,7 @@ def handle_request(store, request, session):
         kind, payload = request.get('kind'), request.get('payload', {})
         if not isinstance(payload, dict):
             raise ValueError('Invalid action payload')
-        if kind not in {'refresh', 'cancel_job', 'close_desktop'} and desktop.workspace_reconnecting(store):
+        if kind not in {'refresh', 'recheck_job_ownership', 'cancel_job', 'close_desktop'} and desktop.workspace_reconnecting(store):
             raise ValueError('Reconnecting to workspace. Try again when desktop control returns.')
         owner = session.setdefault('ui-task-owner', uuid.uuid4().hex)
         if kind in async_tasks.ACTIONS:
