@@ -1,3 +1,7 @@
+## 0.1.0a154.dev1 — Inspect and extend BaSIS reference catalogs
+
+BaSIS setup shows the comparison references and placement panels supplied by the selected source. Researchers can start a new catalog version from bundled resources or a saved catalog and retain the earlier version for existing work.
+
 ## 0.1.0a153.dev1 — Choose saved HybAs outputs in a regular run
 
 The BaSIS and GeneScope run wizard can create drafts from completed HybAs runs. Sources are grouped by isolate, with their saved polishing and AWARE settings visible when choosing between assemblies. You can reuse different source assemblies in the same batch.

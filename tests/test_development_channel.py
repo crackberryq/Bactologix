@@ -228,6 +228,63 @@ def test_dev_source_contract(dev):
     preflight(dev,tool,selected['commit'],source)
 
 
+def test_basis_dev_source_contract_deep_inventory_and_catalog_extension(dev, tmp_path):
+    source = os.environ.get('BACTOLOGIX_DEV_SOURCE')
+    if not source or os.environ.get('BACTOLOGIX_DEV_TOOL') != 'basis':
+        pytest.skip('Requires the pinned development BaSIS checkout')
+    import subprocess
+    from bactologix.ui_backend import dispatch
+
+    installation = dev.home / 'sources' / 'basis'
+    subprocess.run(['git', 'clone', '-q', '--local', source, str(installation)], check=True)
+    version = next(row for row in catalog.versions(dev, 'basis')['versions'] if row['preferred'])
+    dev.put('installs', 'basis-local', dict(id='basis-local', tool='basis',
+                                          source=str(installation), version=version))
+    dev.put('settings', 'active-basis', 'basis-local')
+
+    resources = installation / 'workflow/vendor/basis/resources'
+    native_registry = resources / 'placement/registry-v2.json'
+    native_digest = hashlib.sha256(native_registry.read_bytes()).hexdigest()
+
+    inventory = dispatch(dev, 'basis_deep_inventory', {'catalog_id': 'bundled'})['inventory']
+    rows = {row['label']: row for row in inventory['rows']}
+    seed = resources / 'comparators/reviewed-v1'
+    coverage = json.loads((seed / 'coverage.json').read_text())
+    assert rows['Seed family coverage']['count'] == len(coverage) > 0
+    assert rows['Protein reference records']['count'] == sum(row['reference_count'] for row in coverage)
+    placement = rows['Family placement panels']
+    native_panels = json.loads(native_registry.read_text())['panels']
+    assert placement['count'] == len(native_panels) > 0
+    for panel in native_panels:
+        assert any(panel['display_name'] in entry and f"{len(panel['references'])} references" in entry
+                   for entry in placement['items'])
+
+    note = tmp_path / 'review-notes.txt'
+    note.write_text('Local software acceptance note.\n')
+    note_digest = hashlib.sha256(note.read_bytes()).hexdigest()
+    additions = tmp_path / 'additions.json'
+    additions.write_text(json.dumps({
+        'schema': 'basis-reference-catalog-spec-v1', 'name': 'Test additions', 'version': '1',
+        'records': [dict(id='local-note', kind='reference', status='approved', path=note.name,
+                         sha256=note_digest, source='Local record', source_version='1',
+                         citation='QA notebook', license='CC0', reviewer='Test curator',
+                         reviewed_on='2026-11-01')],
+    }))
+    spec = dispatch(dev, 'basis_catalog_extension', {'id': 'bundled', 'version': '1.0.1',
+                                                     'additions': str(additions),
+                                                     'reviewer': 'Test curator'})['basis_extension_spec']
+    package = tmp_path / 'new-catalog'
+    native_tool = [sys.executable, '-B', str(installation / 'scripts/reference_catalog.py')]
+    subprocess.run([*native_tool, 'build', spec, str(package)], check=True, capture_output=True)
+    verified = json.loads(subprocess.check_output([*native_tool, 'verify', str(package)]))
+    assert verified['version'] == '1.0.1'
+    assert hashlib.sha256(Path(verified['placement_registry']).read_bytes()).hexdigest() == native_digest
+    member = next(row for row in json.loads((package / 'catalog.json').read_text())['records']
+                  if row['id'] == 'local-note')
+    assert (package / member['path']).read_bytes() == note.read_bytes()
+    assert not subprocess.check_output(['git', '-C', str(installation), 'status', '--porcelain'])
+
+
 def test_dev_default_workspace_ignores_inherited_xdg(tmp_path, monkeypatch):
     monkeypatch.setenv('BACTOLOGIX_CHANNEL', 'dev')
     monkeypatch.setenv('XDG_DATA_HOME', str(tmp_path/'stable-data'))

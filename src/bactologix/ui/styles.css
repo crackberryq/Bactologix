@@ -862,3 +862,22 @@ td{padding:18px 20px;line-height:1.55}
 .saved-output-choice label span, .saved-output-choice small { color: var(--muted); }
 .saved-output-choice select { grid-column: 1 / -1; min-width: 0; width: 100%; }
 .saved-output-choice small { display: block; margin-top: 8px; overflow-wrap: anywhere; }
+
+.deep-inventory {
+  min-width: 0;
+  margin: 16px 0 22px;
+  padding: 18px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.deep-inventory h3 { margin: 0 0 8px; }
+.deep-inventory-source p, .deep-inventory-rows p { margin: 3px 0 8px; color: var(--muted); }
+.deep-inventory-source { overflow-wrap: anywhere; }
+.deep-inventory-rows { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr)); gap: 10px; margin: 14px 0; }
+.deep-inventory-rows article { min-width: 0; padding: 13px; border: 1px solid var(--border); background: white; border-radius: 8px; overflow-wrap: anywhere; }
+.deep-inventory-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.deep-inventory-heading h4 { margin: 0; font-size: 14px; }
+.deep-inventory-rows ul { padding-left: 18px; margin: 6px 0 0; }
+.deep-inventory-rows summary { cursor: pointer; font-weight: 600; color: var(--teal); }
+.deep-inventory .button-row { justify-content: flex-start; }

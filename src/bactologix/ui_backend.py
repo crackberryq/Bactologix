@@ -26,7 +26,7 @@ from . import databases, updates, hardware, methods, telemetry, support, worksta
 from . import setup_state, assessment, compute_memory, variants
 from . import isolate_actions, output_inputs
 from . import desktop, trajectory_preview
-from . import reference_catalog, basis_catalog_builder
+from . import reference_catalog, basis_catalog_builder, basis_catalog_extension
 from . import database_builder, followup, maintenance, database_runs, run_config, run_revisions, default_config, installations, readiness
 
 _SNAPSHOTS = {}
@@ -472,12 +472,24 @@ def dispatch(store, kind, p):
         return {'uninstall_plan': installations.uninstall_plan(store, p.get('id')), 'keep_modal': True}
     if kind == 'uninstall_version':
         return {'message': installations.uninstall(store, p.get('id'), p.get('signature')), 'navigate': 'install'}
+    if kind == 'basis_deep_inventory':
+        from .basis_deep_inventory import inspect_inventory
+        return {'inventory': inspect_inventory(store, catalog_id=p.get('catalog_id'), installation=p.get('installation'),
+                deep=p.get('deep'), resources_directory=p.get('resources_directory'), scope=p.get('scope'),
+                resource_receipts=p.get('resource_receipts')), 'keep_modal': True}
     if kind == 'basis_catalog_doi':
         return {'download': basis_catalog_builder.citation_draft(store, p.get('doi')), 'keep_modal': True}
     if kind == 'basis_catalog_template':
         return {'download': basis_catalog_builder.template(store), 'keep_modal': True}
+    if kind == 'basis_catalog_extension':
+        spec = basis_catalog_extension.create(store, p.get('id'), p.get('version'), p.get('additions'),
+                                              p.get('reviewer'), p.get('replace_registry', False), p.get('base_identity'),
+                                              p.get('license'))
+        return {'basis_extension_spec': spec, 'keep_modal': True,
+                'message': 'New catalog manifest prepared. Check the combined records, then build this version.'}
     if kind == 'basis_catalog_job':
         payload = basis_catalog_builder.request(store, p.get('action'), p.get('spec'), p.get('id'))
+        basis_catalog_extension.bind_parent(store, payload)
         jid = enqueue(store, 'basis_catalog', payload)
         return {'message': 'BaSIS catalog ' + payload['action'] + ' queued. View progress in Jobs.', 'job': jid}
     if kind == "validate_reference_spec":

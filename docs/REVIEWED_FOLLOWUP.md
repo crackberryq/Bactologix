@@ -13,6 +13,16 @@ review. AMRFinder review considers reported evidence; it cannot recover alignmen
 that AMRFinder did not report. Strict/medium/loose are AWARE selection presets,
 not native AMRFinder reporting modes.
 
+## Working with DeepSafe references
+
+During BaSIS run setup, open **Settings → DeepSafe** to inspect coverage. The comparison set provides references for the listed families. The placement registry separately defines the panels available to the tree workflow. A run must also enable placement and produce an eligible query before a panel can be used.
+
+In Dev release `v0.4.0a10`, the shipped comparison set contains 33 reference entries across 12 family profiles. Four profiles record gaps in their comparison groups. The prepared placement registry contains one Cfr/RlmN panel. A saved bundle or a registry chosen for a follow-up can have different contents. The setup view describes the selected resources. The run report records what actually ran.
+
+Open **Pipelines & databases → Databases & models → BaSIS** to choose the installed starter, a prepared workspace bundle with a recorded registry, or an earlier catalog build. Choose **Extend this catalog** and give the extension a new version. Enter a citation for review or import local reference records from a catalog manifest. Choose **Check manifest**, then **Build catalog**. The prior version remains available to reproduce earlier work.
+
+A catalog records sources, citations, licensing and review decisions. Approved supporting files are archived with the package. An approved placement registry can be selected for a new follow-up. To change placement coverage, supply the complete researcher-reviewed registry, including each panel you intend to keep, and select the replacement option. The new version keeps the former registry as supporting evidence. Select the new catalog when reviewing a follow-up draft. To change the complete comparison bundle used by ordinary runs, choose the prepared BaSIS resource folder with its receipt in **Databases & models** and save the selection for future runs.
+
 ## Source and release compatibility
 
 Refresh the BaSIS release catalogue and install `v0.4.0a4`. This release is

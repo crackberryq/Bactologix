@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 
-ACTIONS = frozenset({'basis_catalog_doi', 'scan_databases', 'check_database', 'edit_run_settings',
+ACTIONS = frozenset({'basis_deep_inventory', 'basis_catalog_doi', 'scan_databases', 'check_database', 'edit_run_settings',
                      'factory_reset_preview', 'database_redownload_preview', 'recommend_swap',
                      'inspect_storage', 'inspect_storage_cleanup', 'scan_storage', 'preview_storage_cleanup'})
 MAX_ACTIVE_PER_WORKSPACE = 2
@@ -65,7 +65,12 @@ def _text(value, label):
 
 def _binding(store, kind, payload):
     """Cheap saved-record identity only; full checks remain in save/launch."""
-    if kind == 'edit_run_settings':
+    if kind == 'basis_deep_inventory':
+        active = store.get('settings', 'active-basis')
+        value = [active, store.get('installs', payload.get('installation') or active),
+                 store.get('configs', 'basis'), store.get('database_locations', 'basis'),
+                 store.get('basis_catalog_results', payload.get('catalog_id'))]
+    elif kind == 'edit_run_settings':
         rid = payload.get('id')
         run = store.get('runs', rid)
         value = [run, store.get('run_visibility', rid),

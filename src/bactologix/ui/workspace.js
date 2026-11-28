@@ -12,7 +12,7 @@ const $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
 const U=root._workspaceState ||= {view:'overview',modal:null,drafts:{},selected:[],tool:'hybas',filter:'',handled:null,pending:null,fields:{}};
 const S=data.workspace;
 U.asyncTasks ||= {};
-const asyncActions=new Set(['basis_catalog_doi','scan_databases','check_database','edit_run_settings','factory_reset_preview','database_redownload_preview','recommend_swap','inspect_storage','inspect_storage_cleanup','scan_storage','preview_storage_cleanup']);
+const asyncActions=new Set(['basis_catalog_doi','basis_deep_inventory','scan_databases','check_database','edit_run_settings','factory_reset_preview','database_redownload_preview','recommend_swap','inspect_storage','inspect_storage_cleanup','scan_storage','preview_storage_cleanup']);
 const storageActions=new Set(['inspect_storage','inspect_storage_cleanup','scan_storage','preview_storage_cleanup']);
 U.storageLoads ||= {};
 const wizardKey='bactologix:run-editor:v1:'+S.workspace;
@@ -117,6 +117,7 @@ function asyncContext(){return JSON.stringify([U.asyncEpoch||0,U.view,U.runId,U.
 function asyncCurrent(task){
  if(task.cancelled||task.context!==asyncContext())return false;
  const p=task.payload;
+ if(task.kind==='basis_deep_inventory')return task.origin.inventoryKey===currentInventoryPanel()?.dataset.inventoryKey;
  if(task.kind==='basis_catalog_doi')return p.doi===val('basis-catalog-doi','');
  if(task.kind==='scan_databases')return (p.root||'')===val('dbscan-'+p.tool,'');
  if(task.kind==='check_database')return p.path===val(dbPath(p.tool,p.id),S.databases[p.tool]?.rows.find(r=>r.id===p.id)?.path||'');
@@ -128,7 +129,7 @@ function asyncCurrent(task){
 function asyncProgress(){
  const rows=Object.entries(U.asyncTasks).filter(([,task])=>asyncCurrent(task));
  if(!rows.length)return '';
- const labels={basis_catalog_doi:'Looking up Crossref citation',scan_databases:'Scanning database folders',check_database:'Checking database location',edit_run_settings:'Opening saved run settings',factory_reset_preview:'Reviewing workspace reset',database_redownload_preview:'Reviewing database download',recommend_swap:'Reviewing RAM and swap',inspect_storage:'Loading registered storage locations',inspect_storage_cleanup:'Checking cleanup candidates',scan_storage:'Measuring registered storage',preview_storage_cleanup:'Reviewing selected cleanup paths'};
+ const labels={basis_deep_inventory:'Reading DeepSafe reference metadata',basis_catalog_doi:'Looking up Crossref citation',scan_databases:'Scanning database folders',check_database:'Checking database location',edit_run_settings:'Opening saved run settings',factory_reset_preview:'Reviewing workspace reset',database_redownload_preview:'Reviewing database download',recommend_swap:'Reviewing RAM and swap',inspect_storage:'Loading registered storage locations',inspect_storage_cleanup:'Checking cleanup candidates',scan_storage:'Measuring registered storage',preview_storage_cleanup:'Reviewing selected cleanup paths'};
  return `<section class="async-checks" aria-label="Background checks">${rows.map(([id,task])=>`<div class="async-check" role="status"><div><strong>${e(labels[task.kind]||'Checking saved information')}</strong><span class="secondary-line">${task.progress?e(task.progress.stage)+' · '+e(Number(task.progress.entries||0).toLocaleString())+' entries checked · '+e(task.progress.elapsed_seconds)+'s elapsed':'You can continue using the workspace.'}</span>${task.progress?.path?`<span class="secondary-line path-cell">${e(task.progress.path)}</span>`:''}<span class="async-check-progress" aria-hidden="true"></span></div>${btn('cancel-ui-task','Cancel check',false,id)}</div>`).join('')}</section>`;
 }
 function request(kind,payload={},background=false,swap=null){
@@ -143,6 +144,7 @@ function request(kind,payload={},background=false,swap=null){
  if(['poll_ui_task','cancel_ui_task'].includes(kind))U.pendingTaskToken=payload.token;
  U.background=background||observation;U.requestOrigin={kind,view:U.view,runId:U.runId,...(swap?{swap}:{})};
  if(kind==='recheck_job_ownership')U.requestOrigin.jobId=payload.id;
+ if(kind==='basis_deep_inventory')U.requestOrigin.inventoryKey=currentInventoryPanel()?.dataset.inventoryKey;
  if(kind==='inspect_run'&&runBy(payload.id))U.requestOrigin.checkRevision=runCheckRevision(runBy(payload.id));
  if(kind==='inspect_methods'||kind==='inspect_output_files')U.requestOrigin.draftGeneration=runBy(payload.id)?.draft_generation??0;
  U.pending=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-');
@@ -219,7 +221,7 @@ function defaultPipelineVersion(tool){
  return (recommended&&visible(recommended)?recommended:ordered.find(r=>r.supported&&visible(r)))?.id||'';
 }
 function browse(target,path='',nearest=false){U.browserReturn=U.modal?{...U.modal}:null;U.browser=null;U.drafts['folder-query']='';U.drafts['folder-hidden']=false;modal('folders',target);request('browse_folders',{path,nearest});}
-function draftInputs(){for(const el of $$('[data-sequence-details]'))(U.sequenceDetails||={})[el.dataset.sequenceDetails]=el.open;if($('.notification-preferences'))U.notificationPreferencesOpen=$('.notification-preferences').open;const compute=$('.run-wizard .compute-summary');if(compute)U.runComputeOpen=compute.open;if($('[data-cleanup-history]'))U.cleanupHistoryOpen=$('[data-cleanup-history]').open;if($('[data-storage-details]'))U.storageDetailsOpen=$('[data-storage-details]').open;U.recoveryOpen ||= {};for(const el of $$('.recovery-panel'))U.recoveryOpen[el.dataset.recoveryJob]=el.open;for(const el of $$('input[id],textarea[id],select[id]')){if(el.type==='file')continue;U.drafts[el.id]=el.type==='checkbox'?el.checked:el.value;}if(wizardKind()==='new-run'&&U.runBudgetTool&&$('#run-cores')){U.runBudgets||={};U.runBudgets[U.runBudgetTool]={cores:val('run-cores'),memory_mb:val('run-memory'),swap_mb:draftSwap('run')};}}
+function draftInputs(){if($('#basis-catalog-editor'))U.catalogEditorOpen=$('#basis-catalog-editor').open;for(const el of $$('[data-sequence-details]'))(U.sequenceDetails||={})[el.dataset.sequenceDetails]=el.open;if($('.notification-preferences'))U.notificationPreferencesOpen=$('.notification-preferences').open;const compute=$('.run-wizard .compute-summary');if(compute)U.runComputeOpen=compute.open;if($('[data-cleanup-history]'))U.cleanupHistoryOpen=$('[data-cleanup-history]').open;if($('[data-storage-details]'))U.storageDetailsOpen=$('[data-storage-details]').open;U.recoveryOpen ||= {};for(const el of $$('.recovery-panel'))U.recoveryOpen[el.dataset.recoveryJob]=el.open;for(const el of $$('input[id],textarea[id],select[id]')){if(el.type==='file')continue;U.drafts[el.id]=el.type==='checkbox'?el.checked:el.value;}if(wizardKind()==='new-run'&&U.runBudgetTool&&$('#run-cores')){U.runBudgets||={};U.runBudgets[U.runBudgetTool]={cores:val('run-cores'),memory_mb:val('run-memory'),swap_mb:draftSwap('run')};}}
 function draftBudget(tool){U.runBudgets||={};return U.runBudgets[tool]||={...(S.resource_defaults?.[tool]||{cores:4,memory_mb:16000,swap_mb:0})};}
 function draftSwap(prefix,fallback=0){return val(prefix+'-swap-enabled',Number(fallback)>0)?Number(val(prefix+'-swap',fallback)):0;}
 function swapDraftError(prefix){if(autoSwapSelected(prefix,val('run-tool','hybas')))return '';const enabled=val(prefix+'-swap-enabled',false),swap=draftSwap(prefix),memory=Number(val(prefix+'-memory',0));return enabled&&(!Number.isInteger(swap)||swap<1||!Number.isFinite(memory)||swap+memory>2000000)?'Enter a positive whole-number swap allowance. RAM plus swap must not exceed 2,000,000 MB.':'';}
@@ -1470,7 +1472,7 @@ function runSettingsPanel(c){
   content=intro('BaSIS AWARE','Presets control review selection; AMRFinder native reporting thresholds stay unchanged.')+fields([['deep.aware.enabled','Enable AWARE',defaults?'Starting setting for future drafts.':'Use AWARE for these drafts.']])+runChoiceCards(c,'deep.aware.preset',[
    ['auto-strict','Strict','More restrictive selection policy.'],['auto-medium','Medium','Intermediate selection policy.'],['auto-loose','Loose','Broader selection policy.']])+`<p class="settings-note">Custom queue and tool settings remain available in Advanced.</p>`;
  }else if(c.tool==='basis'&&tab==='deep'){
-  content=intro('DeepSafe','Optional settings are inherited from your saved configuration.')+fields([['deep.enabled','Enable DeepSafe','Include the DeepSafe workflow.'],['extend','Extend','Use the native Extend setting.'],['deep.threads','DeepSafe threads'],['deep.memory_mb','DeepSafe memory (MB)'],['deep.phylogeny','Exploratory query-containing trees','Enable phylogenetic follow-up; reference and candidate requirements still apply.'],['deep.auto_phylogeny','Automatic tree routing','Route eligible candidates to exploratory trees using the configured family rules.'],['deep.maximum_tree_candidates','Maximum tree candidates','Candidates beyond this limit remain explicitly deferred.'],['deep.family_placement','Reference-panel placement','Place eligible queries onto reviewed reference trees. Separate from exploratory tree inference.'],['deep.maximum_placement_candidates','Maximum placement candidates']])+`<p class="settings-note">Additional DeepSafe options and reference paths are available in Advanced.</p>`;
+  content=intro('DeepSafe','Choose the follow-up analyses and review the reference coverage available to them.')+draftDeepInventory(c)+fields([['deep.enabled','Enable DeepSafe','Include the DeepSafe workflow.'],['extend','Extended screening','Allow the PathogenFinder2 module when it is enabled.'],['deep.threads','DeepSafe threads'],['deep.memory_mb','DeepSafe memory (MB)'],['deep.phylogeny','Exploratory query-containing trees','Enable phylogenetic follow-up; reference and candidate requirements still apply.'],['deep.auto_phylogeny','Automatic tree routing','Route eligible candidates to exploratory trees using the configured family rules.'],['deep.maximum_tree_candidates','Maximum tree candidates','Candidates beyond this limit remain explicitly deferred.'],['deep.family_placement','Reference-panel placement','Place eligible queries onto reviewed reference trees. Separate from exploratory tree inference.'],['deep.maximum_placement_candidates','Maximum placement candidates']])+`<p class="settings-note">Additional DeepSafe options and reference paths are available in Advanced.</p>`;
  }else if(c.tool==='basis'&&tab==='resources'){
   content=intro('Resources & storage','Choose how resources are supplied and where results are retained.')+runChoiceCards(c,'resources.policy',[
    ['auto','Automatic','Allow native resource preparation.'],['manual','Manual','Use the resources you supply.']])+fields([['resources.directory','Resources folder'],['storage.native_results_directory','Native results folder','Optional. Leave blank to use the pipeline location.']]);
@@ -1767,15 +1769,82 @@ function referenceBuilder(){
  if(starter&&(!Object.hasOwn(U.drafts,'reference-spec')||U.drafts['reference-spec']===referenceTemplate||U.drafts['reference-spec']===U.referenceDefaultText)){setDraft('reference-spec',starter.text);U.referenceDefaultText=starter.text;}
  return `<section class="card"><div class="card-head"><h2>Database Builder</h2>${badge('Snakemake')}</div><div class="card-body"><p>Build a versioned reference database from your YAML or JSON specification. Local FASTA paths refer to this Linux/WSL computer. Input files are copied into the build record.</p>${!b.available?notice('Update GeneScope','Install a release containing Database Builder and finish runner setup.'):''}${starter?`<p><strong>Bundled starter: ${e(starter.name)} ${e(starter.version)}</strong> · ${starter.proteins} protein references · ${starter.literature_records} literature entries</p><p class="path-cell">${e(starter.path)}</p><p>Ready to build. Published regulatory observations are included as evidence; mapped regulatory sequences: ${starter.regulatory}.</p>`:notice('Starter unavailable','Update GeneScope to load the bundled literature starter, or supply your own specification.')}<details id="reference-editor"><summary>Edit or replace reference specification</summary><div class="field"><label for="reference-upload">Load reference specification</label><input id="reference-upload" type="file" accept=".yaml,.yml,.json"></div>${area('reference-spec','Reference specification',starter?.text||referenceTemplate,'rows="16" spellcheck="false"')}${starter?btn('restore-reference-starter','Restore bundled starter'):''}</details>${field('reference-cores','CPU threads',2,'number','min="1"')}${field('reference-memory','Memory (MB)',2048,'number','min="512"')}<div class="button-row">${btn('validate-reference-spec','Validate inputs')}${btn('build-reference','Build database',true,'','play',!b.available)}</div><p>Build checks validate files and identities, not biological claims. Completed packages are registered below. GeneScope uses the selected application package for reference searches and report interpretation.</p><details><summary>Input format</summary><p>Schema 2.0 requires application.id, name, version and description. The name labels the database; id and version name its package. Each local protein needs id, path, record, evidence, references and license. UniProt records instead require accession, taxon_id, sequence_version, sequence_sha256 and curation_status: approved. Regulatory records additionally require accession_version, feature_type, start, end, strand and sequence_sha256; intervals are 1-based inclusive. The checksum is for the transcription-oriented extracted sequence. Use absolute local paths.</p></details></div></section><section class="card"><div class="card-head"><h2>Built databases</h2></div><div class="card-body"><p>Selected application: ${e(row?.application?row.application.name+' · '+row.application.version:'None')}</p><p>${e(row?.application?.description||'')}</p><p class="path-cell">${e(row?.path||'')}</p>${b.builds.map(x=>`<article><strong>${e(x.name)} · ${e(x.version)}</strong>${badge(x.status)}${x.description?`<p>${e(x.description)}</p>`:''}${x.error?`<p class="error">${e(x.error)}</p>`:''}${x.result_path?`<p class="path-cell">${e(x.result_path)}</p>${btn('select-built-reference','Select for future drafts',false,x.id)}`:''}${x.job?btn('job-log','View build log',false,x.job):''}</article>`).join('')||'<p>No databases built yet.</p>'}</div></section>`;
 }
+function currentInventoryPanel(){
+ return U.modal?$('.modal [data-inventory-key]'):$('#main [data-inventory-key]');
+}
+function loadDeepInventory(force=false){
+ const panel=currentInventoryPanel();
+ if(!panel||U.pending||U.queuedRequest||S.workspace_busy)return;
+ if(!force&&U.deepInventory?.key===panel.dataset.inventoryKey)return;
+ request('basis_deep_inventory',JSON.parse(panel.dataset.inventoryPayload),true);
+}
+function basisInventoryPanel(payload,scope,actions=''){
+ const key=JSON.stringify([scope,payload,S.databases.basis.revision]),cached=U.deepInventory?.key===key?U.deepInventory:null;
+ const data=cached?.inventory;
+ let content='';
+ if(data){
+  const catalog=data.title!=='DeepSafe reference inventory';
+  content=`<div class="deep-inventory-source"><strong>${e(catalog?data.title:data.source)}</strong><p>${e([catalog?data.source:'',data.version].filter(Boolean).join(' · '))}</p></div>
+  <div class="deep-inventory-rows">${data.rows.map(row=>{
+   const values=row.items||[];
+   return `<article><div class="deep-inventory-heading"><h4>${e(row.label)}</h4>${row.count==null?badge(row.status,row.status==='Unavailable'?'amber':''):badge(row.status==='Recorded'?row.count:row.count+' · '+row.status)}</div>
+   <p>${e(row.detail)}</p>${values.length>5?`<details><summary>View listed entries (${values.length})</summary><ul>${values.map(item=>'<li>'+e(item)+'</li>').join('')}</ul></details>`:values.length?`<ul>${values.map(item=>'<li>'+e(item)+'</li>').join('')}</ul>`:''}</article>`;
+  }).join('')}</div>${(data.notes||[]).map(note=>'<p class="settings-note">'+e(note)+'</p>').join('')}`;
+ }else content=`<p class="settings-note" role="status">${cached?.error?e(cached.error):'Reading reference inventory…'}</p>`;
+ const id=data?.extension_id||payload.catalog_id;
+ const extend=scope==='catalogs'&&data?.extendable&&id&&S.basis_catalog_builder?.available?btn('basis-extend','Extend this catalog',true,id,'branch'):'';
+ return `<section class="deep-inventory" aria-label="Reference coverage" data-inventory-payload="${e(JSON.stringify(payload))}" data-inventory-key="${e(key)}"><h3>Reference coverage</h3>${content}<div class="button-row">${extend}${actions}${cached?btn('refresh-deep-inventory','Refresh inventory',false,'','clock'):''}</div></section>`;
+}
+function draftDeepInventory(c){
+ if(c.raw)return '<p class="settings-note">Apply your edited YAML to inspect reference coverage for these settings.</p>';
+ const oldRun=wizardKind()==='edit-run'?runBy(U.revision.id):null;
+ const installed=oldRun?S.installs.find(i=>i.tool==='basis'&&i.version.commit===oldRun.commit):activeInstall('basis');
+ const manage=btn('basis-catalogs','Manage DeepSafe references',false,'','resources');
+ if(!installed)return `<div class="deep-inventory"><h3>Reference coverage</h3><p>${oldRun?'The installation for this saved run is unavailable.':'Choose a BaSIS installation to inspect its release resources.'}</p>${manage}</div>`;
+ const payload={installation:installed.id,deep:{}};
+ const keys=['reference_fasta','reference_metadata','domain_database','profiles_dir','motif_rules','placement_registry','prosite_snapshot','reference_manifest','placement_allow_download','enabled','phylogeny','auto_phylogeny','family_placement'];
+ for(const field of c.fields){
+  if(!field.included&&!Object.hasOwn(c.changes,field.key))continue;
+  const value=Object.hasOwn(c.changes,field.key)?c.changes[field.key]:field.value;
+  if(field.name==='resources.directory')payload.resources_directory=value;
+  if(field.path[0]==='deep'&&field.path.length===2&&keys.includes(field.path[1]))payload.deep[field.path[1]]=value;
+ }
+ return basisInventoryPanel(payload,'settings',manage);
+}
+function catalogExtensionValue(name){
+ const key='basis-extension-'+name;return ($('#'+key)?.value??val(key,'')).trim();
+}
+function catalogAdditions(mode){
+ if(mode==='upload')return U.extensionUpload;
+ if(mode==='citation'){
+  const id=catalogExtensionValue('record'),citation=catalogExtensionValue('citation');
+  if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/.test(id)||!citation)return null;
+  return {schema:'basis-reference-catalog-spec-v1',name:'Researcher additions',version:'1',records:[{id,kind:'reference',status:'pending',citation}]};
+ }
+ return catalogExtensionValue('additions');
+}
+function catalogExtensionReady(id,mode,previous){
+ const version=catalogExtensionValue('version');
+ return !!(version&&version.toLowerCase()!==String(previous||'').trim().toLowerCase()&&catalogAdditions(mode)&&(!['bundled','workspace'].includes(id)||catalogExtensionValue('reviewer'))&&(id!=='workspace'||catalogExtensionValue('license')));
+}
 function basisCatalogBuilder(){
  const builder=S.basis_catalog_builder;
  if(!builder)return '';
  const disabled=!builder.available;
  const recent=builder.results.filter(row=>row.action==='build');
+ const selected=val('basis-inventory-source','');
+ const payload={installation:activeInstall('basis')?.id};
+ if(selected)payload.catalog_id=selected;
+ const source=select('basis-inventory-source','Reference collection',[
+  ['','Workspace DeepSafe resources'],['bundled','Installed release starter'],
+  ...recent.map(row=>[row.job,row.name+' · '+row.version+' · '+(row.catalog_sha256||row.job).slice(0,10)])],selected);
  const latest=(S.jobs||[]).find(job=>job.kind==='basis_catalog');
  const receipt=latest&&builder.results.find(row=>row.job===latest.id);
  const counts=row=>e(row.approved)+' approved · '+e(row.pending)+' pending · '+e(row.excluded)+' excluded';
- return `<section class="card"><div class="card-head"><h2>Researcher-curated reference catalog</h2></div><div class="card-body">
+ return `<section id="basis-references" class="card"><div class="card-head"><h2>DeepSafe references</h2></div><div class="card-body">
+ ${source}${basisInventoryPanel(payload,'catalogs',!selected?btn('basis-view-starter','Explore release starter',false,'','resources')+btn('basis-bundle-location','Choose a prepared bundle',false,'','folder'):'')}
+ <p>Regular runs use the prepared reference bundle selected below. A catalog with an approved placement registry can be chosen when creating a follow-up draft.</p>
+ <details class="guided-details" id="basis-catalog-editor" ${U.catalogEditorOpen?'open':''}><summary>Build a researcher-curated catalog</summary>
  <p>Describe local reference files in a JSON manifest with their sources, licenses and review decisions. A build copies the approved files into a versioned package.</p>
  ${disabled?notice('Builder unavailable','Activate a BaSIS Dev release with the reference catalog builder.') : ''}
  ${field('basis-catalog-spec','Reference catalog JSON path','','text','placeholder="/home/jimi/references/catalog.json"')}
@@ -1783,6 +1852,7 @@ function basisCatalogBuilder(){
  <details><summary>Draft a reference from a DOI</summary><p>Look up one citation in Crossref and download a pending JSON manifest for review.</p>${field('basis-catalog-doi','DOI or doi.org link')}${btn('basis-catalog-doi','Look up citation',false,'','download',disabled)}</details>
  ${latest?`<p>Latest ${e(latest.payload.action)} · ${statusBadge(latest.status)} ${btn('job-log','View log',false,latest.id,'file')}</p>`:''}
  ${receipt?`<p>${e(receipt.name)} ${e(receipt.version)} · ${counts(receipt)}</p>`:''}
+ </details>
  ${recent.length?`<details><summary>Built catalogs · ${recent.length}</summary>${recent.map(row=>`<article><strong>${e(row.name)} · ${e(row.version)}</strong><p>${counts(row)}</p><p class="path-cell">${e(row.output)}</p>${row.placement_registry?`<p>Placement registry for a future draft</p><p class="path-cell">${e(row.placement_registry)}</p>`:'<p>Reference archive.</p>'}<div class="button-row">${btn('basis-catalog-verify','Verify package',false,row.job,'check',disabled)}${btn('job-log','Build log',false,row.job,'file')}</div></article>`).join('')}</details>`:''}</div></section>`;
 }
 function resources(embedded=false){const t=U.resourceTool||'hybas',p=S.databases[t],state=dbState(t),scan=state.scan;
@@ -1812,6 +1882,7 @@ $('[data-action="close-desktop"]').hidden=!S.desktop_close_available;
 $('#main').innerHTML=(S.workspace_busy?notice(S.desktop_reconnecting?'Reconnecting to workspace':'Workspace database busy','Showing the last available view. Bactologix is checking for a fresh update.',true):'')+appUpdateNotice()+queueNotice()+wizardBanner()+`<div id="async-checks-slot">${asyncProgress()}</div>`+(!U.modal&&U.error?`<div class="error" role="alert">${e(U.error)}</div>`:'')+({overview,samples,runs:runsPage,sequences:sequencesPage,run:runPage,draft:wizardPage,comparisons,jobs,reports:reportsPage,storage:storagePage,install,resources:resourcePage,configure:configuration}[U.view]||overview)();
 syncNotificationBell();if(!$('#connection-status')){const x=document.createElement('div');x.id='connection-status';x.className='connection-status';$('.topbar-location').append(x);}syncNavigation();renderBusy();renderModal();filterResults();filterCompatibility();if(['configure','draft'].includes(U.view)&&!U.modal)filterRunSettings();persistWizard();schedulePoll();
 if(S.workspace_busy)return;
+loadDeepInventory();
 if(U.view==='install'&&U.setupTab==='compatibility'&&!U.compatibility&&!U.pending&&!U.queuedRequest&&!U.error)request('inspect_compatibility');
 if(U.view==='storage'&&!U.modal&&!U.storage&&!storageLoad('inspect_storage').state&&!U.pending&&!U.queuedRequest&&!U.error)request('inspect_storage');
 if(U.view==='run'&&!U.modal&&!U.pending&&!U.queuedRequest&&!U.error){
@@ -2221,6 +2292,22 @@ if(m.kind==='conda'){title='Choose Conda';desc='Use an existing executable or in
 
 if(m.kind==='versions'){wide=true;const t=m.id,c=S.catalogs[t],{releases:releaseRows,recommended,ordered}=pipelineVersionChoices(t);title='Choose '+S.pipelines[t].name+' version';desc='Reviewed release contracts and legacy compatible snapshots. '+(c.live?'Cached GitHub catalogue; last successful check: ':'Bundled catalogue dated: ')+c.checkedAt;body=`<p class="inline-info">Installed: ${e(activeInstall(t)?.version.ref||'Not installed')} · Latest release: ${e(releaseRows[0]?.ref||'Not recorded')} · Recommended compatible release: ${e(recommended?.ref||(val('release-channel','prerelease')==='stable'?'No tested stable release':'Use a reviewed legacy snapshot'))} · Last successful check: ${e(c.checkedAt)}</p><div class="toolbar"><input class="search" id="version-search" placeholder="Search versions…" aria-label="Search versions" value="${e(val('version-search'))}">${select('release-channel','Release channel',[['prerelease','Prereleases and stable'],['stable','Stable only']],'prerelease')}${select('version-channel','Source type',[['all','All'],['pinned','Compatible snapshots'],...(c.versions.some(v=>v.kind==='development')?[['development','Development snapshots']]:[]),['release','Releases'],['branch','Branches']],'all')}${btn('refresh-versions','Refresh from GitHub',false,t)}</div><div class="version-list">${ordered.map(v=>`<label class="source-card version-choice" data-version-prerelease="${!!v.prerelease}" data-version-kind="${v.kind}" data-version-name="${e((v.ref+' '+v.name).toLowerCase())}"><input type="radio" name="version" value="${e(v.id)}" ${val('version-'+t)===v.id?'checked':''}><span><strong>${e(v.ref)}</strong> ${v.id===recommended?.id?badge('Recommended','green'):''} ${v.commit===activeInstall(t)?.version.commit?badge('Installed','blue'):''} ${badge(v.kind,'blue')} ${v.supported?badge('Runner supported','green'):badge('Source only')}<small>${e(v.name)} · ${e(v.commit.slice(0,12))}</small><small>${e(v.compatibility_reason||'Legacy reviewed snapshot')}</small><a href="${e(safeURL(v.url))}" target="_blank" rel="noopener noreferrer">Source / release notes ↗</a>${v.notes?`<details><summary>Release notes</summary><pre class="release-notes">${e(v.notes)}</pre></details>`:''}</span></label>`).join('')}</div>${notice(S.setup_overview?.[t]?.first_install?'First-time installation':'Keep your existing environments',(S.setup_overview?.[t]?.first_install?'This installs the source, runner and all listed tool environments. Database setup is separate. ':'')+'Compatible runners are checked and reused. Other source versions can be downloaded, but managed runs require a reviewed adapter for that exact commit.')}`;const chosen=c.versions.find(x=>x.id===val('version-'+t));foot=btn('install-version',chosen?.supported?(S.setup_overview?.[t]?.first_install?'Install pipeline and tools':'Download and set up'):'Download source only',true,t,'',!chosen);}
 
+if(m.kind==='basis-extend'){
+ const fromResources=['bundled','workspace'].includes(m.id);
+ const row=fromResources?null:S.basis_catalog_builder?.results.find(r=>r.action==='build'&&r.job===m.id);
+ title='Extend reference catalog';desc=row?row.name+' · '+row.version:m.id==='workspace'?'Prepared workspace bundle':'Installed BaSIS release starter';
+ const mode=val('basis-extension-input','path');
+ body='<p>Create a new version from these references and the additional records in your manifest.</p>'+
+ field('basis-extension-version','New catalog version','','text','autocomplete="off" maxlength="160"')+
+ select('basis-extension-input','Add records from',[['path','Manifest on this workstation'],['upload','Choose a JSON manifest file'],['citation','Add a citation for review']],'path')+
+ (mode==='citation'?field('basis-extension-record','Reference ID','','text','maxlength="101" placeholder="e.g. calibration-notes"')+field('basis-extension-citation','Citation')+'<p class="settings-note">This creates a pending bibliography entry. Approved local files can be added through a manifest.</p>':mode==='upload'?`<div class="field"><label for="basis-extension-upload">Additions manifest (JSON)</label><input id="basis-extension-upload" type="file" accept=".json,application/json"></div><p class="settings-note">${U.extensionUpload?e(U.extensionFilename)+' · '+e(U.extensionUpload.records.length)+' records':'Approved records need absolute file paths on the BaSIS workstation.'}</p>`:
+ field('basis-extension-additions','Additions manifest (JSON file path)','','text','autocomplete="off"')+'<p class="settings-note">Relative reference paths resolve from the folder containing this manifest.</p>')+
+ (fromResources?field('basis-extension-reviewer','Reviewed by','','text','maxlength="200"')+`<p class="settings-note">Your name records approval to include ${m.id==='workspace'?'the prepared registry and its resource receipt':'the listed release files'} in this catalog.</p>`:'')+
+ (m.id==='workspace'?field('basis-extension-license','Source license or terms reference'):'')+
+ (mode==='citation'?'':`<label class="check-field"><input type="checkbox" id="basis-extension-replace" ${val('basis-extension-replace',false)?'checked':''}><span>Use a replacement placement registry<small>Include one approved replacement with a new ID. The previous registry is retained as an archived reference.</small></span></label>`)+
+ btn('basis-catalog-template','Download additions template',false,'','download');
+ foot=btn('create-basis-extension','Prepare combined manifest',true,m.id,'branch',!catalogExtensionReady(m.id,mode,row?.version));
+}
 if(m.kind==='followup'){
  wide=true;title='Review saved screening for follow-up';desc=m.id;
  const choices=runBy(m.id)?.followup_sources||[],selected=val('followup-source-'+m.id,choices[0]?.id||'screening'),chosen=choices.find(x=>x.id===selected),scopes=chosen?.scopes||[];
@@ -2231,6 +2318,7 @@ if(m.kind==='followup'){
  select('followup-scope-'+m.id,'AWARE scope',[['','Inherit saved screening policy'],...scopes.map(x=>[x,x==='amrfinder-review'?'AMRFinder reported review cues':'All supported sources (broader)'])],scopeDefault)+
  `<p>AMRFinder review uses reported ambiguous findings. It does not recover unreported alignments. Presets control review selection; they do not change AMRFinder reporting thresholds.</p>`+
  (packages.length?select('followup-catalog-'+m.id,'Reviewed placement registry for this draft',[['','Use follow-up configuration'],...packages.map(row=>[row.job,row.name+' '+row.version+' · '+row.catalog_sha256.slice(0,12)])], '')+'<p>A selected catalog uses locally available placement references. Enable family placement in the reviewed configuration to request it.</p>':'')+
+ (val('followup-catalog-'+m.id,'')?basisInventoryPanel({catalog_id:val('followup-catalog-'+m.id)},'followup'):'<p class="settings-note">The saved screening settings and the resource paths or receipts in your follow-up configuration determine its coverage.</p>')+
  area('followup-yaml-'+m.id,'Reviewed follow-up configuration','deep:\n  enabled: false\n  maximum_candidates: 5\nresource_receipts: []\n','rows="12" spellcheck="false"')+
  `<label class="check-field"><input type="checkbox" id="followup-reviewed" ${val('followup-reviewed',false)?'checked':''}><span>I reviewed the screening report, selected workflow version, scope and configuration.</span></label><p>Set enabled to true to request follow-up. Five is a per-isolate candidate ceiling; deferred findings remain for review. Resource paths must be absolute and already prepared. Validate the new draft before execution.</p>`;
  foot=btn('create-followup','Create follow-up draft',true,m.id);
@@ -2310,7 +2398,23 @@ if(t.id==='identification-mode'){renderModal();return;}
 if(t.id==='identification-candidate'&&t.value){setDraft('identification-taxid',t.value);const box=$('#identification-taxid');if(box)box.value=t.value;syncIdentification();return;}
 if(t.id==='identification-taxid'){syncIdentification();return;}
 if(t.id?.startsWith('followup-source-')){const id=U.modal.id;delete U.drafts['followup-scope-'+id];setDraft('followup-reviewed',false);renderModal();}
-if(t.id?.startsWith('followup-scope-')||t.id?.startsWith('followup-catalog-')){setDraft('followup-reviewed',false);renderModal();}
+if(t.id?.startsWith('followup-scope-')||t.id?.startsWith('followup-catalog-')){setDraft('followup-reviewed',false);renderModal();loadDeepInventory();}
+if(t.id==='basis-extension-input'){renderModal();return;}
+if(t.id==='basis-extension-upload'){
+ const file=t.files?.[0],dialog=U.modal;
+ U.extensionUpload=null;U.extensionFilename='';
+ if(file&&dialog?.kind==='basis-extend'){
+  try{
+   if(file.size>2000000)throw new Error('Choose a JSON manifest smaller than 2 MB.');
+   const doc=JSON.parse(await file.text());
+   if(!Array.isArray(doc?.records)||!doc.records.length)throw new Error('Choose a catalog manifest with a nonempty records list.');
+   if(U.modal!==dialog||val('basis-extension-input')!=='upload'||t.files?.[0]!==file)return;
+   U.extensionUpload=doc;U.extensionFilename=file.name;
+  }catch(err){if(U.modal===dialog)toast(err instanceof SyntaxError?'The additions file contains invalid JSON.':err.message,true);}
+ }
+ if(U.modal===dialog)renderModal();return;
+}
+if(t.id==='basis-inventory-source'){render();$('#basis-inventory-source')?.focus({preventScroll:true});return;}
 if(sequenceChange(t))return;
 if(t.id==='run-auto-delivery'){render();return;}
 if(['support-job','support-log','support-reviewed'].includes(t.id)){if(t.id!=='support-reviewed'){setDraft('support-reviewed',false);if(!val('support-job',''))setDraft('support-log',false);}renderModal();}
@@ -2363,7 +2467,12 @@ if(t.id==='yaml-upload'||t.id==='sample-upload'){
 }
 }
 function onChange(event){if(event.target.id==='reference-upload'){const f=event.target.files[0];if(f){if(f.size>2000000){U.error='Specification exceeds 2 MB';render();return;}f.text().then(text=>{setDraft('reference-spec',text);render();});}return;}const result=change(event);persistWizard();return result;}
-function onInput(event){sequenceInput(event.target);input(event);syncSwapRecommendation();persistWizard();}
+function onInput(event){
+ if(U.modal?.kind==='basis-extend'&&event.target.id?.startsWith('basis-extension-')){
+  const id=U.modal.id,previous=S.basis_catalog_builder?.results.find(r=>r.job===id)?.version;
+  $('.modal [data-action="create-basis-extension"]').disabled=!catalogExtensionReady(id,val('basis-extension-input','path'),previous);
+ }
+ sequenceInput(event.target);input(event);syncSwapRecommendation();persistWizard();}
 function input(event){const t=event.target;
 if(['reset-confirmation','reset-database-confirmation','reset-acknowledged'].includes(t.id)){U.drafts[t.id]=t.type==='checkbox'?t.checked:t.value;syncResetConfirmation();}
 if(t.id==='redownload-reviewed'){U.drafts[t.id]=t.checked;const b=$('[data-action="start-database-redownload"]');if(b)b.disabled=!t.checked||!U.redownloadPlan?.alternative.available;}
@@ -2378,7 +2487,14 @@ if(t.id==='run-output-filter'){
 }
 if(t.id&&t.type!=='file')U.drafts[t.id]=t.type==='checkbox'?t.checked:t.value;if(/^compute-(memory|swap)-/.test(t.id))syncDefaultCompute(t.id.replace(/^compute-(memory|swap)-/,''));if(/^(run|revision)-(cores|memory|swap)$/.test(t.id))syncComputeBudget(t.id.startsWith('revision-')?'revision':'run');if(t.id?.startsWith('identification-'))syncIdentification();if(t.id?.startsWith('environment-cache-'))syncEnvironmentControls();if(t.id?.startsWith('dbpath-')){const tool=U.resourceTool||'hybas',key=t.id.slice(('dbpath-'+tool+'-').length);delete dbState(tool).resets[key];setDraft('dbcand-'+tool+'-'+key,'');for(const b of $$('[data-action="save-databases"]'))b.disabled=false;const pos=t.selectionStart,id=t.id;render();const field=$('#'+id);field?.focus();if(pos!==null)field?.setSelectionRange(pos,pos);}if(t.id==='sample-table')syncSampleImport();if(t.id==='comparison-search')refreshComparison(true);if(t.id==='history-search')refreshHistory(true);if(t.id==='compatibility-search')filterCompatibility();if(t.id==='results-search')filterResults();if(t.id===editorSearchId(runEditor()||{}))filterRunSettings();if(t.id==='version-search'||(t.id==='version-channel'||t.id==='release-channel'))filterVersions();if(['registered-sample-search','run-search','cleanup-search'].includes(t.id)){const pos=t.selectionStart,id=t.id;render();$('#'+id).focus();$('#'+id).setSelectionRange(pos,pos);}}
 function click(event){if(!event.target.closest('.workspace-tools'))$('.workspace-tools')?.removeAttribute('open');if(event.target.closest('.skip')){event.preventDefault();closeNavigation(false);$('#main').focus();$('#main').scrollIntoView({block:'start'});return;}const nav=event.target.closest('[data-nav]');if(nav){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate(nav.dataset.nav);return;}const a=event.target.closest('[data-action]');if(!a||a.id==='support-plugin')return;if(a.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}const action=a.dataset.action,id=a.dataset.id;draftInputs();U.error='';
-if(action==='cancel-ui-task'){const task=U.asyncTasks[id];if(task){task.cancelled=true;settleStorageTask(task,'cancelled');}render();return;}
+if(action==='cancel-ui-task'){
+ const task=U.asyncTasks[id];
+ if(task){
+  if(task.kind==='basis_deep_inventory')U.deepInventory={key:task.origin.inventoryKey,error:'Inventory check cancelled.'};
+  task.cancelled=true;settleStorageTask(task,'cancelled');
+ }
+ render();return;
+}
 if(action==='open-factory-reset'){U.resetPlan=null;for(const key of ['reset-confirmation','reset-database-confirmation'])setDraft(key,'');setDraft('reset-acknowledged',false);setDraft('reset-databases',false);modal('factory-reset');$('.workspace-tools')?.removeAttribute('open');return;}
 if(action==='preview-factory-reset'){U.resetPlan=null;setDraft('reset-confirmation','');setDraft('reset-database-confirmation','');setDraft('reset-acknowledged',false);request('factory_reset_preview',{delete_databases:!!val('reset-databases',false)});renderModal();return;}
 if(action==='execute-factory-reset'){if(resetConfirmed()){const p=U.resetPlan;request('factory_reset_execute',{plan_id:p.id,signature:p.signature,confirmation:val('reset-confirmation'),database_confirmation:val('reset-database-confirmation'),acknowledged:val('reset-acknowledged',false)});}return;}
@@ -2613,6 +2729,26 @@ else if(action==='browse-env-cache'){U.modal.advanced=true;browse('environment-c
 else if(action==='save-env-cache')request('set_environment_cache',{id,path:v('environment-cache-'+id)});
 else if(['check-environments','install-environments','repair-environments'].includes(action))request('manage_environments',{id,action:action.split('-')[0],selected:$$('[data-environment]:checked').map(x=>x.dataset.environment)});
 else if(action==='download-database')modal('download-database',id);
+else if(action==='basis-catalogs'){
+ persistWizard();U.setupTab='databases';U.resourceTool='basis';navigate('install');$('#basis-inventory-source')?.focus();
+}
+else if(action==='refresh-deep-inventory')loadDeepInventory(true);
+else if(action==='basis-view-starter'){setDraft('basis-inventory-source','bundled');render();$('#basis-inventory-source')?.focus({preventScroll:true});}
+else if(action==='basis-bundle-location')$('#'+dbPath('basis','deep_catalogue'))?.focus();
+else if(action==='basis-extend'){
+ U.extensionUpload=null;U.extensionFilename='';
+ for(const name of ['version','additions','reviewer','license','input','record','citation','replace'])delete U.drafts['basis-extension-'+name];
+ modal('basis-extend',id,{baseIdentity:U.deepInventory?.inventory?.base_identity});
+}
+else if(action==='create-basis-extension'){
+ const mode=val('basis-extension-input','path');
+ const payload={id,version:catalogExtensionValue('version'),additions:catalogAdditions(mode),
+  replace_registry:mode!=='citation'&&val('basis-extension-replace',false)};
+ if(['bundled','workspace'].includes(id))payload.reviewer=catalogExtensionValue('reviewer');
+ if(id==='workspace')payload.license=catalogExtensionValue('license');
+ if(U.modal.baseIdentity)payload.base_identity=U.modal.baseIdentity;
+ request('basis_catalog_extension',payload);
+}
 else if(action==='basis-catalog-doi')request('basis_catalog_doi',{tool:'basis',doi:v('basis-catalog-doi')});
 else if(action==='basis-catalog-template')request('basis_catalog_template',{});
 else if(action==='basis-catalog-run')request('basis_catalog_job',{action:id,spec:v('basis-catalog-spec')});
@@ -2770,7 +2906,9 @@ if(newResponse&&response.async_task){
    settleStorageTask(task,current&&status.status==='completed'?'ready':current&&!['cancelled','superseded'].includes(status.status)?'failed':'cancelled',status.message);
    if(current&&status.status==='completed'){
     completedSwap=task.origin.swap;U.requestOrigin=task.origin;if(task.kind==='edit_run_settings'){backgroundResponse=false;restoreBackgroundPosition=null;}response={id:transportId,ok:true,keep_modal:true,...status.result};
-   }else if(current&&!['cancelled','superseded'].includes(status.status))response={id:transportId,ok:false,keep_modal:true,message:status.message||'The check did not finish. Try again.'};
+   }else if(current&&!['cancelled','superseded'].includes(status.status)){
+    U.requestOrigin=task.origin;response={id:transportId,ok:false,keep_modal:true,message:status.message||'The check did not finish. Try again.'};
+   }
    else response={id:transportId,ok:true,keep_modal:true,silent_task:true};
   }
  }else response={id:transportId,ok:true,keep_modal:true,silent_task:true};
@@ -2784,7 +2922,7 @@ if(newResponse&&response.async_task){
   delete U.asyncTasks[response.id];
  }
  if(!response.ok&&['poll_ui_task','cancel_ui_task'].includes(U.requestOrigin?.kind)){
-  for(const [id,task] of Object.entries(U.asyncTasks))if(task.token===U.pendingTaskToken){settleStorageTask(task,asyncCurrent(task)?'failed':'cancelled',response.message);if(!asyncCurrent(task))response={id:response.id,ok:true,keep_modal:true};delete U.asyncTasks[id];}
+  for(const [id,task] of Object.entries(U.asyncTasks))if(task.token===U.pendingTaskToken){if(task.kind==='basis_deep_inventory'&&asyncCurrent(task))U.deepInventory={key:task.origin.inventoryKey,error:response.message};settleStorageTask(task,asyncCurrent(task)?'failed':'cancelled',response.message);if(!asyncCurrent(task))response={id:response.id,ok:true,keep_modal:true};delete U.asyncTasks[id];}
  }
 }
 const adviceResponseCurrent=newResponse&&!!U.setupAdviceRequest&&U.setupAdviceRequest.kind===U.requestOrigin?.kind&&U.setupAdviceRequest.context===setupAdviceContext();
@@ -2792,6 +2930,14 @@ const preserveSetupAdvice=newResponse&&response.run_config&&U.requestOrigin?.kin
 if(newResponse&&!response.ok&&U.requestOrigin?.kind==='close_desktop'&&U.modal?.kind==='close-desktop')U.modal.requested=false;
 if(newResponse&&response.desktop_closing&&U.modal?.kind==='close-desktop')U.modal.acknowledged=true;
 if(newResponse){if(!response.ok&&U.requestOrigin?.kind==='import_samples'){U.sampleImport=null;U.importText=null;}U.handled=response.id;U.pending=null;U.error=response.ok?(response.silent_task?U.error:''):response.message;if(response.resource_defaults_saved){for(const tool of response.resource_defaults_saved){const saved=S.resource_defaults[tool];setDraft('compute-cores-'+tool,saved.cores);setDraft('compute-memory-'+tool,saved.memory_mb);setDraft('compute-gpu-'+tool,saved.gpu_mode||(tool==='micpscope'?'cpu':'native'));setDefaultSwapDraft(tool,saved.swap_mb||0);resetDefaultAutoSwap(tool,saved.auto_swap);if(!defaultsDirty(defaultEditor(tool)))delete U.defaultEditors?.[tool];}}if(response.aware_outputs)U.awareOutputs=response.aware_outputs;if(response.manifest_import)U.manifestImport=response.manifest_import;if(response.config){const c=response.config;U.drafts['yaml-'+c.tool]=c.text;U.fields[c.tool]=c.fields;const el=$('#yaml-'+c.tool);if(el)el.value=c.text;}if(response.browser){U.browser=response.browser;setDraft('folder-path',response.browser.path);}if(response.database_scan){const scan=response.database_scan,t=scan.tool,state=dbState(t);state.scan=scan;for(const r of S.databases[t].rows){const key=dbPath(t,r.id),preferred=scan.candidates[r.id]?.find(c=>c.preferred);if(preferred&&!state.resets[r.id]&&val(key,r.path)===r.path){setDraft(key,preferred.path);setDraft('dbcand-'+t+'-'+r.id,preferred.path);}}}
+if(U.requestOrigin?.kind==='basis_deep_inventory'&&(response.inventory||!response.ok)){
+ U.deepInventory={key:U.requestOrigin.inventoryKey,inventory:response.inventory,error:response.ok?'':response.message};
+ if(!response.ok)U.error='';
+}
+if(response.basis_extension_spec){
+ U.modal=null;U.catalogEditorOpen=true;if($('#basis-catalog-editor'))$('#basis-catalog-editor').open=true;
+ setDraft('basis-catalog-spec',response.basis_extension_spec);
+}
 if(response.ok&&response.refreshed_catalog&&U.modal?.kind==='versions'&&U.modal.id===response.refreshed_catalog&&!U.versionChoiceExplicit){U.drafts['version-'+U.modal.id]=defaultPipelineVersion(U.modal.id);}
 if(response.ok&&response.restored_runs){U.cleanupPlan=null;U.cleanupSelected=[];U.detail=null;if(U.restoreOpenRun&&response.restored_runs.includes(U.restoreOpenRun)){U.view='run';U.runId=U.restoreOpenRun;U.runDetailTab='activity';U.modal=null;U.results=null;writeRoute();}U.restoreOpenRun=null;}
 if(response.ok&&['save_sequence','edit_sequence_isolates'].includes(U.requestOrigin?.kind)){U.sequenceEditor=null;U.sequenceOpen=false;writeRoute(true);}
@@ -2901,6 +3047,7 @@ root.addEventListener('click',click);root.addEventListener('input',onInput);root
 discardStaleDraftViews();
 render();
 restoreBackgroundPosition?.();
+if(newResponse&&response.basis_extension_spec)$('#basis-catalog-spec')?.focus();
 if(newResponse&&['inspect_setup_advice','apply_setup_advice'].includes(U.requestOrigin?.kind)){
  if(wizardKind()==='new-run')($('[data-setup-advice-heading]')||$('[data-action="review-setup"]'))?.focus({preventScroll:true});
  U.setupAdviceRequest=null;
