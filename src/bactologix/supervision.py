@@ -128,9 +128,13 @@ def _require_reboot_evidence(store, jid, record, enroll_legacy):
         if _prior_boot(previous, current):
             return
         if previous == current:
+            from .launcher import is_wsl
+            restart = ('Save other WSL work and close Bactologix. Run wsl.exe --shutdown in PowerShell '
+                       'to stop all WSL distributions, then reopen Bactologix and check this job again.'
+                       if is_wsl() else 'After other work finishes, restart the computer and check this job again.')
             raise MonitoringInterrupted(
                 'The known processes have exited, but the native process list was incomplete. '
-                'This boot is recorded. After other work finishes, restart the computer and check this job again.',
+                'This boot is recorded. ' + restart,
                 cleanup_confirmed=False)
     raise MonitoringInterrupted('The worker lock is free, but the native process list was incomplete. '
                                 'Exit of all native processes is unconfirmed.', cleanup_confirmed=False)

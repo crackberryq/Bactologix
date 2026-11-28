@@ -1,4 +1,4 @@
-# Bactologix 0.1.0a151.dev1 — Experimental development
+# Bactologix 0.1.0a152.dev1 — Experimental development
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 
@@ -34,6 +34,8 @@ Results show execution and evidence coverage separately. Storage starts with mea
 Open **Pipeline sequences → New sequence** in the sidebar. Choose the pipelines in execution order, then add the isolates. Include HybAs first to generate an assembly. To continue from a completed assembly, add BaSIS, GeneScope or both and select the saved HybAs output for each isolate. Both analyses use the assembly and annotation from that isolate. You can also select a compatible completed analysis to reuse its results.
 
 The review shows which steps will run and which will reuse outputs. Save the draft and choose **Start sequence** when ready. Edit a draft to change its steps or isolates. To change the isolates still waiting after starting, hold the sequence or use the first-isolate review. Started isolates keep their run history.
+
+Stop a sequence to cancel its queued jobs, request cancellation of its running jobs and skip the remaining steps. Once the jobs have finished stopping, you can remove the sequence from this list. Removing a sequence preserves individual runs, logs and results. Drafts and completed sequences can also be removed directly.
 
 ### Notifications and available updates
 
@@ -325,12 +327,15 @@ Inspect the interrupted job and outputs before resuming. Surviving child process
 retain the lock. Finish or cancel all queued jobs (including held jobs), and resume
 the queue before installing an application update.
 
-When a job still shows **Running**, choose **Check job status** in Activity or the
-updater. The check verifies the worker lock and recorded process identities. If
+When a job still shows **Running**, open **Activity → Job recovery** and choose
+**Check job status** for that attempt. You can also check a blocking job from the updater. The check verifies the worker lock and recorded process identities. If
 an older version lost track of part of the process tree, the first check can
-record the current boot. After other work finishes, restart Windows and repeat
-the check. Bactologix marks the attempt interrupted once it verifies the restart
-and process exit. The job log and results remain available.
+record the current boot. On WSL, save other WSL work, close Bactologix and run
+`wsl.exe --shutdown` in PowerShell. This stops all distributions. Reopen Bactologix
+and repeat the job check. On native Linux, restart the computer between checks. Bactologix marks the attempt interrupted once it verifies the restart
+and process exit. The job log and results remain available. If an interrupted job
+was the last one, **Resume empty queue** clears the pause without starting a worker.
+If a sequence can still schedule work, hold or stop it first.
 
 If a job prevents installing this update, download **Bactologix-Dev-Job-Check.pyz**
 from the Dev release to a folder that survives restarts. Run it with the existing

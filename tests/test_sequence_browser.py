@@ -220,3 +220,58 @@ def test_add_batch_and_remove_isolate_on_later_page(workspace, sequence_page, tm
     selected = [row['sample'] for row in payload['isolates']]
     assert len(selected) == 13 and 'batch-sample-11' not in selected
     assert set(selected) == {s['id'] for s in workspace.all('samples')} - {'batch-sample-11'}
+
+
+def test_stop_sequence_wait_for_exit_then_delete_record(workspace, sequence_page, sequence_runs):
+    import fcntl
+    from bactologix import sequences
+
+    page = sequence_page
+    first, _, child = sequence_runs
+    plan = sequences.save(workspace, [first], ['basis'], False)
+    plan.update(state='active')
+    row = plan['rows'][0]
+    row.pop('source')  # Original HybAs-first sequences stored the source in runs.
+    row.update(index=1, runs=[first, child], state='active')
+    workspace.put('sequences', plan['id'], plan)
+    job = workspace.submit('workflow', {'run_id': child, 'action': 'run',
+                                        'sequence_step': [plan['id'], first, 1]})
+    workspace.update_job(job, status='running')
+
+    def refresh(response=None):
+        page.evaluate("""({data,response})=>{
+            Object.assign(window.acceptanceWorkspace,data);
+            window.acceptanceRender(response);
+        }""", {'data': snapshot(workspace), 'response': response})
+
+    def confirm(action):
+        control(page, 'confirm-' + action, plan['id']).click()
+        req = page.evaluate('window.acceptanceEvents.at(-1).value')
+        assert req['kind'] == 'control_sequence'
+        assert req['payload']['action'] == ('cancel' if action == 'stop-sequence' else 'delete')
+        assert req['payload']['revision'] == workspace.get('sequences', plan['id'])['revision']
+        result = dispatch(workspace, req['kind'], req['payload'])
+        refresh({'id': req['id'], 'ok': True, **result})
+
+    with (workspace.home / 'worker.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        refresh()
+        page.get_by_role('link', name='Pipeline sequences', exact=True).click()
+        control(page, 'stop-sequence', plan['id']).click()
+        page.get_by_role('dialog').get_by_role('button', name='Close', exact=True).click()
+        assert workspace.job(job)['cancel'] == 0
+        control(page, 'stop-sequence', plan['id']).click()
+        confirm('stop-sequence')
+        assert workspace.job(job)['cancel'] == 1
+        assert page.get_by_text('Stopping', exact=True).is_visible()
+        assert control(page, 'job-recovery', job).is_visible()
+        assert not control(page, 'delete-sequence').count()
+        workspace.update_job(job, status='cancelled')
+    refresh()
+    assert page.get_by_text('Cancelled', exact=True).first.is_visible()
+    control(page, 'delete-sequence', plan['id']).click()
+    assert page.get_by_role('dialog').get_by_text('Individual runs', exact=False).is_visible()
+    confirm('delete-sequence')
+    assert page.get_by_text('Create your first pipeline sequence').is_visible()
+    assert workspace.job(job)['status'] == 'cancelled'
+    assert Path(workspace.get('runs', child)['output'], 'safety/report.html').is_file()

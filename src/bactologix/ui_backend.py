@@ -709,7 +709,12 @@ def dispatch(store, kind, p):
         elif kind == 'edit_sequence_isolates':
             sequences.edit_members(store, p.get('id'), p.get('isolates'), p.get('folders'), revision=p.get('revision'))
         else:
-            sequences.control(store, p.get('id'), p.get('action'))
+            action = p.get('action')
+            sequences.control(store, p.get('id'), action, revision=p.get('revision'))
+            if action == 'cancel':
+                return {'navigate': 'sequences', 'message': 'Sequence cancellation requested.'}
+            if action == 'delete':
+                return {'navigate': 'sequences', 'message': 'Sequence removed. Runs and results are available in their original locations.'}
         return {'navigate': 'sequences', 'message': 'Sequence saved.' if kind == 'save_sequence' else 'Sequence updated.'}
     if kind == "create_runs":
         tool = _tool(p)
@@ -931,6 +936,7 @@ def dispatch(store, kind, p):
                 return {'message': 'Queue change saved, but the worker could not start. Use Start / recover queue to retry.'}
         messages = {'pause': 'Queue paused. Any current job continues; no next job will start.',
                     'resume': 'Queue resumed. Held jobs remain held; interrupted attempts are not retried.',
+                    'resume_empty': 'Empty queue resumed. You can now install an update.',
                     'hold': 'Waiting job held. Other eligible jobs can continue.',
                     'release': 'Job released from hold. The global queue pause still applies.',
                     'up': 'Waiting order updated.', 'down': 'Waiting order updated.'}

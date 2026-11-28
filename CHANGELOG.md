@@ -1,3 +1,7 @@
+## 0.1.0a152.dev1 — Sequence controls and job recovery
+
+Pipeline sequences can cancel their outstanding jobs and remaining steps. Drafts and finished sequences can be removed while retaining their runs and outputs. Activity and the updater guide users through checking an interrupted job and resuming an empty queue. Report actions now align beneath each title, with equal-width buttons that adapt to the available space.
+
 ## 0.1.0a151.dev1 — Recover jobs that block an update
 
 The updater identifies each blocking job. Activity and Run show controls for the active attempt and can recheck process ownership. An incomplete process record can be resolved after a verified kernel restart. Older Dev installations can use the standalone job check before updating.

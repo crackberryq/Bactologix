@@ -614,12 +614,18 @@ function sequenceBuilder(editor){
   (editor.page>(editor.membership?1:0)?btn('sequence-back','Back'):'')+btn('sequence-cancel','Cancel')+'</div></section></div>';
 }
 function sequenceCards(){
+ const states={draft:'Draft',review:'Pilot ready for review',active:'Running',held:'Held',attention:'Needs attention',stopping:'Stopping',cancelled:'Cancelled',done:'Completed'};
  return (S.sequences||[]).map(p=>{
   const action={draft:['start','Start sequence'],review:['release','Continue remaining isolates'],attention:['retry','Retry after review'],active:['hold','Hold after current job'],held:['resume','Resume sequence']}[p.state];
-  return '<section class="card sequence-card"><div class="card-head"><div><h2>'+e(p.steps.map(sequenceName).join(' → '))+'</h2><p>'+e(p.id)+' · '+p.rows.length+' isolate'+(p.rows.length===1?'':'s')+'</p></div>'+badge(({draft:'Draft',review:'Pilot ready for review',active:'Running',held:'Held',attention:'Needs attention',done:'Completed'})[p.state]||p.state,p.state==='done'?'green':'')+'</div><div class="card-body"><div class="button-row">'+
+  const jobChecks=(p.active_job_ids||[]).filter(id=>S.jobs.some(j=>j.id===id&&j.status==='running')).map(id=>
+   '<div class="sequence-job"><span>'+e(id)+'</span>'+btn('job-recovery','Job recovery',false,id,'clock')+'</div>').join('');
+  return '<section class="card sequence-card"><div class="card-head"><div><h2>'+e(p.steps.map(sequenceName).join(' → '))+'</h2><p>'+e(p.id)+' · '+p.rows.length+' isolate'+(p.rows.length===1?'':'s')+'</p></div>'+badge(states[p.state]||p.state,p.state==='done'?'green':'')+'</div><div class="card-body"><div class="button-row">'+
    (action?btn('sequence-'+action[0],action[1],true,p.id):'')+
    (p.state==='draft'?btn('edit-sequence','Edit draft',false,p.id):['review','held','attention'].includes(p.state)?btn('edit-sequence','Edit isolates',false,p.id):'')+
-   '</div><details class="help-details" data-sequence-details="'+e(p.id)+'" '+(U.sequenceDetails?.[p.id]?'open':'')+'><summary>Isolates and run outputs</summary>'+p.rows.map(r=>{
+   (p.can_cancel&&!p.can_delete?btn('stop-sequence','Stop sequence',false,p.id,'stop'):'')+
+   (p.can_delete?btn('delete-sequence','Delete sequence',false,p.id,'trash'):'')+
+   '</div>'+(p.state==='stopping'?'<p class="inline-info" role="status">Waiting for the current job to exit. Further sequence steps are cancelled.</p>':'')+jobChecks+
+   '<details class="help-details" data-sequence-details="'+e(p.id)+'" '+(U.sequenceDetails?.[p.id]?'open':'')+'><summary>Isolates and run outputs</summary>'+p.rows.map(r=>{
     const source=r.source||(p.steps[0]==='hybas'?r.runs?.[0]:null),links=p.steps.map((t,i)=>{
      const id=r.runs?.[i]||r.reuse?.[t]||(t==='hybas'?source:null);
      return id?btn('run-detail',sequenceName(t),false,id):'';
@@ -1142,9 +1148,30 @@ function jobStopButton(j){
 function installerStopNote(j){
  return j.kind==='app_update'&&j.status==='running'?'<p class="inline-info">Installation is protected while the application files are being replaced. Check job status if the installer appears to have exited.</p>':'';
 }
+function recoveredQueueControl(){
+ const q=S.queue;
+ if(!q?.paused||q.pause_reason!=='interruption'||q.running.length||q.waiting.length||q.update_active||workspaceDiskStop()||S.workspace_busy)return '';
+ if(S.sequences?.some(plan=>plan.state==='active'))return '<p>An active sequence can queue more jobs. Hold or stop it before resuming the empty queue.</p>'+
+  btn('go-sequences','Open sequences');
+ return '<p>The queue is empty. Resuming it keeps interrupted attempts in history.</p>'+
+  btn('resume-empty-queue','Resume empty queue',true);
+}
+function jobRecoveryBody(id){
+ const jobs=id?S.jobs.filter(j=>j.id===id):S.jobs.filter(j=>
+  j.status==='running'||S.queue?.recovered?.includes(j.id)&&S.queue?.pause_reason==='interruption'||j.id===U.jobCheck?.id);
+ const checks=jobs.map(j=>'<article class="padded"><strong>'+e(jobLabel(j))+'</strong> · '+jobStatus(j)+
+  '<p class="secondary-line">'+e(j.id)+'</p>'+jobCheckResult(j)+
+  '<div class="button-row">'+checkJobButton(j)+btn('job-log','View log',false,j.id,'file')+'</div></article>').join('');
+ return (checks||'<p>No running jobs need an ownership check.</p>')+recoveredQueueControl();
+}
 function updateQueueBlockers(u){
  const jobs=S.jobs.filter(activeJob),actions=btn('go-jobs','Open Activity',false,'','jobs');
- if(!jobs.length)return u.queue_paused?notice('Queue paused','Review the queue in Activity before resuming it to install the update.',true)+actions:'';
+ if(!jobs.length){
+  const resume=recoveredQueueControl();
+  if(resume)return '<section class="card padded" aria-label="Recovered queue"><h3>Job recovery</h3>'+
+   (S.queue.recovered||[]).map(id=>'<p>'+e(id)+' · Interrupted</p>').join('')+resume+actions+'</section>';
+  return u.queue_paused?notice('Queue paused','Review the queue in Activity before resuming it to install the update.',true)+actions:'';
+ }
  return '<section class="card padded update-blockers" aria-label="Jobs blocking the update"><h3>Jobs blocking the update</h3>'+
   jobs.slice(0,5).map(j=>'<article><strong>'+e(jobLabel(j))+'</strong> · '+jobStatus(j)+'<p class="secondary-line">'+e(j.id)+'</p><div class="button-row">'+
    checkJobButton(j)+jobStopButton(j)+'</div>'+installerStopNote(j)+jobCheckResult(j)+'</article>').join('')+
@@ -1195,7 +1222,7 @@ function workflowLocksPanel(){
 }
 function jobs(){
  const active=S.jobs.filter(activeJob),history=visibleJobHistory();
- return heading('JOBS & PROGRESS','See what’s happening.','Follow running tasks, review stopped attempts and manage the queue.',btn('refresh','Refresh',false,'','clock')+btn('recover-jobs','Start / recover queue',false,'','',!!workspaceDiskStop())+btn('cleanup-failed-items','Clean up failed items',false,'','trash'))+queuePanel()+
+ return heading('JOBS & PROGRESS','See what’s happening.','Follow running tasks, review stopped attempts and manage the queue.',btn('refresh','Refresh',false,'','clock')+(!workspaceDiskStop()&&(active.some(j=>j.status==='running')||S.queue?.pause_reason==='interruption')?btn('job-recovery','Job recovery',false,'','clock'):btn('recover-jobs','Start / recover queue',false,'','',!!workspaceDiskStop()))+btn('cleanup-failed-items','Clean up failed items',false,'','trash'))+queuePanel()+
  `<section class="card active-jobs" aria-label="Active jobs"><div class="card-head"><div><h2>Active jobs</h2><p>Running and waiting attempts stay visible regardless of history filters.</p></div>${badge(active.length+' active','blue')}</div>${active.length?active.map(jobCard).join(''):'<p class="compact-empty">No running or waiting jobs.</p>'}</section>${workflowLocksPanel()}<section class="card job-history" aria-label="Job history"><div class="card-head"><div><h2>Job history</h2><p>Review each attempt separately, including jobs for archived runs.</p></div><div class="button-row">${btn('clear-history','Clear history filters')}${btn('clear-job-history','Clear job history',false,'','trash',!history.length)}</div></div><div class="history-filters">${field('history-search','Search history','','search','placeholder="Job ID, run label, sample ID or action"')}${select('history-status','History status',[['all','All statuses'],...Array.from(new Set(history.map(j=>j.status))).sort().map(s=>[s,s])])}${select('history-pipeline','History pipeline',[['all','All pipelines'],...Object.entries(S.pipelines).map(([k,p])=>[k,p.name]),['unassigned','App / unassigned']])}${select('history-kind','Job type',[['all','All job types'],...Array.from(new Set(history.map(j=>j.kind))).sort().map(k=>[k,jobKinds[k]||k])])}${select('history-order','History order',[['newest','Newest submitted first'],['oldest','Oldest submitted first']])}</div><div id="history-list" tabindex="-1">${historyList(history)}</div></section>`;
 }
 function reportsPage(){const rows=S.reports.filter(r=>!U.reportRun||r.run===U.reportRun);return heading('RESULTS & REPORTS','From a run to its results.','Find reports, review evidence coverage and access the methods used for each run.',btn('register-report','Add existing report',false,'','plus'))+resultRunCards()+
@@ -1721,7 +1748,7 @@ function schedulePoll(){
  clearTimeout(pollTimer);if(U.pending||U.queuedRequest)return;
  if(S.workspace_busy){pollTimer=setTimeout(()=>request('refresh',{},true),2000);return;}
  const activeJobs=S.jobs.some(j=>['queued','running'].includes(j.status));
- const activeSequence=U.view==='sequences'&&!U.sequenceOpen&&(S.sequences||[]).some(p=>p.state==='active');
+ const activeSequence=U.view==='sequences'&&!U.sequenceOpen&&(S.sequences||[]).some(p=>['active','stopping'].includes(p.state));
  const task=Object.values(U.asyncTasks).find(task=>task.token);
  if(task&&(!activeJobs||Date.now()-(U.lastWorkspacePoll||0)<4000)){
   pollTimer=setTimeout(()=>request(task.cancelled||!asyncCurrent(task)?'cancel_ui_task':'poll_ui_task',{token:task.token},true),600);return;
@@ -1888,6 +1915,19 @@ function identificationMatches(){const d=U.identification;return !!d&&val('ident
 function syncIdentification(){for(const b of $$('[data-action="save-identification"],[data-action="continue-identification"]'))b.disabled=!U.identification?.valid||!identificationMatches();}
 function renderModal(){const m=U.modal;if(!m){$('#modal-root').innerHTML='';$('.app-shell').removeAttribute('inert');return;}
 let title='',desc='',body='',foot='',wide=false;
+if(m.kind==='stop-sequence'||m.kind==='delete-sequence'){
+ const plan=sequenceSelectedPlan(m.id),remove=m.kind==='delete-sequence';
+ title=remove?'Delete sequence?':'Stop sequence?';
+ if(plan){
+  desc=plan.steps.map(sequenceName).join(' → ')+' · '+plan.rows.length+' isolate'+(plan.rows.length===1?'':'s')+' · '+plan.id;
+  body=remove?'<p>This removes the sequence from this list. Individual runs, results and logs stay in the workspace.</p>':
+   '<p>Bactologix will request a stop for running jobs in this sequence, cancel its queued jobs and skip the remaining steps for all its isolates. Saved outputs and logs stay available.</p>';
+  const allowed=remove?plan.can_delete:plan.can_cancel;
+  const changed=m.revision!==plan.revision;
+  if(!allowed||changed)body+=notice('Sequence changed','Close this dialog and review its current state.',true);
+  foot=btn('confirm-'+m.kind,remove?'Delete sequence':'Stop sequence',true,m.id,remove?'trash':'stop',!allowed||changed);
+ }else body='<p>This sequence has already been removed.</p>';
+}
 if(m.kind==='sequence-copy'){
  const [sid,key]=m.id.split('/'),sample=decodeURIComponent(key),row=sequenceSelectedPlan(sid)?.rows.find(r=>r.sample===sample);
  const input=sequenceSample(sample)||runBy(row?.source||row?.runs?.[0])?.sample;
@@ -1968,6 +2008,10 @@ if(m.kind==='report-refresh'){
  const p=U.refreshPlan;title=p?.target_label?'Regenerate '+p.target_label:'Regenerate report';desc='Save a new edition for this run.';
  body=p?notice(p.available?(p.mode==='measure-validation'?'New validation measurements':'Render saved evidence'):'Refresh unavailable',p.available?(p.mode==='measure-validation'?'This job aligns retained assemblies and maps available Illumina reads using your installed tools.':'This job reads the saved measurements and creates a new report edition.'):p.reasons.join(' '),!p.available)+`<p><strong>Analysis version:</strong> ${e(typeof p.analysis_version==='object'?JSON.stringify(p.analysis_version):p.analysis_version)}</p><p><strong>Latest analysis attempt:</strong> ${statusBadge(p.analysis_status||'Not recorded')}</p><p><strong>Evidence attribution:</strong> ${e(p.evidence_identity?.label||'Unverified')}</p><p><strong>Observed evidence attempt:</strong> ${e(p.evidence_identity?.job_id||'Not recorded')} · ${e(p.evidence_identity?.attempt_status||'Not recorded')}</p><p class="path-cell"><strong>Source recorded for observed attempt:</strong> ${e(p.analysis_commit||'Not recorded')}</p>${assessmentDetails(p.assessment)}<p><strong>Selected installed renderer:</strong> ${e(p.renderer_version||'Not available')}</p><p class="path-cell">${e(p.renderer_commit||'')}</p><p>To use newer reporting code, update and select that pipeline version in Install & update first.</p><ul>${p.notes.map(n=>`<li>${e(n)}</li>`).join('')}</ul>`:'<p>Checking saved evidence…</p>';
  foot=btn('confirm-report-refresh',p?.mode==='measure-validation'?'Measure and create report':'Create refreshed report',true,m.id,'file',!p?.available);
+}
+if(m.kind==='job-recovery'){
+ title='Job recovery';desc='Check whether Bactologix still owns a running process. When it can verify that the work ended, it marks the attempt interrupted and retains its outputs and logs.';
+ body=jobRecoveryBody(m.id);
 }
 if(m.kind==='app-update'){
  wide=true;title='Update Bactologix';desc='Choose the application version to install. Update each pipeline separately in Install & update.';
@@ -2278,6 +2322,12 @@ else if(action==='refresh-isolate-export-receipt')request('isolate_export_receip
 else if(action==='open-isolate-export')request('open_isolate_export',{id});
 else if(action==='copy-results'){U.delivery=null;U.deliveryPath='';delete U.drafts['delivery-folder'];modal('delivery',id);request('preview_result_delivery',{id});}
 else if(action==='confirm-copy-results')request('copy_run_results',{id,folder:v('delivery-folder')});
+else if(action==='stop-sequence'||action==='delete-sequence'){
+ const plan=sequenceSelectedPlan(id);if(plan)modal(action,id,{revision:plan.revision});
+}
+else if(action==='confirm-stop-sequence'||action==='confirm-delete-sequence'){
+ request('control_sequence',{id,action:action==='confirm-stop-sequence'?'cancel':'delete',revision:U.modal.revision});
+}
 else if(action==='sequence-copy'){delete U.drafts['seq-copy-folder'];modal('sequence-copy',id);}
 else if(action==='confirm-sequence-copy'){const [sid,key]=id.split('/');request('copy_sequence_results',{id:sid,sample:decodeURIComponent(key),folder:v('seq-copy-folder')});}
 else if(sequenceAction(action,id)){return;}
@@ -2427,6 +2477,8 @@ else if(action==='confirm-clear-job-history'&&U.modal?.kind==='clear-job-history
 else if(action==='download-history')downloadHistory();
 else if(action==='check-workflow-lock'){request('inspect_workflow_lock',{id});}
 else if(action==='unlock-workflow'){request('unlock_workflow',{id,signature:U.unlockPlan?.signature});}
+else if(action==='job-recovery')modal('job-recovery',id);
+else if(action==='resume-empty-queue')request('queue_control',{action:'resume_empty',revision:S.queue?.revision});
 else if(action==='recover-jobs')request('recover_jobs');
 else if(action==='release-storage-stop'&&id===workspaceDiskStop()?.id)request('release_storage_stop',{id});
 else if(['pause-queue','resume-queue','hold-job','release-job','queue-up','queue-down'].includes(action)){
@@ -2645,6 +2697,7 @@ if(newResponse){if(!response.ok&&U.requestOrigin?.kind==='import_samples'){U.sam
 if(response.ok&&response.refreshed_catalog&&U.modal?.kind==='versions'&&U.modal.id===response.refreshed_catalog&&!U.versionChoiceExplicit){U.drafts['version-'+U.modal.id]=defaultPipelineVersion(U.modal.id);}
 if(response.ok&&response.restored_runs){U.cleanupPlan=null;U.cleanupSelected=[];U.detail=null;if(U.restoreOpenRun&&response.restored_runs.includes(U.restoreOpenRun)){U.view='run';U.runId=U.restoreOpenRun;U.runDetailTab='activity';U.modal=null;U.results=null;writeRoute();}U.restoreOpenRun=null;}
 if(response.ok&&['save_sequence','edit_sequence_isolates'].includes(U.requestOrigin?.kind)){U.sequenceEditor=null;U.sequenceOpen=false;writeRoute(true);}
+if(U.requestOrigin?.kind==='queue_control'&&['job-recovery','app-update'].includes(U.modal?.kind))response={...response,keep_modal:true};
 if(U.requestOrigin?.kind==='recheck_job_ownership'&&response.message){
  U.jobCheck={id:U.requestOrigin.jobId,time:new Date().toLocaleTimeString(),message:response.message};
 }

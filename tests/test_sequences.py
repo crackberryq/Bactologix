@@ -1,4 +1,5 @@
 from copy import deepcopy
+import sqlite3
 
 import pytest
 
@@ -207,3 +208,82 @@ def test_registered_reads_are_staged_and_checked_through_native_queue(workspace,
     run = workspace.get('runs', rid)
     assert run['installation'] == installation['id'] and len(run['inputs']) == 2
     assert not sequences.tick(workspace)
+
+
+def test_cancel_owns_exact_jobs_and_delete_preserves_independent_runs(workspace, monkeypatch):
+    sid = 'sequence-old'
+    rows = [dict(sample=s, runs=[s], index=0, state=state)
+            for s, state in [('done', 'done'), ('shared', 'active'), ('later', 'waiting')]]
+    plan = dict(id=sid, state='held', steps=['hybas'], pilot=False, rows=rows)
+    workspace.put('sequences', sid, plan)
+    workspace.put('runs', 'shared', {'id': 'shared'})
+    running = workspace.submit('workflow', {'sequence_step': [sid, 'shared', 0], 'run_id': 'shared'})
+    assert workspace.claim()['id'] == running
+    waiting = workspace.submit('workflow', {'sequence_id': sid, 'run_id': 'later'})
+    independent = workspace.submit('workflow', {'run_id': 'done'})
+    other = workspace.submit('workflow', {'sequence_id': 'other', 'run_id': 'another'})
+    signals = []
+    monkeypatch.setattr('bactologix.desktop.request_live_job_stop', lambda _, jid: signals.append(jid))
+    with pytest.raises(ValueError, match='Stop this sequence'):
+        sequences.control(workspace, sid, 'delete')
+    with pytest.raises(ValueError, match='Another window'):
+        sequences.control(workspace, sid, 'cancel', revision=2)
+    for _ in range(2):
+        sequences.control(workspace, sid, 'cancel', revision=0)
+        view = sequences.summary(workspace.get('sequences', sid), workspace.jobs())
+        assert view['state'] == 'stopping' and view['active_job_ids'] == [running]
+        assert not view['can_cancel'] and not view['can_delete']
+        assert workspace.job(waiting)['status'] == 'cancelled'
+        assert workspace.job(running)['cancel'] == 1 and workspace.job(running)['status'] == 'running'
+    assert signals == [running, running]
+    assert workspace.job(independent)['status'] == workspace.job(other)['status'] == 'queued'
+    assert [row['state'] for row in view['rows']] == ['done', 'cancelled', 'cancelled']
+    with pytest.raises(ValueError, match='wait for its jobs'):
+        sequences.control(workspace, sid, 'delete')
+    assert not sequences.tick(workspace)
+    workspace.update_job(running, status='interrupted')
+    view = sequences.summary(workspace.get('sequences', sid), workspace.jobs())
+    assert view['can_delete'] and view['state'] == 'cancelled'
+    workspace.log_path(running).write_text('retained')
+    sequences.control(workspace, sid, 'delete')
+    sequences.control(workspace, sid, 'delete')
+    assert workspace.get('sequences', sid) is None
+    assert workspace.get('runs', 'shared') and workspace.log_path(running).read_text() == 'retained'
+    assert len(workspace.jobs()) == 4
+
+
+@pytest.mark.parametrize('state', ['draft', 'done'])
+def test_delete_unscheduled_or_finished_legacy_plan(workspace, state):
+    plan = dict(id='sid', state=state, steps=['hybas'], pilot=False, rows=[])
+    workspace.put('sequences', 'sid', plan)
+    assert sequences.summary(plan)['can_delete']
+    sequences.control(workspace, 'sid', 'delete', revision=0)
+    assert not workspace.all('sequences')
+
+
+def test_sequence_stop_rolls_back_together_if_job_update_fails(workspace):
+    plan = dict(id='sid', state='active', steps=['hybas'], pilot=False, rows=[])
+    workspace.put('sequences', 'sid', plan)
+    job = workspace.submit('workflow', {'sequence_id': 'sid', 'run_id': 'child'})
+    with workspace.connect() as db:
+        db.execute("""CREATE TRIGGER fail_cancel BEFORE UPDATE OF cancel ON jobs
+                      BEGIN SELECT RAISE(ABORT, 'write unavailable'); END""")
+    with pytest.raises(sqlite3.IntegrityError, match='write unavailable'):
+        sequences.control(workspace, 'sid', 'cancel')
+    assert workspace.get('sequences', 'sid') == plan
+    assert workspace.job(job)['status'] == 'queued' and not workspace.job(job)['cancel']
+
+
+def test_worker_with_old_active_list_skips_cancelled_and_deleted_plan(workspace, monkeypatch):
+    plan = dict(id='old', state='active', steps=['hybas'], rows=[], pilot=False)
+    workspace.put('sequences', 'old', plan)
+    snapshot = workspace.queue_snapshot
+
+    def guarded_snapshot():
+        sequences.control(workspace, 'old', 'cancel')
+        sequences.control(workspace, 'old', 'delete')
+        return snapshot()
+
+    monkeypatch.setattr(workspace, 'queue_snapshot', guarded_snapshot)
+    assert not sequences.tick(workspace)
+    assert not workspace.all('sequences') and not workspace.jobs()

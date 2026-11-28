@@ -36,11 +36,11 @@ def snapshot(db):
 
 
 def change(store, action, expected, jid=None):
-    if not isinstance(action, str) or action not in {'pause', 'resume', 'hold', 'release', 'up', 'down'}:
+    if not isinstance(action, str) or action not in {'pause', 'resume', 'resume_empty', 'hold', 'release', 'up', 'down'}:
         raise ValueError('Choose a queue control action.')
     if not isinstance(expected, str):
         raise ValueError('Refresh the queue before changing it.')
-    if action in {'resume', 'release'}:
+    if action in {'resume', 'resume_empty', 'release'}:
         from .disk_stop import stop_reason
         blocked = stop_reason(store)
         if blocked:
@@ -53,7 +53,14 @@ def change(store, action, expected, jid=None):
         if current['update_active']:
             raise ValueError('Queue controls are unavailable during an application update.')
         state = control(db)
-        if action in {'pause', 'resume'}:
+        if action == 'resume_empty':
+            if not state['paused'] or state.get('pause_reason') != 'interruption':
+                raise ValueError('An empty queue can be recovered here only after an interruption.')
+            if db.execute("SELECT 1 FROM jobs WHERE status IN ('queued','running') LIMIT 1").fetchone():
+                raise ValueError('Review the waiting or running jobs in Activity before resuming.')
+            if db.execute("SELECT 1 FROM items WHERE kind='sequences' AND json_extract(body,'$.state')='active' LIMIT 1").fetchone():
+                raise ValueError('An active sequence can schedule more work. Hold or stop it before resuming the empty queue.')
+        if action in {'pause', 'resume', 'resume_empty'}:
             state.update(paused=action == 'pause', pause_reason='user' if action == 'pause' else None)
         else:
             if not isinstance(jid, str):

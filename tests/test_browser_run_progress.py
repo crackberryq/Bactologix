@@ -449,3 +449,70 @@ def test_blocked_updater_exposes_running_job_and_checked_recovery(progress_page)
     card = page.locator('.job-card').filter(has_text='Bactologix → vTEST')
     expect(card.get_by_role('button', name='Check job status')).to_be_enabled()
     expect(card.get_by_role('button', name='Stop', exact=True)).to_have_count(0)
+
+
+def test_activity_guides_recovery_and_resumes_only_the_empty_queue(progress_page):
+    from playwright.sync_api import expect
+
+    page = progress_page
+    page.get_by_role('link', name='Activity', exact=True).click()
+    page.get_by_role('button', name='Job recovery', exact=True).click()
+    panel = page.get_by_role('dialog')
+    jid = page.evaluate('progressJob.id')
+    expect(panel).to_contain_text(jid)
+    panel.get_by_role('button', name='Check job status').click()
+    assert page.evaluate('acceptanceEvents.at(-1).value.payload') == {'id': jid}
+    page.evaluate("""() => {
+        Object.assign(progressJob, {status:'interrupted'});
+        Object.assign(acceptanceWorkspace.queue, {paused:true, pause_reason:'interruption',
+          recovered:[progressJob.id], running:[], waiting:[], revision:'checked-empty-queue'});
+        acceptanceRender({id:progressState.pending, ok:true, keep_modal:true,
+          message:'Marked the abandoned attempt interrupted. Outputs and logs are retained.'});
+    }""")
+    expect(panel).to_contain_text('Outputs and logs are retained')
+    expect(panel.get_by_role('button', name='Check job status')).to_have_count(0)
+    resume = panel.get_by_role('button', name='Resume empty queue')
+    expect(resume).to_be_enabled()
+    page.evaluate("""() => {
+        acceptanceWorkspace.queue.waiting.push({id:'other-job', held:0});
+        progressRerender();
+    }""")
+    expect(resume).to_have_count(0)
+    page.evaluate('''() => {
+        acceptanceWorkspace.queue.waiting=[];
+        acceptanceWorkspace.sequences=[{state:'active'}];
+        progressRerender();
+    }''')
+    expect(resume).to_have_count(0)
+    expect(panel.get_by_role('button', name='Open sequences')).to_be_visible()
+    page.evaluate('acceptanceWorkspace.sequences=[];progressRerender()')
+    resume.click()
+    request = page.evaluate('acceptanceEvents.at(-1).value')
+    assert request['kind'] == 'queue_control'
+    assert request['payload'] == {'action':'resume_empty','revision':'checked-empty-queue'}
+
+
+def test_updater_can_resume_a_recovered_empty_queue_in_place(progress_page):
+    from playwright.sync_api import expect
+
+    page = progress_page
+    page.evaluate("""() => {
+        progressJob.status='interrupted';
+        Object.assign(acceptanceWorkspace.queue, {paused:true, pause_reason:'interruption',
+          recovered:[progressJob.id], running:[], waiting:[], revision:'recovery-revision'});
+        Object.assign(acceptanceWorkspace.app_update, {queue_paused:true, can_install:false,
+          catalog:{releases:[]}});
+        progressRerender();
+    }""")
+    page.locator('[data-action="app-updates"]').first.click()
+    panel = page.get_by_role('dialog')
+    expect(panel.get_by_role('region',name='Recovered queue')).to_contain_text(page.evaluate('progressJob.id'))
+    panel.get_by_role('button',name='Resume empty queue').click()
+    assert page.evaluate('acceptanceEvents.at(-1).value.payload.revision') == 'recovery-revision'
+    page.evaluate("""() => {
+        Object.assign(acceptanceWorkspace.queue, {paused:false, pause_reason:null});
+        Object.assign(acceptanceWorkspace.app_update, {queue_paused:false, can_install:true});
+        acceptanceRender({id:progressState.pending, ok:true, message:'Queue resumed.'});
+    }""")
+    expect(panel.get_by_role('heading',name='Update Bactologix')).to_be_visible()
+    expect(panel.get_by_role('button',name='Resume empty queue')).to_have_count(0)

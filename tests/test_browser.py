@@ -1811,6 +1811,9 @@ def test_results_centre_downloads_and_attempt_provenance(tmp_path, installed):
     report = Path(run['output']) / 'reports/multiqc/multiqc_report.html'
     report.parent.mkdir(parents=True)
     report.write_text('<html><h1>Results centre software fixture</h1></html>')
+    research = Path(run['output']) / 'reports/hybas_research/hybas_report.html'
+    research.parent.mkdir(parents=True)
+    research.write_text('<html>Research report fixture</html>')
     store.log_path(jid).write_text('Attempt log fixture\n')
     telemetry.Recorder(store, store.job(jid)).finish('failed')
     results.observe(ctx, run, 'after')
@@ -1861,6 +1864,25 @@ def test_results_centre_downloads_and_attempt_provenance(tmp_path, installed):
             expect(centre.locator('.result-attempt').first).to_contain_text('Validation')
             expect(centre.locator('.result-attempt').last).to_contain_text('Execution')
             assert page.locator('.page-heading script').count() == 0
+            native = centre.locator('.results-report-list')
+            multiqc = native.locator('article').filter(has=page.get_by_text('MultiQC', exact=True))
+            research_row = native.locator('article').filter(has=page.get_by_text('HybAs research report', exact=True))
+            research_buttons = research_row.locator('.button-row button')
+            expect(research_buttons).to_have_count(4)
+            for viewport in (1440, 760, 390):
+                page.set_viewport_size({'width': viewport, 'height': 900})
+                boxes = [button.bounding_box() for button in research_buttons.all()]
+                first = boxes[0]
+                assert first['x'] == pytest.approx(research_row.locator('strong').first.bounding_box()['x'], abs=1)
+                assert all(box['width'] == pytest.approx(first['width'], abs=1) for box in boxes)
+                assert all(box['height'] == pytest.approx(first['height'], abs=1) for box in boxes)
+                assert multiqc.get_by_role('button', name='Open report').bounding_box()['width'] == pytest.approx(first['width'], abs=1)
+                if viewport == 1440:
+                    assert all(box['y'] == first['y'] for box in boxes)
+                if viewport == 390:
+                    assert boxes[-1]['y'] > first['y']
+                assert all(box['x'] + box['width'] <= viewport for box in boxes)
+            page.set_viewport_size({'width': 1440, 'height': 1100})
             expand_details(page.locator('.report-tools'))
             with page.expect_download() as event:
                 page.get_by_role('button', name='Frozen YAML', exact=True).click()
@@ -1871,7 +1893,7 @@ def test_results_centre_downloads_and_attempt_provenance(tmp_path, installed):
             manifest = json.loads(Path(event.value.path()).read_text())
             assert manifest['latest_execution']['id'] == jid and manifest['status'] == 'failed'
             with page.expect_download() as event:
-                page.get_by_role('button', name='Download HTML', exact=True).click()
+                multiqc.get_by_role('button', name='Download HTML', exact=True).click()
             assert Path(event.value.path()).read_bytes() == report.read_bytes()
             attempt = centre.locator('[data-result-attempt="' + jid + '"]')
             expand_details(centre.locator('.result-attempt-history'))
@@ -1882,7 +1904,7 @@ def test_results_centre_downloads_and_attempt_provenance(tmp_path, installed):
             attempt.get_by_role('button', name='Resource usage', exact=True).click()
             expect(page.locator('.modal')).to_contain_text(jid)
             page.get_by_role('button', name='Close dialog', exact=True).click()
-            page.get_by_role('button', name='Open report', exact=True).click()
+            multiqc.get_by_role('button', name='Open report', exact=True).click()
             expect(page.frame_locator('.html-report-frame').get_by_role('heading', name='Results centre software fixture')).to_be_visible()
             page.get_by_role('button', name='Close dialog', exact=True).click()
             page.locator('[data-action="saved-run-tab"][data-id="methods"]').click()

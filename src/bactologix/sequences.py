@@ -1,12 +1,13 @@
 """Schedule ordered pipeline runs and explicit, isolate-scoped output handoffs."""
 import fcntl
+import json
 from contextlib import contextmanager
 from pathlib import Path
 from subprocess import SubprocessError
 
 from . import hardware, micp_handoff, run_config
 from .runs import basis_annotation_problem, check_inputs, check_run_files, create_run, dry_run_current, run_status, validate_launch
-from .store import identifier
+from .store import identifier, now
 
 
 @contextmanager
@@ -18,6 +19,13 @@ def locked(store):
 
 TOOLS = {'hybas': 'HybAs', 'basis': 'BaSIS', 'micpscope': 'GeneScope'}
 MEMBERSHIP_STATES = {'held', 'review', 'attention'}
+CANCELLABLE_STATES = MEMBERSHIP_STATES | {'active'}
+DELETABLE_STATES = {'draft', 'done', 'cancelled'}
+
+
+def _job_owner(payload):
+    token = payload.get('sequence_step')
+    return payload.get('sequence_id') or (token[0] if isinstance(token, list) and token else None)
 
 
 def source_id(row):
@@ -44,7 +52,12 @@ def summary(plan, jobs=()):
     rows = [{k: v for k, v in row.items() if k not in {'input_sample', 'reuse_generations'}}
             | {'source': source_id(row), 'reuse': row.get('reuse', {}), 'editable': editable(plan, row, jobs)}
             for row in plan['rows']]
+    active_ids = [j['id'] for j in jobs if j['kind'] == 'workflow' and j['status'] in {'queued', 'running'}
+                  and _job_owner(j['payload']) == plan['id']]
+    state = 'stopping' if plan['state'] == 'cancelled' and active_ids else plan['state']
     return {k: v for k, v in plan.items() if k not in {'settings', 'rows'}} | {
+        'state': state, 'active_job_ids': active_ids, 'can_cancel': state in CANCELLABLE_STATES,
+        'can_delete': state in DELETABLE_STATES and not active_ids,
         'configs': {k: v['config'] for k, v in plan.get('settings', {}).items()}, 'rows': rows}
 
 
@@ -232,7 +245,51 @@ def edit_members(store, sid, isolates, folders=None, *, revision=None):
         store.put('sequences', sid, plan)
 
 
-def control(store, sid, action):
+def _end_sequence(store, sid, action, revision):
+    from .desktop import request_live_job_stop
+    # tick and edits use the same sequence lock. The SQLite transaction also
+    # serializes worker claims, so already-queued children cannot slip through.
+    with locked(store), store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        record = db.execute("SELECT body FROM items WHERE kind='sequences' AND id=?", (sid,)).fetchone()
+        if not record:
+            if action == 'delete':
+                return
+            raise ValueError('This sequence no longer exists.')
+        plan = json.loads(record['body'])
+        active = db.execute("SELECT id, status, payload FROM jobs WHERE kind='workflow' "
+                            "AND status IN ('queued','running')")
+        owned = [j for j in active if _job_owner(json.loads(j['payload'])) == sid]
+        if action == 'delete':
+            _check_revision(plan, revision)
+            if owned or plan['state'] not in DELETABLE_STATES:
+                raise ValueError('Stop this sequence and wait for its jobs to finish before deleting it.')
+            db.execute("DELETE FROM items WHERE kind='sequences' AND id=?", (sid,))
+            return
+        if plan['state'] != 'cancelled':
+            _check_revision(plan, revision)
+            if plan['state'] not in CANCELLABLE_STATES:
+                raise ValueError('Refresh the sequence to see its current action.')
+            plan['state'] = 'cancelled'
+            plan['revision'] = plan.get('revision', 0) + 1
+            for row in plan['rows']:
+                if row['state'] != 'done':
+                    row['state'] = 'cancelled'
+            db.execute("UPDATE items SET body=? WHERE kind='sequences' AND id=?", (json.dumps(plan), sid))
+        db.executemany("UPDATE jobs SET cancel=1, status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END, "
+                       "finished=CASE WHEN status='queued' THEN ? ELSE finished END WHERE id=?",
+                       [(now(), j['id']) for j in owned])
+    for job in owned:
+        if job['status'] == 'running':
+            try:
+                request_live_job_stop(store, job['id'])
+            except OSError:
+                pass  # The worker also checks the committed cancellation flag.
+
+
+def control(store, sid, action, *, revision=None):
+    if action in {'cancel', 'delete'}:
+        return _end_sequence(store, sid, action, revision)
     from .engine import launch_worker
     with locked(store):
         plan = store.get('sequences', sid)
@@ -357,7 +414,7 @@ def tick(store):
     with locked(store):
         for old in active:
             plan = store.get('sequences', old['id'])
-            if plan['state'] != 'active':
+            if not plan or plan['state'] != 'active':
                 continue
             rows = plan['rows'][:1] if plan['pilot'] else plan['rows']
             for row in rows:

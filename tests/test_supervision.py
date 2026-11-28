@@ -650,7 +650,9 @@ def test_explicit_check_binds_legacy_receipt_to_job_journal_machine_and_kernel(t
     with monkeypatch.context() as local:
         local.setattr(supervision, 'remaining', lambda ids: ids)
         assert 'still present' in queue.recheck_job(store, jid) and not receipt.exists()
-    assert 'boot is recorded' in queue.recheck_job(store, jid)
+    monkeypatch.setenv('WSL_DISTRO_NAME', 'Test distribution')
+    guidance = queue.recheck_job(store, jid)
+    assert 'boot is recorded' in guidance and 'wsl.exe --shutdown' in guidance
     baseline = receipt.read_bytes()
     assert not queue.reconcile_interrupted(store)
     assert 'boot is recorded' in queue.recheck_job(store, jid)

@@ -392,3 +392,30 @@ def test_user_recheck_reports_contention_without_clearing_the_job(tmp_path, monk
     with pytest.raises(ValueError, match='database is busy'):
         dispatch(store, 'recheck_job_ownership', {'id': jid})
     assert store.job(jid)['status'] == 'running'
+
+
+def test_recover_empty_queue_only_after_interruption_and_without_schedulable_sequence(tmp_path):
+    store = Store(tmp_path)
+    change(store, 'pause')
+    with pytest.raises(ValueError, match='only after an interruption'):
+        change(store, 'resume_empty')
+    jid = store.submit('smoke', {})
+    store.update_job(jid, status='running')
+    queue.monitoring_interrupted(store, jid, 'worker lost', cleanup_confirmed=False)
+    with pytest.raises(ValueError, match='running jobs'):
+        change(store, 'resume_empty')
+    assert queue.reconcile_interrupted(store) == [jid]
+    revision = store.queue_snapshot()['revision']
+    store.put('sequences', 'legacy', {'state': 'active'})
+    with pytest.raises(ValueError, match='active sequence'):
+        queue.change(store, 'resume_empty', revision)
+    store.put('sequences', 'legacy', {'state': 'held'})
+    other = store.submit('smoke', {})
+    with pytest.raises(ValueError, match='queue changed'):
+        queue.change(store, 'resume_empty', revision)
+    with pytest.raises(ValueError, match='waiting or running jobs'):
+        change(store, 'resume_empty')
+    store.cancel(other)
+    assert not change(store, 'resume_empty')['paused']
+    assert store.job(jid)['status'] == 'interrupted'
+    assert store.get('sequences', 'legacy')['state'] == 'held'
