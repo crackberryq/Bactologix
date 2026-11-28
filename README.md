@@ -1,4 +1,4 @@
-# Bactologix 0.1.0a154.dev2 — Experimental development
+# Bactologix 0.1.0a155.dev1 — Experimental development
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 
@@ -37,7 +37,7 @@ In **New run**, choose **BaSIS** or **GeneScope** and open **Inputs** to select 
 
 Open **Pipeline sequences → New sequence** in the sidebar. Choose the pipelines in execution order, then add the isolates. Include HybAs first to generate an assembly. To continue from a completed assembly, add BaSIS, GeneScope or both and select the saved HybAs output for each isolate. Both analyses use the assembly and annotation from that isolate. You can also select a compatible completed analysis to reuse its results.
 
-The review shows which steps will run and which will reuse outputs. Save the draft and choose **Start sequence** when ready. Edit a draft to change its steps or isolates. To change the isolates still waiting after starting, hold the sequence or use the first-isolate review. Started isolates keep their run history.
+Choose **Configure** for a pipeline step to edit its settings using the same controls as a regular run. Apply the settings to use them for the new runs of that step. When you select a completed run for reuse, the sequence uses its saved settings. The review shows which steps will run and which will reuse outputs. Save the draft and choose **Start sequence** when ready. Edit a draft to change its steps or isolates. To change the isolates still waiting after starting, hold the sequence or use the first-isolate review. Started isolates keep their run history.
 
 Stop a sequence to cancel its queued jobs, request cancellation of its running jobs and skip the remaining steps. Once the jobs have finished stopping, you can remove the sequence from this list. Removing a sequence preserves individual runs, logs and results. Drafts and completed sequences can also be removed directly.
 
@@ -789,7 +789,7 @@ One OS lock serializes jobs in each Bactologix workspace, including environment 
 
 New BaSIS defaults leave DeepSafe disabled. Existing saved defaults and run configurations are preserved, so review them before creating new drafts after upgrading. Choose the supported BaSIS AWARE source under Install & update for new screening runs; older standalone snapshots remain available for their existing runs.
 
-After a managed BaSIS AWARE screening run completes, open its results, then **Run details → Review follow-up**. Review the follow-up configuration, explicitly enable it, and confirm that you reviewed the screening report. This creates a separate frozen follow-up request with its own source copy, configuration, job history and native dry-run. It invokes upstream `Followup.smk`, which verifies saved screening evidence and requires prepared resources; it has no screening or resource-download rules. Resource paths must be absolute. Bactologix fingerprints the saved screening prerequisite files and rejects changed evidence before launch.
+After a managed BaSIS AWARE screening run completes, open its results, then **Run details → Review follow-up**. Turn on **Enable DeepSafe**, review the references inherited from the screening and any selected placement catalog, then confirm that you reviewed the screening report. This creates a separate frozen follow-up request with its own source copy, configuration, job history and native dry-run. It invokes upstream `Followup.smk`, which verifies saved screening evidence and requires prepared resources; it has no screening or resource-download rules. Resource paths must be absolute. Bactologix fingerprints the saved screening prerequisite files and rejects changed evidence before launch.
 
 Completed BaSIS result variants also support **Review follow-up** starting with a53. Their inherited content is verified before the request is created. The follow-up retains its parent link and uses its own entry point and evidence checks; the screening variant's restore commands are not part of follow-up execution. If an earlier application version created a follow-up that fails because its `variant.json` is missing, update and restart Bactologix, then create a new reviewed follow-up from that completed screening variant. Existing requests and their logs are preserved.
 

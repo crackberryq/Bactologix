@@ -1245,17 +1245,34 @@ def test_followup_version_scope_and_draft_roundtrip(screening, tmp_path):
         dialog = page.get_by_role('dialog', name='Review saved screening for follow-up', exact=True)
         source = dialog.get_by_label('Workflow version for this follow-up', exact=True)
         scope = dialog.get_by_label('AWARE scope', exact=True)
+        respond('basis_deep_inventory')
+        expect(dialog).to_contain_text('Saved screening resources')
+        toggle = dialog.get_by_label('Enable DeepSafe for this follow-up')
+        expect(toggle).not_to_be_checked()
+        expect(dialog.get_by_role('button', name='Create follow-up draft')).to_be_disabled()
+        toggle.check()
+        respond('basis_deep_inventory')
         expect(source).to_have_value('screening')
         expect(scope.locator('option')).to_have_count(1)
         source.select_option(installed['id'])
+        respond('basis_deep_inventory')
         expect(scope).to_have_value('amrfinder-review')
         expect(dialog).to_contain_text('unreported alignments')
         reviewed = dialog.locator('#followup-reviewed')
         reviewed.check()
         scope.select_option('all-supported')
+        respond('basis_deep_inventory')
         expect(reviewed).not_to_be_checked()
         scope.select_option('amrfinder-review')
-        dialog.get_by_label('Reviewed follow-up configuration').fill('deep: {enabled: true, maximum_candidates: 5}\n')
+        respond('basis_deep_inventory')
+        dialog.get_by_role('button', name='Edit advanced settings').click()
+        dialog.get_by_label('Reviewed follow-up configuration').fill('deep: {enabled: false, maximum_candidates: 7}\n')
+        dialog.get_by_role('button', name='Apply advanced settings').click()
+        respond('apply_followup_options')
+        respond('basis_deep_inventory')
+        expect(toggle).not_to_be_checked()
+        toggle.check()
+        respond('basis_deep_inventory')
         reviewed.check()
         page.set_viewport_size({'width': 390, 'height': 900})
         expect(source).to_be_visible()
@@ -1265,6 +1282,8 @@ def test_followup_version_scope_and_draft_roundtrip(screening, tmp_path):
         assert request['payload']['scope'] == 'amrfinder-review'
         assert request['payload']['source_id'] == installed['id']
         child = next(r for r in store.all('runs') if r['id'] != parent['id'])
+        assert yaml.safe_load(child['config'])['deep']['maximum_candidates'] == 7
+        assert yaml.safe_load(child['submitted'])['deep']['enabled'] is True
         assert child['commit'] == installed['version']['commit']
         assert child['followup_transition']['screening_commit'] == parent['commit']
         assert not store.jobs() and not child['dry_run_ok']

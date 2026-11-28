@@ -143,6 +143,7 @@ function request(kind,payload={},background=false,swap=null){
  if(U.pending){if(!background&&U.background){U.queuedRequest={kind,payload:structuredClone(payload),swap,context:asyncContext()};renderBusy();}return;}
  if(['poll_ui_task','cancel_ui_task'].includes(kind))U.pendingTaskToken=payload.token;
  U.background=background||observation;U.requestOrigin={kind,view:U.view,runId:U.runId,...(swap?{swap}:{})};
+ if(payload.sequence_edit&&kind==='run_config_editor'){U.requestOrigin.sequenceEdit=payload.sequence_edit;U.requestOrigin.applyStep=payload.apply_step;}
  if(kind==='recheck_job_ownership')U.requestOrigin.jobId=payload.id;
  if(kind==='basis_deep_inventory')U.requestOrigin.inventoryKey=currentInventoryPanel()?.dataset.inventoryKey;
  if(kind==='inspect_run'&&runBy(payload.id))U.requestOrigin.checkRevision=runCheckRevision(runBy(payload.id));
@@ -221,7 +222,7 @@ function defaultPipelineVersion(tool){
  return (recommended&&visible(recommended)?recommended:ordered.find(r=>r.supported&&visible(r)))?.id||'';
 }
 function browse(target,path='',nearest=false){U.browserReturn=U.modal?{...U.modal}:null;U.browser=null;U.drafts['folder-query']='';U.drafts['folder-hidden']=false;modal('folders',target);request('browse_folders',{path,nearest});}
-function draftInputs(){if($('#basis-catalog-editor'))U.catalogEditorOpen=$('#basis-catalog-editor').open;for(const el of $$('[data-sequence-details]'))(U.sequenceDetails||={})[el.dataset.sequenceDetails]=el.open;if($('.notification-preferences'))U.notificationPreferencesOpen=$('.notification-preferences').open;const compute=$('.run-wizard .compute-summary');if(compute)U.runComputeOpen=compute.open;if($('[data-cleanup-history]'))U.cleanupHistoryOpen=$('[data-cleanup-history]').open;if($('[data-storage-details]'))U.storageDetailsOpen=$('[data-storage-details]').open;U.recoveryOpen ||= {};for(const el of $$('.recovery-panel'))U.recoveryOpen[el.dataset.recoveryJob]=el.open;for(const el of $$('input[id],textarea[id],select[id]')){if(el.type==='file')continue;U.drafts[el.id]=el.type==='checkbox'?el.checked:el.value;}if(wizardKind()==='new-run'&&U.runBudgetTool&&$('#run-cores')){U.runBudgets||={};U.runBudgets[U.runBudgetTool]={cores:val('run-cores'),memory_mb:val('run-memory'),swap_mb:draftSwap('run')};}}
+function draftInputs(){const familyDetails=$('.family-coverage-details');if(familyDetails)U.familyCoverageOpen=familyDetails.open?familyDetails.closest('[data-inventory-key]').dataset.inventoryKey:null;if($('#basis-catalog-editor'))U.catalogEditorOpen=$('#basis-catalog-editor').open;for(const el of $$('[data-sequence-details]'))(U.sequenceDetails||={})[el.dataset.sequenceDetails]=el.open;if($('.notification-preferences'))U.notificationPreferencesOpen=$('.notification-preferences').open;const compute=$('.run-wizard .compute-summary');if(compute)U.runComputeOpen=compute.open;if($('[data-cleanup-history]'))U.cleanupHistoryOpen=$('[data-cleanup-history]').open;if($('[data-storage-details]'))U.storageDetailsOpen=$('[data-storage-details]').open;U.recoveryOpen ||= {};for(const el of $$('.recovery-panel'))U.recoveryOpen[el.dataset.recoveryJob]=el.open;for(const el of $$('input[id],textarea[id],select[id]')){if(el.type==='file')continue;U.drafts[el.id]=el.type==='checkbox'?el.checked:el.value;}if(wizardKind()==='new-run'&&U.runBudgetTool&&$('#run-cores')){U.runBudgets||={};U.runBudgets[U.runBudgetTool]={cores:val('run-cores'),memory_mb:val('run-memory'),swap_mb:draftSwap('run')};}}
 function draftBudget(tool){U.runBudgets||={};return U.runBudgets[tool]||={...(S.resource_defaults?.[tool]||{cores:4,memory_mb:16000,swap_mb:0})};}
 function draftSwap(prefix,fallback=0){return val(prefix+'-swap-enabled',Number(fallback)>0)?Number(val(prefix+'-swap',fallback)):0;}
 function swapDraftError(prefix){if(autoSwapSelected(prefix,val('run-tool','hybas')))return '';const enabled=val(prefix+'-swap-enabled',false),swap=draftSwap(prefix),memory=Number(val(prefix+'-memory',0));return enabled&&(!Number.isInteger(swap)||swap<1||!Number.isFinite(memory)||swap+memory>2000000)?'Enter a positive whole-number swap allowance. RAM plus swap must not exceed 2,000,000 MB.':'';}
@@ -538,6 +539,19 @@ function sequenceRowValid(editor,row){
  if(!row.source&&!editor.steps.includes('hybas')&&sequenceSample(row.sample)?.input_manifest&&editor.steps.some(t=>!row.reuse[t]))return false;
  return Object.entries(row.reuse).every(([tool,id])=>!id||sequenceReuseRuns(editor,row,tool).some(r=>r.id===id));
 }
+function sequenceStepSettings(editor,tool){
+ const config=editor.configs[tool];
+ return config===S.configs[tool]?'Matches current pipeline defaults':'Custom step settings';
+}
+function sequenceSettingsButton(tool){
+ return btn('sequence-settings','Configure '+sequenceName(tool),false,tool,'config');
+}
+function sequenceSettingsPanel(editor){
+ const c=editor.settings,ui=c.ui;
+ const body=ui.runConfigTab==='yaml'?runSettingTabs(c)+'<div class="guided-panel"><div class="settings-intro"><h3>Full configuration</h3>'+btn('run-config-tab','Back to controls',false,'settings')+'</div><div class="field"><label for="sequence-step-yaml">'+e(sequenceName(c.tool))+' step YAML</label><textarea id="sequence-step-yaml" data-run-yaml="'+e(c.tool)+'" rows="18" spellcheck="false">'+e(c.text)+'</textarea></div></div>':runSettingsPanel(c);
+ return heading('PIPELINE SEQUENCES',sequenceName(c.tool)+' step settings','These settings apply to new runs of this step. Saved runs keep their own settings.')+
+  '<section class="card sequence-settings-editor"><div class="card-body">'+body+'</div><div class="sequence-footer button-row">'+btn('sequence-apply-settings','Apply step settings',true,c.tool,'check')+btn('sequence-cancel-settings','Cancel edits',false,c.tool)+'</div></section>';
+}
 function sequenceStepPanel(editor){
  const descriptions={hybas:'Assemble and polish reads',basis:'Screen the assembly',micpscope:'Analyze annotated genomes'};
  const available=['hybas','basis','micpscope'].filter(t=>S.pipelines[t]&&!editor.steps.includes(t));
@@ -545,7 +559,7 @@ function sequenceStepPanel(editor){
   (editor.steps.length?'<ol class="sequence-steps">'+editor.steps.map((tool,i)=>{
    const fixed=tool==='hybas',up=fixed||i===0||editor.steps[i-1]==='hybas',down=fixed||i===editor.steps.length-1;
    return '<li><span class="sequence-number">'+(i+1)+'</span><div class="sequence-step-title"><strong>'+e(sequenceName(tool))+'</strong><p>'+e(descriptions[tool])+'</p></div><div class="button-row">'+
-    (!up||!down?btn('sequence-step-up','Move up',false,tool,'',up)+btn('sequence-step-down','Move down',false,tool,'',down):'')+
+    sequenceSettingsButton(tool)+(!up||!down?btn('sequence-step-up','Move up',false,tool,'',up)+btn('sequence-step-down','Move down',false,tool,'',down):'')+
     btn('sequence-remove-step','Remove',false,tool)+'</div></li>';
   }).join('')+'</ol>':'<p class="sequence-placeholder">Choose your first pipeline below.</p>')+
   (available.length?'<div class="sequence-add"><div class="button-row">'+available.map(tool=>btn('sequence-add-step','Add '+sequenceName(tool),false,tool,'plus')).join('')+'</div></div>':'')+
@@ -600,12 +614,17 @@ function sequenceReviewPanel(editor){
    (editor.pilot?'<label class="field"><span>First isolate</span><select data-seq-first>'+editor.isolates.map(r=>sequenceOption(r.sample,r.sample,editor.pilotSample)).join('')+'</select></label>':'')+'</div>':'')+
   (editable.length?'<div class="sequence-option"><label class="check-field"><input type="checkbox" data-seq-deliver '+(editor.deliver?'checked':'')+'><span>Copy combined results to isolate folders after completion</span></label>'+
    (editor.deliver?editable.map(row=>'<label class="field"><span>'+e(row.sample)+' · delivery folder</span><input type="text" data-seq-folder data-sample="'+e(row.sample)+'" value="'+e(row.folder)+'"></label>').join(''):'')+'</div>':'')+
-  (!editor.membership&&newSteps.length?'<details class="help-details"><summary>Pipeline settings</summary>'+newSteps.map(t=>'<label class="field"><span>'+e(sequenceName(t))+' settings (YAML)</span><textarea rows="8" data-seq-config="'+e(t)+'">'+e(editor.configs[t])+'</textarea></label>').join('')+'</details>':'')+'</div>';
+  (!editor.membership?'<h3>Step settings</h3><ul class="sequence-review-list">'+editor.steps.map(tool=>{
+   const count=editor.isolates.filter(row=>tool==='hybas'?!row.source:!row.reuse[tool]).length;
+   return '<li><strong>'+e(sequenceName(tool))+'</strong><div>'+(count?e(sequenceStepSettings(editor,tool))+' · '+count+' new run'+(count===1?'':'s'):'Uses saved runs and their settings')+'</div>'+(count?sequenceSettingsButton(tool):'')+'</li>';
+  }).join('')+'</ul>':'')+
+  (!editor.membership&&newSteps.length?'<details class="help-details"><summary>Step configurations (YAML)</summary>'+newSteps.map(t=>'<label class="field"><span>'+e(sequenceName(t))+' settings (YAML)</span><textarea rows="8" data-seq-config="'+e(t)+'">'+e(editor.configs[t])+'</textarea></label>').join('')+'</details>':'')+'</div>';
 }
 function sequenceCanSave(editor){
  return editor.steps.length&&editor.isolates.length&&editor.isolates.every(row=>sequenceRowValid(editor,row)&&(!editor.deliver||!row.editable||row.folder.trim()));
 }
 function sequenceBuilder(editor){
+ if(editor.settings)return sequenceSettingsPanel(editor);
  const pages=editor.membership?['Isolates','Review']:['Pipelines','Isolates','Review'];
  const body=[sequenceStepPanel,sequenceIsolatesPanel,sequenceReviewPanel][editor.page](editor);
  return heading('PIPELINE SEQUENCES',editor.membership?'Edit sequence isolates':editor.id?'Edit sequence draft':'New pipeline sequence',
@@ -642,6 +661,7 @@ function sequencesPage(){
  if(U.sequenceOpen&&U.sequenceEditor)return sequenceBuilder(U.sequenceEditor);
  const plans=S.sequences||[];
  return heading('WORKSPACE','Pipeline sequences','Run an ordered set of pipelines across one or more isolates.',plans.length?btn('new-sequence','New sequence',true,'','plus'):'')+
+  (U.sequenceEditor?'<div class="button-row">'+btn('sequence-return-editor','Continue editing sequence',true)+'</div>':'')+
   (plans.length?sequenceCards():'<section class="card">'+empty('Create your first pipeline sequence','Choose pipelines, add isolates and continue from saved outputs.',btn('new-sequence','New sequence',true,'','plus'))+'</section>');
 }
 function sequenceMove(editor,tool,shift){
@@ -677,8 +697,20 @@ function sequenceInput(t){
 function sequenceAction(action,id){
  const editor=U.sequenceEditor;
  if(action==='new-sequence'||action==='edit-sequence'){beginSequence(id);return true;}
+ if(action==='sequence-return-editor'&&editor){U.sequenceOpen=true;writeRoute();render();return true;}
  if(!U.sequenceOpen||!editor)return false;
- if(action==='sequence-add-step'){
+ if(action==='sequence-settings'){
+  if(editor.membership||!editor.steps.includes(id))return true;
+  const serial=U.sequenceEditSerial=(U.sequenceEditSerial||0)+1;
+  editor.settings={tool:id,scope:'sequence',serial,text:editor.configs[id],changes:{},fields:[],groups:[],raw:true,
+   ui:{runConfigTab:'yaml',runSettingTab:{},runConfigGroup:{}}};
+  setDraft(editorSearchId(editor.settings),'');
+  requestEditor('settings');
+ }else if(action==='sequence-apply-settings'){
+  if(editor.settings?.tool===id)requestEditor('settings',true,{apply_step:true});
+  return true;
+ }else if(action==='sequence-cancel-settings'){editor.settings=null;U.error='';}
+ else if(action==='sequence-add-step'){
   if(!S.pipelines[id]||editor.steps.includes(id))return true;
   if(id==='hybas')editor.steps.unshift(id);else editor.steps.push(id);
   for(const row of editor.isolates)for(const tool of Object.keys(row.reuse))if(!sequenceReuseRuns(editor,row,tool).some(r=>r.id===row.reuse[tool]))delete row.reuse[tool];
@@ -1232,15 +1264,16 @@ function reportsPage(){const rows=S.reports.filter(r=>!U.reportRun||r.run===U.re
 function defaultEditor(tool=U.tool){return U.defaultEditors?.[tool];}
 function defaultsDirty(c){return !!c&&(Object.keys(c.changes).length>0||c.text!==c.savedText);}
 function editorUI(c=runEditor()){
+ if(c?.scope==='sequence')return c.ui;
  if(c?.scope!=='defaults')return U;
  U.defaultUI ||= {};return U.defaultUI[c.tool] ||= {runConfigTab:'settings',runSettingTab:{},runConfigGroup:{}};
 }
-function editorSearchId(c){return c.scope==='defaults'?'default-setting-search-'+c.tool:'run-setting-search';}
-function editorRoot(c){return c.scope==='defaults'?$('.defaults-editor'):$('.run-wizard');}
+function editorSearchId(c){return c.scope==='sequence'?'sequence-setting-search-'+c.tool:c.scope==='defaults'?'default-setting-search-'+c.tool:'run-setting-search';}
+function editorRoot(c){return c.scope==='sequence'?$('.sequence-settings-editor'):c.scope==='defaults'?$('.defaults-editor'):$('.run-wizard');}
 function renderEditor(){render();}
 function requestEditor(view,validate=false,extra={}){
  const c=runEditor();if(!c)return;
- request(c.scope==='defaults'?'default_config_editor':'run_config_editor',{...runConfigPayload(),view,validate,...(c.scope==='defaults'?{revision:c.revision}:{}),...extra});
+ request(c.scope==='defaults'?'default_config_editor':'run_config_editor',{...runConfigPayload(),view,validate,...(c.scope==='sequence'?{sequence_edit:c.serial}:{}),...(c.scope==='defaults'?{revision:c.revision}:{}),...extra});
 }
 function updateDefaultStatus(){const c=defaultEditor(),status=$('#default-save-status');if(c&&status)status.textContent=defaultsDirty(c)?'Unsaved changes':'Saved defaults';}
 function configuration(){
@@ -1252,7 +1285,7 @@ function configuration(){
  return heading('CONFIGURATION','Your defaults, your settings.','Choose the settings future run drafts start with. Each saved run keeps its own configuration.')+
  `<div class="tabs configuration-pipelines">${Object.keys(S.pipelines).map(x=>`<button class="tab ${t===x?'active':''}" data-action="config-tool" data-id="${x}">${S.pipelines[x].name}${defaultsDirty(defaultEditor(x))?'<span class="unsaved-dot" aria-label="Unsaved changes"></span>':''}</button>`).join('')}</div>${computeDefaults(t)}<section class="card defaults-editor"><div class="defaults-header"><div><strong>${e(S.pipelines[t].name)} defaults</strong><p>Category tabs for everyday changes. Advanced contains every setting.</p></div>${badge('Future runs','green')}</div><div class="defaults-toolbar"><div class="button-row"><label class="btn upload-label">${icon('file')}Import YAML<input type="file" id="yaml-upload" accept=".yaml,.yml" class="visually-hidden" ${!c?'disabled':''}></label>${btn('download-yaml','Download YAML',false,'','download',!c)}${btn('check-run-config','Check settings',false,'','check',!c)}</div>${btn('reload-run-defaults','Reload saved defaults',false,'','',!c)}</div>${stale?notice('Saved defaults changed','Download your edits to keep a copy, then reload saved defaults before saving. New database selections or changes from another window are protected.',true):''}<div class="defaults-content">${body}</div><div class="defaults-footer"><div><strong id="default-save-status">${defaultsDirty(c)?'Unsaved changes':'Saved defaults'}</strong><p>Changes apply to future drafts. Existing runs keep their saved settings.</p></div>${btn('save-config','Save defaults',true,t,'check',!c||stale)}</div></section>`;
 }
-function runEditor(){return wizardKind()==='edit-run'?U.revisionConfig:wizardKind()==='new-run'?U.runConfigs?.[val('run-tool','hybas')]:U.view==='configure'?defaultEditor():U.runConfigs?.[val('run-tool','hybas')];}
+function runEditor(){if(U.view==='sequences'&&U.sequenceOpen)return U.sequenceEditor?.settings;return wizardKind()==='edit-run'?U.revisionConfig:wizardKind()==='new-run'?U.runConfigs?.[val('run-tool','hybas')]:U.view==='configure'?defaultEditor():U.runConfigs?.[val('run-tool','hybas')];}
 function autoSwapSelected(scope,tool){
  if(tool!=='hybas'||(scope!=='defaults'&&(scope!=='run'||wizardKind()!=='new-run')))return false;
  return val(scope+'-auto-swap-'+tool,S.resource_defaults?.hybas?.auto_swap===true)===true;
@@ -1363,7 +1396,7 @@ function syncDefaultCompute(tool){const total=$('[data-default-scheduling-total=
 function runFieldValue(c,f){return Object.hasOwn(c.changes,f.key)?c.changes[f.key]:f.kind==='yaml'?f.yaml:f.value;}
 function runConfigPayload(){const c=runEditor();return c?{tool:c.tool,text:c.text,changes:c.changes}:null;}
 function editRunField(c,f,value){
- if(c.scope!=='defaults')invalidateSetupAdvice();
+ if(c.scope!=='defaults'&&c.scope!=='sequence')invalidateSetupAdvice();
  c.changes[f.key]=value;
  const get=name=>c.fields.find(x=>x.name===name),put=(name,v)=>{const row=get(name);if(row)c.changes[row.key]=v;};
  if(c.tool==='hybas'&&f.name==='aware_mode'&&value!=='legacy'){
@@ -1384,13 +1417,14 @@ function editRunField(c,f,value){
  for(const b of editorRoot(c)?.querySelectorAll('[data-action="reset-run-field"]')||[])b.disabled=!Object.hasOwn(c.changes,b.dataset.id);
 }
 function runSetting(c,f,index,guided=false,label=f.label,help=f.help){
- const value=runFieldValue(c,f),id=(c.scope==='defaults'?'default-setting-'+c.tool+'-':'run-setting-')+index;
+ const value=runFieldValue(c,f),id=(c.scope==='sequence'?'sequence-setting-'+c.tool+'-':c.scope==='defaults'?'default-setting-'+c.tool+'-':'run-setting-')+index;
  const attrs=`id="${id}" data-run-field="${e(f.key)}" data-run-name="${e(f.name)}" aria-label="${e(guided?label:f.label+' ('+f.name+')')}"`;
  let control='';
  if(f.managed){
   let managed='Assigned when the draft is created';
   if(['threads','execution.cores'].includes(f.name))managed='Controlled by CPU cores per run above';
   if(['memory_mb','execution.memory_mb'].includes(f.name))managed='Controlled by Memory budget above';
+  if(c.scope==='sequence')managed='Assigned when this sequence creates the run';
   if(c.scope==='defaults')managed='Assigned for each run when its draft is created';
   control=`<p class="run-managed-value">${e(managed)}</p>`;
  }else if(f.kind==='boolean')control=`<label class="run-toggle"><input type="checkbox" role="switch" ${attrs} ${value?'checked':''}><span>${value?'On':'Off'}</span></label>`;
@@ -1417,7 +1451,7 @@ function filterRunSettings(){
 }
 function advancedRunSettings(c){
  const group=editorUI(c).runConfigGroup?.[c.tool]||c.groups[0];
- return `<div class="run-settings-toolbar"><div class="field">${field(editorSearchId(c),c.scope==='defaults'?'Search all settings':'Search run settings','','search','placeholder="Kraken, BUSCO, memory, model…"')}</div><span data-edited-count>${Object.keys(c.changes).length} edited settings</span>${c.scope==='defaults'?'':btn('reload-run-defaults',wizardKind()==='edit-run'?'Reset to saved run':'Reload saved defaults',false,'','config')}</div><div class="run-settings-layout"><nav class="run-settings-nav" aria-label="Configuration sections">${c.groups.map(g=>`<button type="button" class="${group===g?'active':''}" data-action="run-setting-group" data-id="${e(g)}">${e(g)}<span>${c.fields.filter(f=>f.group===g).length}</span></button>`).join('')}</nav><div class="run-settings-fields">${c.groups.map(g=>`<section data-run-section="${e(g)}"><h3>${e(g)}</h3><div class="run-settings-grid">${c.fields.map((f,i)=>f.group===g?runSetting(c,f,i):'').join('')}</div></section>`).join('')}<p data-settings-empty hidden>No settings match this search.</p></div></div>`;
+ return `<div class="run-settings-toolbar"><div class="field">${field(editorSearchId(c),c.scope==='defaults'?'Search all settings':'Search run settings','','search','placeholder="Kraken, BUSCO, memory, model…"')}</div><span data-edited-count>${Object.keys(c.changes).length} edited settings</span>${['sequence','defaults'].includes(c.scope)?'':btn('reload-run-defaults',wizardKind()==='edit-run'?'Reset to saved run':'Reload saved defaults',false,'','config')}</div><div class="run-settings-layout"><nav class="run-settings-nav" aria-label="Configuration sections">${c.groups.map(g=>`<button type="button" class="${group===g?'active':''}" data-action="run-setting-group" data-id="${e(g)}">${e(g)}<span>${c.fields.filter(f=>f.group===g).length}</span></button>`).join('')}</nav><div class="run-settings-fields">${c.groups.map(g=>`<section data-run-section="${e(g)}"><h3>${e(g)}</h3><div class="run-settings-grid">${c.fields.map((f,i)=>f.group===g?runSetting(c,f,i):'').join('')}</div></section>`).join('')}<p data-settings-empty hidden>No settings match this search.</p></div></div>`;
 }
 const guidedTabs={micpscope:[['database','Application database','resources'],['advanced','Advanced','config']],hybas:[['kraken','AWARE+','branch'],['assembly','Assembly','samples'],['quality','Quality','check'],['databases','Databases','resources'],['advanced','Advanced','config']],basis:[['modules','Modules','samples'],['aware','AWARE','branch'],['deep','DeepSafe','check'],['resources','Resources','resources'],['advanced','Advanced','config']]};
 function runGuideField(c,name,label,help){const i=c.fields.findIndex(f=>f.name===name);return i<0?'':runSetting(c,c.fields[i],i,true,label||c.fields[i].label,help??'');}
@@ -1778,6 +1812,53 @@ function loadDeepInventory(force=false){
  if(!force&&U.deepInventory?.key===panel.dataset.inventoryKey)return;
  request('basis_deep_inventory',JSON.parse(panel.dataset.inventoryPayload),true);
 }
+const placementLabels={declared:'Declared panel',unmatched:'No exact label match',unknown:'Unknown'};
+function familyPanels(family){
+ const panels=family.panel_statuses||[];
+ return panels.length?panels:(family.placement_panels||[]).map(display_name=>({display_name}));
+}
+function seedReadiness(family){
+ return family.seed_tree_ready===true?'Ready':family.seed_tree_ready===false?'Not ready':'Unknown';
+}
+function familyCoverageTable(row,key){
+ const families=row.families||[],counts=row.placement_counts||{};
+ if(!families.length){
+  const entries=row.items||[];
+  return '<p class="settings-note">Per-family placement coverage is unavailable in this inventory.</p>'+
+   (entries.length?`<details><summary>View recorded entries (${entries.length})</summary><ul>${entries.map(entry=>'<li>'+e(entry)+'</li>').join('')}</ul></details>`:'');
+ }
+ const summary=[['declared','With declared panel'],['unmatched','No exact match'],['unknown','Unknown']].filter(([key])=>Number.isInteger(counts[key])).map(([key,label])=>label+' · '+counts[key]);
+ return `<details class="family-coverage-details" ${U.familyCoverageOpen===key?'open':''}>
+ <summary>View coverage by family (${families.length})</summary>
+ ${summary.length?`<div class="family-counts">${summary.map(label=>badge(label)).join('')}</div>`:''}
+ <table class="family-coverage-table" aria-label="Coverage by family"><thead><tr><th scope="col">Family</th><th scope="col">Comparator references</th><th scope="col">Seed tree</th><th scope="col">Placement panel</th></tr></thead><tbody>${families.map(f=>{
+  const panels=familyPanels(f),status=placementLabels[f.placement_status]||placementLabels.unknown;
+  const panelDetails=panels.length?`<ul>${panels.map(p=>`<li><strong>${e(p.display_name||p.panel_id||'Unnamed panel')}</strong>${p.panel_id&&p.panel_id!==p.display_name?` <code>${e(p.panel_id)}</code>`:''}<small>Validation · ${e((p.validation_status||'unknown').replaceAll('_',' '))}<br>Calibration · ${e((p.calibration_status||'unknown').replaceAll('_',' '))}</small></li>`).join('')}</ul>`:'';
+  return `<tr><th scope="row">${e(f.profile_id)}</th><td><span class="family-mobile-label" aria-hidden="true">Comparator references</span>${e(f.comparator_reference_count??'Unknown')}</td><td><span class="family-mobile-label" aria-hidden="true">Seed tree</span>${seedReadiness(f)}</td><td><span class="family-mobile-label" aria-hidden="true">Placement panel</span>${e(status)}${panelDetails}</td></tr>`;
+ }).join('')}</tbody></table></details>
+ <div class="button-row">${btn('download-family-coverage','Download coverage TSV',false,'','download')}</div>`;
+}
+function downloadFamilyCoverage(){
+ const panel=currentInventoryPanel(),cached=U.deepInventory;
+ if(!panel||panel.dataset.inventoryKey!==cached?.key)return;
+ const inventory=cached.inventory,row=inventory?.rows.find(r=>r.label==='Seed family coverage'&&Array.isArray(r.families));
+ if(!row?.families.length)return;
+ const rows=[['Source','Version','Family','Comparator references','Seed tree','Placement status','Panel ID','Panel','Validation','Calibration']];
+ for(const family of row.families){
+  const panels=familyPanels(family);
+  for(const entry of panels.length?panels:[null]){
+   rows.push([inventory.source,inventory.version,family.profile_id,family.comparator_reference_count??'Unknown',seedReadiness(family),
+    placementLabels[family.placement_status]||placementLabels.unknown,entry?.panel_id,entry?.display_name,
+    entry?(entry.validation_status||'unknown'):'',entry?(entry.calibration_status||'unknown'):'']);
+  }
+ }
+ const cell=value=>{
+  const plain=String(value??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').trim();
+  const guarded=/^[=+@\-＝＋＠－]/u.test(plain)?"'"+plain:plain;
+  return '"'+guarded.replaceAll('"','""')+'"';
+ };
+ download('deepsafe-family-coverage.tsv',rows.map(line=>line.map(cell).join('\t')).join('\r\n')+'\r\n','text/tab-separated-values;charset=utf-8');
+}
 function basisInventoryPanel(payload,scope,actions=''){
  const key=JSON.stringify([scope,payload,S.databases.basis.revision]),cached=U.deepInventory?.key===key?U.deepInventory:null;
  const data=cached?.inventory;
@@ -1787,6 +1868,9 @@ function basisInventoryPanel(payload,scope,actions=''){
   content=`<div class="deep-inventory-source"><strong>${e(catalog?data.title:data.source)}</strong><p>${e([catalog?data.source:'',data.version].filter(Boolean).join(' · '))}</p></div>
   <div class="deep-inventory-rows">${data.rows.map(row=>{
    const values=row.items||[];
+   if(row.label==='Seed family coverage'){
+    return `<article class="deep-family-coverage"><div class="deep-inventory-heading"><h4>${e(row.label)}</h4>${row.count!=null?badge(row.count):badge(row.status,row.status==='Unavailable'?'amber':'')}</div><p>${e(row.detail)}</p>${familyCoverageTable(row,key)}</article>`;
+   }
    return `<article><div class="deep-inventory-heading"><h4>${e(row.label)}</h4>${row.count==null?badge(row.status,row.status==='Unavailable'?'amber':''):badge(row.status==='Recorded'?row.count:row.count+' · '+row.status)}</div>
    <p>${e(row.detail)}</p>${values.length>5?`<details><summary>View listed entries (${values.length})</summary><ul>${values.map(item=>'<li>'+e(item)+'</li>').join('')}</ul></details>`:values.length?`<ul>${values.map(item=>'<li>'+e(item)+'</li>').join('')}</ul>`:''}</article>`;
   }).join('')}</div>${(data.notes||[]).map(note=>'<p class="settings-note">'+e(note)+'</p>').join('')}`;
@@ -1880,7 +1964,7 @@ ${notice('A quick layout check','Discovery reads filenames and small metadata fi
 function render(){draftInputs();document.title=S.application_title||'Bactologix';$('#navigation').innerHTML=navs.map(([key,label,ico])=>`${key==='overview'?'<div class="nav-label">WORK</div>':key==='install'?'<div class="nav-divider"></div><div class="nav-label">MANAGE</div>':''}<a href="#${key}" aria-label="${e(label)}" data-nav="${key}" class="nav-item ${(['run','draft'].includes(U.view)?'runs':U.view==='resources'?'install':U.view)===key?'active':''}" ${(['run','draft'].includes(U.view)?'runs':U.view==='resources'?'install':U.view)===key?'aria-current="page"':''}>${icon(ico)}<span>${label}</span>${key==='jobs'&&S.jobs.some(j=>['queued','running'].includes(j.status))?`<span class="nav-count">${S.jobs.filter(j=>['queued','running'].includes(j.status)).length}</span>`:''}</a>`).join('');$('#crumb').textContent=U.view==='draft'?'Runs / Unfinished draft':U.view==='run'?'Runs / '+(runBy(U.runId)?.label||'Saved run'):navs.find(n=>n[0]===U.view)?.[1]||({jobs:'Activity',resources:'Pipelines & databases'})[U.view]||'Home';$('#app-version').textContent='v'+S.version;$('#workspace-name').textContent=S.workspace.split('/').pop();$('#workspace-name').title=S.workspace;$('#workspace-label').textContent=S.workspace_label||'Local workspace';const storage=storageActivity(),paused=storage.paused+storage.waiting,running=S.jobs.filter(j=>j.status==='running'&&!diskPaused(j)).length,queued=S.jobs.filter(j=>j.status==='queued').length;$('#queue-status').textContent=workspaceDiskStop()?'Queue blocked · low disk space':S.queue?.paused?`Queue paused · ${storage.label}${running} running · ${queued} waiting`:running||queued||paused?`${storage.label}${running} running · ${queued} queued${S.queue?.held_count?' · '+S.queue.held_count+' held':''}`:'No active jobs';$('.status-dot').classList.toggle('active',!!running);$('#header-activity-count').textContent=running+queued+paused?'('+String(running+queued+paused)+')':'';$('#header-workspace').textContent=S.workspace_label||'Local workspace';$('#header-workspace').title=S.workspace;const dev=S.channel==='development'||S.channel==='dev'||S.version.includes('.dev');$('#release-channel-badge').textContent=dev?'DEV · Experimental':'REGULAR';$('#release-channel-badge').classList.toggle('experimental',dev);
 $('[data-action="close-desktop"]').hidden=!S.desktop_close_available;
 $('#main').innerHTML=(S.workspace_busy?notice(S.desktop_reconnecting?'Reconnecting to workspace':'Workspace database busy','Showing the last available view. Bactologix is checking for a fresh update.',true):'')+appUpdateNotice()+queueNotice()+wizardBanner()+`<div id="async-checks-slot">${asyncProgress()}</div>`+(!U.modal&&U.error?`<div class="error" role="alert">${e(U.error)}</div>`:'')+({overview,samples,runs:runsPage,sequences:sequencesPage,run:runPage,draft:wizardPage,comparisons,jobs,reports:reportsPage,storage:storagePage,install,resources:resourcePage,configure:configuration}[U.view]||overview)();
-syncNotificationBell();if(!$('#connection-status')){const x=document.createElement('div');x.id='connection-status';x.className='connection-status';$('.topbar-location').append(x);}syncNavigation();renderBusy();renderModal();filterResults();filterCompatibility();if(['configure','draft'].includes(U.view)&&!U.modal)filterRunSettings();persistWizard();schedulePoll();
+syncNotificationBell();if(!$('#connection-status')){const x=document.createElement('div');x.id='connection-status';x.className='connection-status';$('.topbar-location').append(x);}syncNavigation();renderBusy();renderModal();filterResults();filterCompatibility();if((['configure','draft'].includes(U.view)||U.view==='sequences'&&U.sequenceOpen&&U.sequenceEditor?.settings)&&!U.modal)filterRunSettings();persistWizard();schedulePoll();
 if(S.workspace_busy)return;
 loadDeepInventory();
 if(U.view==='install'&&U.setupTab==='compatibility'&&!U.compatibility&&!U.pending&&!U.queuedRequest&&!U.error)request('inspect_compatibility');
@@ -2313,15 +2397,21 @@ if(m.kind==='followup'){
  const choices=runBy(m.id)?.followup_sources||[],selected=val('followup-source-'+m.id,choices[0]?.id||'screening'),chosen=choices.find(x=>x.id===selected),scopes=chosen?.scopes||[];
  const packages=S.basis_catalog_builder?.results.filter(row=>row.action==='build'&&row.placement_registry)||[];
  const scopeDefault=scopes.includes('amrfinder-review')?'amrfinder-review':'';
- body=notice('Separate follow-up','Review the screening report and settings first. Existing outputs are preserved before later attempts. Use All tool outputs to browse live files and preserved copies.',true)+btn('view-results','Open screening results',false,m.id)+
+ const scope=val('followup-scope-'+m.id,scopeDefault),catalog=val('followup-catalog-'+m.id,'');
+ const enabled=val('followup-enabled-'+m.id,false),text=val('followup-yaml-'+m.id,'deep: {}\nresource_receipts: []\n');
+ const reviewPayload={scope:'saved-followup',id:m.id,source_id:selected,aware_scope:scope||null,catalog_id:catalog||null,text,enabled};
+ body=notice('Continue from saved screening','This draft reuses the completed screening and its prepared resources. Review the screening report before requesting DeepSafe.',true)+btn('view-results','Open screening results',false,m.id)+
+ `<label class="check-field"><input type="checkbox" id="followup-enabled-${e(m.id)}" ${enabled?'checked':''} ${m.editOptions?'disabled':''}><span>Enable DeepSafe for this follow-up</span></label>`+
  select('followup-source-'+m.id,'Workflow version for this follow-up',choices.map(x=>[x.id,x.label+' · '+x.commit.slice(0,12)]),selected)+
  select('followup-scope-'+m.id,'AWARE scope',[['','Inherit saved screening policy'],...scopes.map(x=>[x,x==='amrfinder-review'?'AMRFinder reported review cues':'All supported sources (broader)'])],scopeDefault)+
- `<p>AMRFinder review uses reported ambiguous findings. It does not recover unreported alignments. Presets control review selection; they do not change AMRFinder reporting thresholds.</p>`+
- (packages.length?select('followup-catalog-'+m.id,'Reviewed placement registry for this draft',[['','Use follow-up configuration'],...packages.map(row=>[row.job,row.name+' '+row.version+' · '+row.catalog_sha256.slice(0,12)])], '')+'<p>A selected catalog uses locally available placement references. Enable family placement in the reviewed configuration to request it.</p>':'')+
- (val('followup-catalog-'+m.id,'')?basisInventoryPanel({catalog_id:val('followup-catalog-'+m.id)},'followup'):'<p class="settings-note">The saved screening settings and the resource paths or receipts in your follow-up configuration determine its coverage.</p>')+
- area('followup-yaml-'+m.id,'Reviewed follow-up configuration','deep:\n  enabled: false\n  maximum_candidates: 5\nresource_receipts: []\n','rows="12" spellcheck="false"')+
- `<label class="check-field"><input type="checkbox" id="followup-reviewed" ${val('followup-reviewed',false)?'checked':''}><span>I reviewed the screening report, selected workflow version, scope and configuration.</span></label><p>Set enabled to true to request follow-up. Five is a per-isolate candidate ceiling; deferred findings remain for review. Resource paths must be absolute and already prepared. Validate the new draft before execution.</p>`;
- foot=btn('create-followup','Create follow-up draft',true,m.id);
+ `<p>AMRFinder review uses reported ambiguous findings. Searches for unreported alignments fall outside that scope.</p>`+
+ (packages.length?select('followup-catalog-'+m.id,'Placement registry for this follow-up',[['','Use saved settings and reviewed overrides'],...packages.map(row=>[row.job,row.name+' '+row.version+' · '+row.catalog_sha256.slice(0,12)])],''):'')+
+ (m.editOptions?area('followup-edit-'+m.id,'Reviewed follow-up configuration',text,'rows="9" spellcheck="false"')+`<p>Use existing absolute paths or prepared resource receipts. Applying a YAML enable setting also updates the DeepSafe switch.</p><div class="button-row">${btn('apply-followup-options','Apply advanced settings',false,m.id,'check')}${btn('cancel-followup-options','Discard edits',false,m.id)}</div>`:
+ btn('edit-followup-options','Edit advanced settings',false,m.id))+
+ (m.editOptions?'':basisInventoryPanel(reviewPayload,'followup'))+
+ `<label class="check-field"><input type="checkbox" id="followup-reviewed" ${val('followup-reviewed',false)?'checked':''} ${m.editOptions?'disabled':''}><span>I reviewed the screening report, selected workflow version, scope and configuration.</span></label>`;
+ foot=btn('create-followup','Create follow-up draft',true,m.id,'',!enabled||!val('followup-reviewed',false)||m.editOptions);
+
 }
 if(m.kind==='support'){wide=true;title='Get support';desc='Review the log excerpt, then paste it or attach the text file in ChatGPT.';body=supportPanel()+'<p id="support-handoff" role="status" aria-live="polite">'+supportHandoffStatus()+'</p>';foot=btn('support-chat','Copy reviewed text & open ChatGPT',true,'','external',!supportValid())+btn('support-download-zip','Download ZIP',false,'','download',!supportValid())+btn('support-download-txt',val('support-log',false)?'Download reviewed log':'Download reviewed text',false,'','download',!supportValid());}
 if(m.kind==='workflow-lock'){
@@ -2397,8 +2487,11 @@ if(t.id==='isolate-export-destination'){syncIsolateExport();return;}
 if(t.id==='identification-mode'){renderModal();return;}
 if(t.id==='identification-candidate'&&t.value){setDraft('identification-taxid',t.value);const box=$('#identification-taxid');if(box)box.value=t.value;syncIdentification();return;}
 if(t.id==='identification-taxid'){syncIdentification();return;}
-if(t.id?.startsWith('followup-source-')){const id=U.modal.id;delete U.drafts['followup-scope-'+id];setDraft('followup-reviewed',false);renderModal();}
-if(t.id?.startsWith('followup-scope-')||t.id?.startsWith('followup-catalog-')){setDraft('followup-reviewed',false);renderModal();loadDeepInventory();}
+if(U.modal?.kind==='followup'&&t.id==='followup-reviewed'){const submit=$('.modal [data-action="create-followup"]');submit.disabled=!t.checked||!val('followup-enabled-'+U.modal.id,false)||U.modal.editOptions;return;}
+if(U.modal?.kind==='followup'&&['source','scope','catalog','enabled'].some(key=>t.id==='followup-'+key+'-'+U.modal.id)){
+ if(t.id==='followup-source-'+U.modal.id)delete U.drafts['followup-scope-'+U.modal.id];
+ setDraft('followup-reviewed',false);renderModal();loadDeepInventory();return;
+}
 if(t.id==='basis-extension-input'){renderModal();return;}
 if(t.id==='basis-extension-upload'){
  const file=t.files?.[0],dialog=U.modal;
@@ -2481,7 +2574,7 @@ if(['cleanup-acknowledged','cleanup-confirmation'].includes(t.id)){U.drafts[t.id
 if(t.id==='support-text'){setDraft('support-reviewed',false);const box=$('#support-reviewed');if(box)box.checked=false;syncSupport();}
 if(['run-cores','revision-cores','run-memory','revision-memory','run-swap','revision-swap'].includes(t.id)){invalidateSetupAdvice();const kind=t.id.endsWith('cores')?'cores':t.id.endsWith('swap')?'swap':'memory',label=$('[data-review-budget="'+kind+'"]');if(label)label.textContent=t.value+(kind==='cores'?' cores':' MB');}
 if(t.dataset.runField){const c=runEditor(),f=c?.fields.find(f=>f.key===t.dataset.runField);if(f)editRunField(c,f,t.type==='checkbox'?t.checked:t.value);}
-if(t.dataset.runYaml){const c=runEditor();if(c.scope!=='defaults')invalidateSetupAdvice();c.text=t.value;c.changes={};c.raw=true;updateDefaultStatus();}
+if(t.dataset.runYaml){const c=runEditor();if(c.scope!=='defaults'&&c.scope!=='sequence')invalidateSetupAdvice();c.text=t.value;c.changes={};c.raw=true;updateDefaultStatus();}
 if(t.id==='run-output-filter'){
  U.drafts[t.id]=t.value;const choices=$('[data-output-choices]');if(choices)choices.innerHTML=outputInputChoices(val('run-tool','hybas'));persistWizard();return;
 }
@@ -2734,6 +2827,7 @@ else if(action==='basis-catalogs'){
 }
 else if(action==='refresh-deep-inventory')loadDeepInventory(true);
 else if(action==='basis-view-starter'){setDraft('basis-inventory-source','bundled');render();$('#basis-inventory-source')?.focus({preventScroll:true});}
+else if(action==='download-family-coverage')downloadFamilyCoverage();
 else if(action==='basis-bundle-location')$('#'+dbPath('basis','deep_catalogue'))?.focus();
 else if(action==='basis-extend'){
  U.extensionUpload=null;U.extensionFilename='';
@@ -2801,8 +2895,11 @@ else if(action==='recalculate-run-swap')editSavedRun(id,false,true);
 else if(action==='save-current-draft'||action==='save-run-revision')request(action==='save-current-draft'?'update_run_draft':'revise_run',{id:U.revision.id,variant:!!U.revision.variant,signature:U.revision.signature,config:runConfigPayload(),cores:Number(v('revision-cores')),memory_mb:Number(v('revision-memory')),swap_mb:draftSwap('revision',U.revision.swap_mb||0)});
 else if(action==='micp-handoff')request('micp_handoff',{id});
 else if(action==='handoff')request('handoff',{id});
-else if(action==='followup'){delete U.drafts['followup-reviewed'];delete U.drafts['followup-source-'+id];delete U.drafts['followup-scope-'+id];delete U.drafts['followup-catalog-'+id];modal('followup',id);}
-else if(action==='create-followup')request('create_followup',{id,text:v('followup-yaml-'+id),reviewed:$('#followup-reviewed').checked,source_id:v('followup-source-'+id),scope:v('followup-scope-'+id)||null,catalog_id:v('followup-catalog-'+id)||null});
+else if(action==='followup'){for(const key of ['reviewed','source-'+id,'scope-'+id,'catalog-'+id,'enabled-'+id,'yaml-'+id,'edit-'+id])delete U.drafts['followup-'+key];modal('followup',id);loadDeepInventory();}
+else if(action==='edit-followup-options'){delete U.drafts['followup-edit-'+id];U.modal.editOptions=true;setDraft('followup-reviewed',false);renderModal();}
+else if(action==='cancel-followup-options'){delete U.drafts['followup-edit-'+id];U.modal.editOptions=false;renderModal();loadDeepInventory();}
+else if(action==='apply-followup-options')request('apply_followup_options',{text:v('followup-edit-'+id),enabled:val('followup-enabled-'+id,false)});
+else if(action==='create-followup')request('create_followup',{id,text:val('followup-yaml-'+id,'deep: {}\nresource_receipts: []\n'),enabled:val('followup-enabled-'+id,false),reviewed:$('#followup-reviewed').checked,source_id:v('followup-source-'+id),scope:v('followup-scope-'+id)||null,catalog_id:v('followup-catalog-'+id)||null});
 else if(action==='download-frozen'&&U.detail?.id===id)download(id+'.yaml',U.detail.config,'text/yaml');
 else if(action==='start-workstation')request('check_workstation',{installation:val('workstation-runner','')||null});
 else if(action==='workstation-detail'){U.workstationCheck=null;modal('workstation',id);request('inspect_workstation',{id});}
@@ -2934,6 +3031,12 @@ if(U.requestOrigin?.kind==='basis_deep_inventory'&&(response.inventory||!respons
  U.deepInventory={key:U.requestOrigin.inventoryKey,inventory:response.inventory,error:response.ok?'':response.message};
  if(!response.ok)U.error='';
 }
+if(response.followup_options&&U.modal?.kind==='followup'){
+ const id=U.modal.id,options=response.followup_options;U.modal.editOptions=false;
+ setDraft('followup-yaml-'+id,options.text);setDraft('followup-enabled-'+id,options.enabled);
+ const toggle=$('#followup-enabled-'+id);if(toggle)toggle.checked=options.enabled;
+ delete U.drafts['followup-edit-'+id];
+}
 if(response.basis_extension_spec){
  U.modal=null;U.catalogEditorOpen=true;if($('#basis-catalog-editor'))$('#basis-catalog-editor').open=true;
  setDraft('basis-catalog-spec',response.basis_extension_spec);
@@ -2958,7 +3061,16 @@ if(response.edit_run){
  U.runSettingTab[U.revision.tool]=guidedTabs[U.revision.tool].some(t=>t[0]===U.runDetailTab)?U.runDetailTab:guidedTabs[U.revision.tool][0][0];
  setDraft('revision-cores',U.revision.cores);setDraft('revision-memory',U.revision.memory_mb);setSwapDraft('revision',U.revision.swap_mb||0);setDraft('run-setting-search','');
 }
-if(response.run_config&&(!response.setup_advice||adviceResponseCurrent)){
+if(response.run_config&&U.requestOrigin?.sequenceEdit){
+ const editor=U.sequenceEditor,c=editor?.settings,result=response.run_config;
+ if(c?.serial===U.requestOrigin.sequenceEdit&&c.tool===result.tool){
+  if(U.requestOrigin.applyStep){editor.configs[c.tool]=result.text;editor.settings=null;}
+  else{
+   Object.assign(c,result,{changes:{},raw:false});c.ui.runConfigTab=response.run_config_view;
+   if(c.ui.runConfigTab==='yaml')c.ui.runSettingTab[c.tool]='advanced';
+  }
+ }
+}else if(response.run_config&&(!response.setup_advice||adviceResponseCurrent)){
  if(!response.setup_advice&&!preserveSetupAdvice)invalidateSetupAdvice();
  const c=response.run_config;U.runConfigs ||= {};if(wizardKind()==='edit-run')U.revisionConfig={...c,changes:{},raw:false};else U.runConfigs[c.tool]={...c,changes:{},raw:false};
  U.runConfigTab=response.run_config_view;if(U.runConfigTab==='yaml'){U.runSettingTab ||= {};U.runSettingTab[c.tool]='advanced';}setDraft('run-yaml-'+c.tool,c.text);

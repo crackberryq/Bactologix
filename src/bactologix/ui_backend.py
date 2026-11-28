@@ -472,7 +472,12 @@ def dispatch(store, kind, p):
         return {'uninstall_plan': installations.uninstall_plan(store, p.get('id')), 'keep_modal': True}
     if kind == 'uninstall_version':
         return {'message': installations.uninstall(store, p.get('id'), p.get('signature')), 'navigate': 'install'}
+    if kind == 'apply_followup_options':
+        return {'followup_options': followup.apply_form_options(p['text'], p.get('enabled')), 'keep_modal': True}
     if kind == 'basis_deep_inventory':
+        if p.get('scope') == 'saved-followup':
+            from .basis_deep_inventory import saved_followup_inventory
+            return {'inventory': saved_followup_inventory(store, p), 'keep_modal': True}
         from .basis_deep_inventory import inspect_inventory
         return {'inventory': inspect_inventory(store, catalog_id=p.get('catalog_id'), installation=p.get('installation'),
                 deep=p.get('deep'), resources_directory=p.get('resources_directory'), scope=p.get('scope'),
@@ -922,7 +927,7 @@ def dispatch(store, kind, p):
         raise ValueError("Independent polishing clones have been replaced. Open a completed run and choose Create variant to reuse results.")
     if kind == "create_followup":
         followup.create_followup(store, p.get("id"), p["text"], p.get("reviewed") is True,
-                                 p.get('source_id', 'screening'), p.get('scope'), p.get('catalog_id'))
+                                 p.get('source_id', 'screening'), p.get('scope'), p.get('catalog_id'), p.get('enabled'))
         return {"message": "Created a reviewed follow-up draft. Check its native dry-run before execution.", "navigate": "runs"}
     if kind in {"update_run_draft", "revise_run"}:
         in_place = kind == "update_run_draft"

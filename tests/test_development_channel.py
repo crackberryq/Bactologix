@@ -259,6 +259,38 @@ def test_basis_dev_source_contract_deep_inventory_and_catalog_extension(dev, tmp
         assert any(panel['display_name'] in entry and f"{len(panel['references'])} references" in entry
                    for entry in placement['items'])
 
+    scope = rows['Seed family coverage']
+    assert scope['placement_counts'] == {'declared': 1, 'unmatched': 11, 'unknown': 0}
+    assert {r['profile_id']: (r['comparator_reference_count'], r['seed_tree_ready']) for r in scope['families']} == {
+        r['profile_id']: (r['reference_count'], r['tree_ready']) for r in coverage
+    }
+    for family in scope['families']:
+        matches = [panel for panel in native_panels if family['profile_id'] in panel['candidate_aliases']]
+        assert family['placement_status'] == ('declared' if matches else 'unmatched')
+        assert family['panel_statuses'] == [
+            {key: panel[key] for key in ('panel_id', 'display_name', 'validation_status', 'calibration_status')}
+            for panel in matches
+        ]
+
+    # Exercise the native offline preparation, including its actual published receipt.
+    # The provider checks the index layout; this test never runs a domain search.
+    resource_root = dev.home / 'resources/basis'
+    for suffix in ('', '.h3f', '.h3i', '.h3m', '.h3p'):
+        (tmp_path / ('test.hmm' + suffix)).write_text('layout fixture')
+    options = dict(preserve_references=True, reference_fasta=str(seed / 'references.faa'),
+                   reference_metadata=str(seed / 'references.tsv'), domain_database=str(tmp_path / 'test.hmm'))
+    workflow = installation / 'workflow'
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, (workflow / 'lib', workflow / 'vendor'))))
+    subprocess.run([sys.executable, '-B', '-m', 'safety.resources', 'prepare', '--name', 'deep_catalogue',
+                    '--spec-json', json.dumps({'options': options}), '--resource-root', str(resource_root),
+                    '--logfile', str(tmp_path / 'prepare.log')], cwd=tmp_path, env=env, check=True)
+    prepared = dispatch(dev, 'basis_deep_inventory', {})['inventory']
+    assert prepared['source'] == 'Recorded resource receipt'
+    recorded = {row['label']: row for row in prepared['rows']}
+    assert recorded['Seed family coverage']['families'] == scope['families']
+    assert recorded['Seed family coverage']['placement_counts'] == scope['placement_counts']
+    assert recorded['Bundled seeds incorporated']['count'] == 0
+
     note = tmp_path / 'review-notes.txt'
     note.write_text('Local software acceptance note.\n')
     note_digest = hashlib.sha256(note.read_bytes()).hexdigest()
@@ -273,7 +305,8 @@ def test_basis_dev_source_contract_deep_inventory_and_catalog_extension(dev, tmp
     spec = dispatch(dev, 'basis_catalog_extension', {'id': 'bundled', 'version': '1.0.1',
                                                      'additions': str(additions),
                                                      'reviewer': 'Test curator'})['basis_extension_spec']
-    package = tmp_path / 'new-catalog'
+    package = dev.home / 'resources/basis-catalogs/job-contract'
+    package.parent.mkdir(parents=True, exist_ok=True)
     native_tool = [sys.executable, '-B', str(installation / 'scripts/reference_catalog.py')]
     subprocess.run([*native_tool, 'build', spec, str(package)], check=True, capture_output=True)
     verified = json.loads(subprocess.check_output([*native_tool, 'verify', str(package)]))
@@ -282,6 +315,11 @@ def test_basis_dev_source_contract_deep_inventory_and_catalog_extension(dev, tmp
     member = next(row for row in json.loads((package / 'catalog.json').read_text())['records']
                   if row['id'] == 'local-note')
     assert (package / member['path']).read_bytes() == note.read_bytes()
+    dev.put('basis_catalog_results', 'job-contract', {**verified, 'action': 'build'})
+    saved = dispatch(dev, 'basis_deep_inventory', {'catalog_id': 'job-contract'})['inventory']
+    saved_rows = {row['label']: row for row in saved['rows']}
+    assert saved_rows['Family placement panels']['count'] == len(native_panels)
+    assert 'Seed family coverage' not in saved_rows
     assert not subprocess.check_output(['git', '-C', str(installation), 'status', '--porcelain'])
 
 

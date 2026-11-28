@@ -1,3 +1,7 @@
+## 0.1.0a155.dev1 — Guided pipeline sequences and DeepSafe follow-up
+
+Review each pipeline’s settings within a sequence. Completed BaSIS screenings have a guided DeepSafe follow-up that shows the reference selection before creating the draft. The reference inventory distinguishes comparison coverage from the placement panels declared by the selected registry.
+
 ## 0.1.0a154.dev2 — Keep DeepSafe settings and reference coverage in view
 
 Includes the BaSIS reference inventory and versioned catalog extensions. DeepSafe activation controls appear above the inventory. The database save bar stays pinned only while a location has unsaved changes.

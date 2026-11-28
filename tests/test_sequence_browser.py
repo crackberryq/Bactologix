@@ -116,7 +116,9 @@ def test_sequence_builder_reuses_matching_outputs_and_reopens_saved_draft(worksp
     add_isolate(page, 'second')
     control(page, 'sequence-remove-isolate').last.click()
     control(page, 'sequence-next').click()
-    page.get_by_text('Pipeline settings', exact=True).click()
+    page.get_by_text('Step configurations (YAML)', exact=True).click()
+    assert control(page, 'sequence-settings', 'basis').count() == 0  # This isolate reuses its saved screening.
+    assert page.get_by_text('Uses saved runs and their settings').is_visible()
     yaml_box = page.locator('[data-seq-config="micpscope"]')
     custom_config = '# Reviewed sequence draft settings\n' + yaml_box.input_value()
     yaml_box.fill(custom_config)
@@ -135,11 +137,75 @@ def test_sequence_builder_reuses_matching_outputs_and_reopens_saved_draft(worksp
     assert page.locator('[data-seq-source]').input_value() == first
     assert page.locator('[data-seq-reuse="basis"]').input_value() == screening
     control(page, 'sequence-next').click()
-    page.get_by_text('Pipeline settings', exact=True).click()
+    page.get_by_text('Step configurations (YAML)', exact=True).click()
     assert page.locator('[data-seq-config="micpscope"]').input_value() == custom_config
     edited = save(page, workspace)
     assert edited['id'] == plan['id'] and edited['revision'] == plan['revision']
     assert len(workspace.all('sequences')) == 1
+
+
+def resolve_step_editor(page, store):
+    request = page.evaluate('window.acceptanceEvents.at(-1).value')
+    assert request['kind'] == 'run_config_editor'
+    result = dispatch(store, request['kind'], request['payload'])
+    page.evaluate('response => window.acceptanceRender(response)',
+                  {'id': request['id'], 'ok': True, **result})
+
+
+def test_sequence_guided_settings_use_sequence_yaml_and_leave_defaults_intact(workspace, sequence_page):
+    import yaml
+
+    page = sequence_page
+    defaults = snapshot(workspace)['configs']['hybas']
+    page.get_by_role('link', name='Pipeline sequences', exact=True).click()
+    control(page, 'new-sequence').click()
+    control(page, 'sequence-add-step', 'hybas').click()
+    control(page, 'sequence-add-step', 'basis').click()
+    control(page, 'sequence-next').click()
+    add_isolate(page, 'second')
+    control(page, 'sequence-next').click()
+    page.get_by_text('Step configurations (YAML)', exact=True).click()
+    config = yaml.safe_load(defaults)
+    config.update({'polish_mode': 'none', 'custom_sequence_setting': {'retain': 123}})
+    original = yaml.safe_dump(config)
+    page.locator('[data-seq-config="hybas"]').fill(original)
+    control(page, 'sequence-settings', 'hybas').click()
+    resolve_step_editor(page, workspace)
+    control(page, 'guided-run-tab', 'assembly').click()
+    assert page.locator('[data-choice-name="polish_mode"][data-value="none"]').get_attribute('aria-pressed') == 'true'
+    page.locator('[data-choice-name="polish_mode"][data-value="racon"]').click()
+    control(page, 'sequence-cancel-settings').click()
+    page.get_by_text('Step configurations (YAML)', exact=True).click()
+    assert page.locator('[data-seq-config="hybas"]').input_value() == original
+
+    control(page, 'sequence-settings', 'hybas').click()
+    resolve_step_editor(page, workspace)
+    control(page, 'guided-run-tab', 'assembly').click()
+    page.locator('[data-choice-name="polish_mode"][data-value="racon"]').click()
+    page.get_by_label('Racon rounds', exact=True).fill('3')
+    control(page, 'guided-run-tab', 'advanced').click()
+    control(page, 'run-config-tab', 'yaml').click()
+    resolve_step_editor(page, workspace)
+    yaml_box = page.get_by_label('HybAs AWARE step YAML', exact=True)
+    edited = yaml.safe_load(yaml_box.input_value())
+    assert (edited['polish_mode'], edited['racon_rounds']) == ('racon', 3)
+    assert edited['custom_sequence_setting'] == {'retain': 123}
+    yaml_box.fill(yaml_box.input_value() + 'custom_from_yaml: kept\n')
+    control(page, 'run-config-tab', 'settings').click()
+    resolve_step_editor(page, workspace)
+    control(page, 'sequence-apply-settings').click()
+    resolve_step_editor(page, workspace)
+    assert page.get_by_text('Custom step settings · 1 new run').count() == 1
+    payload = save(page, workspace)
+    assert yaml.safe_load(payload['configs']['hybas']) == {**edited, 'custom_from_yaml': 'kept'}
+    assert payload['configs']['basis'] == snapshot(workspace)['configs']['basis']
+    assert snapshot(workspace)['configs']['hybas'] == defaults
+    plan, = workspace.all('sequences')
+    control(page, 'edit-sequence', plan['id']).click()
+    control(page, 'sequence-settings', 'hybas').click()
+    resolve_step_editor(page, workspace)
+    control(page, 'guided-run-tab', 'assembly').click()
+    assert page.get_by_label('Racon rounds', exact=True).input_value() == '3'
 
 
 def test_mobile_sequence_builder_starts_from_registered_isolates(workspace, sequence_page):
@@ -152,6 +218,11 @@ def test_mobile_sequence_builder_starts_from_registered_isolates(workspace, sequ
     control(page, 'sequence-add-step', 'hybas').click()
     control(page, 'sequence-add-step', 'basis').click()
     assert_workspace_fits_viewport(page, 'ordered pipelines on mobile')
+    control(page, 'sequence-settings', 'basis').click()
+    resolve_step_editor(page, workspace)
+    assert control(page, 'guided-run-tab', 'modules').is_visible()
+    assert_workspace_fits_viewport(page, 'guided sequence settings on mobile')
+    control(page, 'sequence-cancel-settings').click()
     control(page, 'sequence-next').click()
     add_isolate(page, 'second')
     assert_workspace_fits_viewport(page, 'isolate sources on mobile')

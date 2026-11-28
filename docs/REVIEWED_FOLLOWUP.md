@@ -2,10 +2,11 @@
 
 A completed screening run keeps its original source and results. In its run
 page, choose **Review follow-up**, select the installed workflow version, select
-**AMRFinder reported review cues**, review the YAML and explicitly enable DeepSafe.
-Create the draft, validate it, check its environments, and then run it. No analysis
-starts when the draft is created. Missing environments/resources require explicit
-setup through the existing controls.
+**AMRFinder reported review cues**, and turn on **Enable DeepSafe**. Check the
+inherited reference sources and any catalog selected for placement. Advanced
+settings are available for reviewing the underlying configuration. Confirm that
+you reviewed the screening report, then create the draft. Use **Validate run** to
+preview the work before checking environments and running the follow-up.
 
 The default five-candidate ceiling applies per isolate. Selection does not imply
 resolution: deferred, unassessed and completed-but-unresolved findings remain for
@@ -17,7 +18,7 @@ not native AMRFinder reporting modes.
 
 During BaSIS run setup, open **Settings → DeepSafe** to inspect coverage. The comparison set provides references for the listed families. The placement registry separately defines the panels available to the tree workflow. A run must also enable placement and produce an eligible query before a panel can be used.
 
-In Dev release `v0.4.0a10`, the shipped comparison set contains 33 reference entries across 12 family profiles. Four profiles record gaps in their comparison groups. The prepared placement registry contains one Cfr/RlmN panel. A saved bundle or a registry chosen for a follow-up can have different contents. The setup view describes the selected resources. The run report records what actually ran.
+In Dev release `v0.4.0a10`, the shipped comparison set contains 33 reference entries across 12 family profiles. Four profiles record gaps in their comparison groups. One of the 12 family labels matches a declared panel in the prepared registry, Cfr/RlmN. Its recorded validation status is “research development source audited” and its calibration status is “uncalibrated”. Open the family coverage table to see each profile’s comparator count, its matching panel declarations, and their review and calibration status. Download the table to keep a record of this catalog version. Coverage is unknown when the metadata needed to compare the two sources is unavailable. A saved bundle or a registry chosen for a follow-up can have different contents. The setup view describes the selected resources. The run report records what actually ran.
 
 Open **Pipelines & databases → Databases & models → BaSIS** to choose the installed starter, a prepared workspace bundle with a recorded registry, or an earlier catalog build. Choose **Extend this catalog** and give the extension a new version. Enter a citation for review or import local reference records from a catalog manifest. Choose **Check manifest**, then **Build catalog**. The prior version remains available to reproduce earlier work.
 

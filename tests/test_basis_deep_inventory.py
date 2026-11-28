@@ -64,9 +64,13 @@ def test_prepared_counts_and_explicit_resource_precedence(tmp_path, store):
     table.write_text('reference_id\none\n')
     old = put(tmp_path / 'old.json', registry('Old panel'))
     new = put(tmp_path / 'selected.json', registry('Selected panel'))
+    profiles = tmp_path / 'seed/profiles'
+    profiles.mkdir(parents=True)
+    put(profiles.parent / 'coverage.json', [dict(profile_id='alpha', reference_count=2, tree_ready=False)])
     receipt = put(store.home / 'resources/basis/deep_catalogue/provenance.json', {
         'schema': 'basis-snakemake-resource-v1', 'resource': 'deep_catalogue', 'status': 'completed',
-        'result': {'deep_updates': {'reference_metadata': str(table), 'placement_registry': str(old)},
+        'result': {'deep_updates': {'reference_metadata': str(table), 'placement_registry': str(old),
+                                    'profiles_dir': str(profiles)},
                    'provenance': {'reference_count': 15000, 'source_files': [{'source': 'Study archive'}],
                                   'reviewed_seed_count': 0, 'available_bundled_seed_count': 33,
                                   'external_catalogue_preserved': True}}})
@@ -75,12 +79,72 @@ def test_prepared_counts_and_explicit_resource_precedence(tmp_path, store):
     assert rows(view)['Protein reference records']['count'] == 15000
     assert rows(view)['Protein reference records']['items'] == ['Study archive']
     assert rows(view)['Bundled seeds incorporated']['count'] == 0
+    assert 'researcher-supplied reference catalog' in rows(view)['Seed family coverage']['detail']
     assert rows(view)['Family placement panels']['items'][0].startswith('Selected panel')
     other = tmp_path / 'other.tsv'
     other.write_text('reference_id\ndraft1\ndraft2\n')
     view = inventory.inspect_inventory(store, deep={'reference_metadata': str(other)})
     assert rows(view)['Protein reference records']['count'] == 2
     assert 'Bundled seeds incorporated' not in rows(view)
+
+
+def test_family_coverage_uses_only_labels_declared_by_the_selected_registry(tmp_path, store):
+    profile_dir = tmp_path / 'seed/profiles'
+    profile_dir.mkdir(parents=True)
+    put(profile_dir.parent / 'coverage.json', [
+        dict(profile_id='Family A', reference_count=3, tree_ready=False),
+        dict(profile_id='Family AB', reference_count=0, tree_ready=True),
+        dict(profile_id='Family B', reference_count=4, tree_ready=False),
+    ])
+    first = registry('First')['panels'][0]
+    first.update(candidate_aliases=[' family   A '], validation_status='reviewed', calibration_status='pending')
+    second = registry('Second')['panels'][0]
+    second.update(candidate_aliases=['family a', 'FAMILY B'])
+    panel_doc = {'panels': [first, second]}
+    panel_path = put(tmp_path / 'selected.json', panel_doc)
+    selection = {'profiles_dir': str(profile_dir), 'placement_registry': str(panel_path), 'family_placement': False}
+    view = inventory.inspect_inventory(store, deep=selection, scope='followup')
+    row = rows(view)['Seed family coverage']
+    assert row['placement_counts'] == dict(declared=2, unmatched=1, unknown=0)
+    assert '7 seed comparator references' in row['detail']
+    assert any('placement is off' in note for note in view['notes'])
+    a, ab, b = row['families']
+    assert a['placement_panels'] == ['First', 'Second']
+    assert a['panel_statuses'] == [
+        dict(panel_id='First', display_name='First', validation_status='reviewed', calibration_status='pending'),
+        dict(panel_id='Second', display_name='Second', validation_status='unknown', calibration_status='unknown'),
+    ]
+    assert a['comparator_reference_count'] == 3 and a['seed_tree_ready'] is False
+    assert ab['placement_status'] == 'unmatched' and not ab['placement_panels']
+    assert b['placement_panels'] == ['Second']
+    # An incomplete panel can make an unseen label indeterminate while preserving known declarations.
+    panel_doc['panels'].append(registry('Legacy')['panels'][0])
+    put(panel_path, panel_doc)
+    row = rows(inventory.inspect_inventory(store, deep=selection))['Seed family coverage']
+    assert row['placement_counts'] == dict(declared=2, unmatched=0, unknown=1)
+    panel_path.unlink()
+    row = rows(inventory.inspect_inventory(store, deep=selection))['Seed family coverage']
+    assert row['placement_counts'] == dict(declared=0, unmatched=0, unknown=3)
+    put(panel_path, {'panels': []})
+    row = rows(inventory.inspect_inventory(store, deep=selection))['Seed family coverage']
+    assert row['placement_counts'] == dict(declared=0, unmatched=3, unknown=0)
+
+
+def test_exportable_family_inventory_keeps_all_rows_and_handles_unavailable_metadata(tmp_path, store, monkeypatch):
+    monkeypatch.setattr(inventory, 'DISPLAY_LIMIT', 1)
+    profile_dir = tmp_path / 'catalog/profiles'
+    profile_dir.mkdir(parents=True)
+    selection = {'profiles_dir': str(profile_dir)}
+    missing = rows(inventory.inspect_inventory(store, deep=selection))['Seed family coverage']
+    assert missing['status'] == 'Unavailable' and 'families' not in missing
+    groups = [dict(profile_id=str(i), reference_count=i, tree_ready=False) for i in range(3)]
+    put(profile_dir.parent / 'coverage.json', groups)
+    preview = rows(inventory.inspect_inventory(store, deep=selection))['Seed family coverage']
+    assert len(preview['items']) == 1
+    assert len(preview['families']) == 3 and preview['placement_counts']['unknown'] == 3
+    put(profile_dir.parent / 'coverage.json', groups + groups)
+    duplicate = rows(inventory.inspect_inventory(store, deep=selection))['Seed family coverage']
+    assert duplicate['status'] == 'Unavailable' and duplicate['count'] is None
 
 
 def test_historical_defaults_broken_inputs_and_legacy_boolean(tmp_path, store):
@@ -116,6 +180,7 @@ def test_built_catalog_uses_hash_bound_members(tmp_path, store):
     assert view['title'] == 'Research archive' and view['version'] == '2'
     assert 'Researcher' in rows(view)['Approved records']['items'][0]
     assert rows(view)['Pending records']['count'] == 1
+    assert 'Seed family coverage' not in rows(view)
     reg.write_bytes(b'{}')
     with pytest.raises(ValueError, match='registry differs'):
         inventory.inspect_inventory(store, catalog_id='job-x')

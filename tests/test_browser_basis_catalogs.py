@@ -1,4 +1,5 @@
 """DeepSafe inventory, versioned extension and preserved draft navigation."""
+import csv
 import os
 
 import pytest
@@ -57,13 +58,53 @@ def test_inspect_and_extend_from_basis_setup(tmp_path):
         page.locator('[data-sample="one"]').check()
         page.get_by_role('button', name='Continue to settings', exact=True).click()
         page.get_by_role('button', name='DeepSafe', exact=True).click()
-        inspected = respond('basis_deep_inventory', inventory=inventory('Configured draft resources'))
+        families = [
+            {'profile_id': '=SAMPLE()', 'comparator_reference_count': 3, 'seed_tree_ready': False,
+             'placement_status': 'declared', 'placement_panels': ['Example'], 'panel_statuses': [
+                 {'panel_id': 'p1', 'display_name': 'Example', 'validation_status': 'in_review',
+                  'calibration_status': 'pending'}]},
+            {'profile_id': 'control-B', 'comparator_reference_count': 0, 'seed_tree_ready': True,
+             'placement_status': 'unmatched', 'placement_panels': []},
+            {'profile_id': 'control-C', 'comparator_reference_count': 1, 'seed_tree_ready': None,
+             'placement_status': 'unknown', 'placement_panels': []}]
+        draft_inventory = inventory('Configured draft resources')
+        draft_inventory['rows'].append({
+            'label': 'Seed family coverage', 'families': families, 'status': 'Recorded', 'count': 3,
+            'detail': 'Fixture coverage', 'placement_counts': {'declared': 1, 'unmatched': 1, 'unknown': 1}})
+        inspected = respond('basis_deep_inventory', inventory=draft_inventory)
         assert inspected['installation'] == item['id']
         assert inspected['deep']['placement_registry'] == '/local/selected.json'
         panel = page.get_by_role('region', name='Reference coverage')
         expect(panel.get_by_text('Control panel · 2 references · 1 group')).to_be_visible()
+        panel.get_by_text('View coverage by family (3)').click()
+        table = panel.get_by_role('table', name='Coverage by family')
+        expect(table.get_by_role('rowheader', name='=SAMPLE()')).to_be_visible()
+        expect(table.get_by_text('Validation · in review', exact=False)).to_be_visible()
+        expect(table.get_by_text('No exact label match')).to_be_visible()
+        expect(table.locator('tbody tr').last.locator('td').last).to_contain_text('Unknown')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        assert table.evaluate('t => t.scrollWidth <= t.parentElement.clientWidth + 1')
+        page.set_viewport_size({'width': 1440, 'height': 1000})
+        with page.expect_download() as exporting:
+            panel.get_by_role('button', name='Download coverage TSV').click()
+        exported = exporting.value
+        assert exported.suggested_filename == 'deepsafe-family-coverage.tsv'
+        path = tmp_path / 'coverage.tsv'
+        exported.save_as(path)
+        with path.open(encoding='utf-8', newline='') as stream:
+            rows = list(csv.DictReader(stream, delimiter='\t'))
+        assert rows[0]['Family'] == "'=SAMPLE()"
+        assert rows[0]['Panel ID'] == 'p1' and rows[0]['Validation'] == 'in_review'
+        assert rows[1]['Comparator references'] == '0' and rows[2]['Seed tree'] == 'Unknown'
+        assert len(rows) == len(families)
+
         page.get_by_role('button', name='Manage DeepSafe references').click()
-        respond('basis_deep_inventory', inventory=inventory('Workspace resources'))
+        older = inventory('Workspace resources')
+        older['rows'].append({'label': 'Seed family coverage', 'status': 'Recorded', 'count': 1,
+                              'items': ['Legacy profile entry'], 'detail': 'Saved summary'})
+        respond('basis_deep_inventory', inventory=older)
+        expect(panel.get_by_text('Per-family placement coverage is unavailable in this inventory.')).to_be_visible()
+        expect(panel.get_by_role('button', name='Download coverage TSV')).to_have_count(0)
         footer = page.locator('.database-footer')
         expect(footer).to_have_css('position', 'static')
         location = page.get_by_label('BaSIS deep reference bundle location')
