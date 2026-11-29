@@ -137,6 +137,47 @@ def reconcile_interrupted(store):
             return []
 
 
+def fence_reviewed_restart(store, owner, jobs):
+    """Pause admission for explicitly reviewed attempts that need a kernel restart.
+
+    Only the owning desktop may hand off its pending stop. This never completes
+    a job or alters its native ownership record.
+    """
+    from .store import CONTROL_TIMEOUT
+    from .supervision import reviewed_restart_required
+    if not jobs or any(j['status'] != 'running' or j['kind'] == 'app_update' or j['cancel'] != 1 for j in jobs):
+        return []
+    ids = sorted(j['id'] for j in jobs)
+    with (store.home / 'worker.lock').open('a+') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return []
+        if not all(reviewed_restart_required(store, jid) for jid in ids):
+            return []
+        # File reads and PID inspection happen outside the write transaction.
+        # Recheck the session and all pending work before changing queue state.
+        with store.connect(timeout=CONTROL_TIMEOUT) as db:
+            db.execute('BEGIN IMMEDIATE')
+            session = db.execute("SELECT body FROM items WHERE kind='desktop_sessions' AND id=?", (owner,)).fetchone()
+            if not session:
+                return []
+            session = json.loads(session[0])
+            if session.get('cancelled') is not True or session.get('phase') != 'stopping':
+                return []
+            pending = db.execute("SELECT j.id,j.status,j.cancel,j.kind,o.body FROM jobs j "
+                                 "LEFT JOIN items o ON o.kind='job_owners' AND o.id=j.id "
+                                 "WHERE j.status IN ('queued','running') ORDER BY j.id").fetchall()
+            if [row['id'] for row in pending] != ids or any(
+                    row['status'] != 'running' or row['cancel'] != 1 or row['kind'] == 'app_update'
+                    or row['body'] != json.dumps(owner) for row in pending):
+                return []
+            state = control(db)
+            if not state['paused']:
+                save_control(db, dict(state, paused=True, pause_reason='ownership_recovery'))
+    return ids
+
+
 def recheck_job(store, jid):
     """Inspect one attempt under the worker lease. Never launch or signal native work."""
     from .supervision import MonitoringInterrupted

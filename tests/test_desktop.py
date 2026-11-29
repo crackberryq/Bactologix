@@ -130,7 +130,9 @@ def test_stale_job_lease_does_not_cancel_worker(tmp_path, monkeypatch):
     assert store.job(jid)['cancel'] == 1
 
 
-def test_real_desktop_server_stops_cleanly_and_preserves_unrelated_process(tmp_path):
+@pytest.mark.parametrize('needs_recovery', [False, True])
+def test_real_desktop_server_stops_cleanly_and_preserves_unrelated_process(tmp_path, monkeypatch, needs_recovery):
+    from bactologix import queue, supervision
     home, control = tmp_path / 'workspace', tmp_path / 'control'
     control.mkdir()
     key = uuid.uuid4().hex
@@ -147,13 +149,92 @@ def test_real_desktop_server_stops_cleanly_and_preserves_unrelated_process(tmp_p
             assert process.poll() is None, (tmp_path / 'server.log').read_text()
             time.sleep(.1)
         else: pytest.fail((tmp_path / 'server.log').read_text())
+        if needs_recovery:
+            store = Store(home)
+            monkeypatch.setenv(desktop.ENV, key)
+            jid = store.submit('smoke', {})
+            store.update_job(jid, status='running')
+            journal = {'job_id': jid, 'native_boot': supervision.current_boot(), 'cleanup_confirmed': False,
+                       'ownership_complete': False, 'identities': [{'pid': 1, 'created': 1.0}]}
+            supervision.save(store, jid, journal, 'process')
+            assert 'boot is recorded' in queue.recheck_job(store, jid)
         desktop.atomic(control / 'request.json', {'session':key,'action':'close','nonce':'close'})
         assert process.wait(timeout=15) == 0, (tmp_path / 'server.log').read_text()
-        assert desktop.read(control / 'status.json')['phase'] == 'stopped'
+        status = desktop.read(control / 'status.json')
+        if needs_recovery:
+            assert status['phase'] == 'recovery_required' and status['shutdown_confirmed'] is False
+            assert status['recovery_jobs'] == [jid] and status['jobs'] == 1
+            assert store.job(jid)['status'] == 'running' and store.job(jid)['cancel'] == 1
+            assert store.queue_snapshot()['paused'] and supervision.snapshot(store, jid, 'process') == journal
+            with pytest.raises(ValueError, match='closing'):
+                store.submit('smoke', {})
+            next_boot = dict(journal['native_boot'], boot_id=str(uuid.uuid4()))
+            monkeypatch.setattr(supervision, 'current_boot', lambda: next_boot)
+            assert 'interrupted' in queue.recheck_job(store, jid)
+            assert store.job(jid)['status'] == 'interrupted' and store.queue_snapshot()['paused']
+        else:
+            assert status['phase'] == 'stopped'
         assert external.poll() is None
     finally:
         if process.poll() is None: process.terminate(); process.wait(timeout=15)
         external.terminate(); external.wait(timeout=5); log.close()
+
+
+@pytest.mark.parametrize('condition', ['reviewed', 'legacy', 'null_boot', 'no_review', 'journal_changed',
+                                      'wrong_boot', 'new_live_pid', 'worker_locked', 'unrelated_queued',
+                                      'unrelated_running', 'unreviewed_sibling', 'update', 'no_close_request'])
+def test_restart_handoff_requires_exact_review_and_exclusive_ownership(tmp_path, monkeypatch, condition):
+    import fcntl
+    from contextlib import ExitStack
+    from bactologix import queue, supervision
+    store = Store(tmp_path / 'workspace')
+    item = session(tmp_path, store)
+    monkeypatch.setenv(desktop.ENV, item.key)
+    jid = store.submit('app_update' if condition == 'update' else 'smoke', {})
+    store.update_job(jid, status='running')
+    boot = {'installation': 'a' * 64, 'boot_id': str(uuid.uuid4())}
+    monkeypatch.setattr(supervision, 'current_boot', lambda: boot.copy())
+    record = {'job_id': jid, 'ownership_complete': False, 'cleanup_confirmed': False,
+              'identities': [{'pid': 1, 'created': 1.0}]}
+    if condition != 'legacy':
+        record['native_boot'] = None if condition == 'null_boot' else boot.copy()
+    supervision.save(store, jid, record, 'process')
+    assert not queue.reconcile_interrupted(store)
+    assert supervision.snapshot(store, jid, 'ownership-recheck') is None
+    if condition != 'no_review':
+        assert 'boot is recorded' in queue.recheck_job(store, jid)
+    if condition == 'journal_changed':
+        supervision.save(store, jid, dict(record, command_sha256='changed'), 'process')
+    elif condition == 'wrong_boot':
+        boot['boot_id'] = str(uuid.uuid4())
+    elif condition == 'new_live_pid':
+        monkeypatch.setattr(supervision, 'remaining', lambda identities: identities)
+    elif condition.startswith('unrelated'):
+        monkeypatch.delenv(desktop.ENV)
+        sibling = store.submit('smoke', {})
+        if condition == 'unrelated_running':
+            store.update_job(sibling, status='running')
+    elif condition == 'unreviewed_sibling':
+        store.update_job(store.submit('smoke', {}), status='running')
+    with ExitStack() as stack:
+        if condition == 'worker_locked':
+            lease = stack.enter_context((store.home / 'worker.lock').open('a+'))
+            fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if condition == 'no_close_request':
+            item.stop('Server stopping')
+        else:
+            request(item, 'close')
+        allowed = condition in {'reviewed', 'legacy', 'null_boot'}
+        assert item.tick('', True) is allowed
+        assert store.queue_snapshot()['paused'] is allowed
+        if allowed:
+            item.finish('')
+            assert desktop.read(item.root / 'status.json')['recovery_jobs'] == [jid]
+        else:
+            with pytest.raises(RuntimeError, match='owned jobs remain'):
+                item.finish('')
+            assert desktop.read(item.root / 'status.json')['phase'] == 'stopping'
+        assert store.job(jid)['status'] == 'running'
 
 
 def test_cancellation_reaps_owned_process_group_not_independent_work(tmp_path):

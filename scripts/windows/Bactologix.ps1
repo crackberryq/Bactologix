@@ -550,18 +550,20 @@ function Set-SetupSteps($View, [int]$Step) {
 }
 function Set-SetupPhase($View, [string]$State) {
     $View.State = $State; $View.Action = $null
-    $busy = $State -in @('working','launcher')
+    $desktop = $State -in @('launcher','closing','recovery_required')
+    $busy = $State -in @('working','launcher','closing')
     $script:AllowClose = -not $busy; $View.AllowClose = -not $busy
     $View.Primary.Visible = -not $busy; $View.Secondary.Visible = -not $busy
-    $View.Logs.Enabled = Test-Path -LiteralPath $script:Root
+    $View.Logs.Enabled = Test-Path -LiteralPath $View.LogRoot
+    $View.Logs.Text = if ($desktop) { 'Open session logs' } else { 'Open setup logs' }
     $View.Diagnostic.Visible = $State -eq 'error'
     $View.Bar.Visible = $busy -or $State -eq 'complete'
     $View.Bar.Style = if ($busy) { 'Marquee' } else { 'Continuous' }
     $View.Bar.Value = if ($State -eq 'complete') { 100 } else { 0 }
-    $View.StatusCard.BackColor = Setup-Color $(if ($State -in @('restart','error','paused')) { '#FFF5E4' } else { '#E9F4F0' })
-    $View.StepPanel.Visible = $State -ne 'launcher'
-    $View.Eyebrow.Text = if ($State -eq 'launcher') { 'YOUR WORKSPACE' } else { 'SETUP' }
-    $View.Footer.Text = if ($busy) { 'This can take several minutes. Keep this window open; downloads and checks may pause between updates.' } else { 'Existing samples, runs, outputs and databases are retained.' }
+    $View.StatusCard.BackColor = Setup-Color $(if ($State -in @('restart','error','paused','recovery_required')) { '#FFF5E4' } else { '#E9F4F0' })
+    $View.StepPanel.Visible = -not $desktop
+    $View.Eyebrow.Text = if ($desktop) { 'YOUR WORKSPACE' } else { 'SETUP' }
+    $View.Footer.Text = if ($desktop) { 'Session logs are available below.' } elseif ($busy) { 'This can take several minutes. Keep this window open; downloads and checks may pause between updates.' } else { 'Existing samples, runs, outputs and databases are retained.' }
     Set-SetupSteps $View $View.ActiveStep
     if ($State -eq 'launcher') { $View.Steps.Text = 'Starting your saved workspace. Your existing data stays in place.' }
     Update-SetupLayout $View
@@ -570,7 +572,7 @@ function Show-Stage($View, [string]$Title, [string]$Detail) {
     if ($View.State -notin @('working','launcher')) { Set-SetupPhase $View 'working' }
     $View.Heading.Text = $Title; $View.Detail.Text = $Detail
     $View.StatusTitle.Text = 'Working on this step'
-    $View.Logs.Enabled = Test-Path -LiteralPath $script:Root
+    $View.Logs.Enabled = Test-Path -LiteralPath $View.LogRoot
     if (-not $View.Form.Visible) { $View.Form.Show() }
     [Windows.Forms.Application]::DoEvents()
 }
@@ -720,9 +722,62 @@ function Close-OwnedBrowser([string]$Profile) {
     }
 }
 
+function Show-DesktopClosing($View, $Status = $null, $ReportedAt = $null) {
+    if ($View.State -ne 'closing') { Set-SetupPhase $View 'closing' }
+    $View.Heading.Text = 'Closing Bactologix'
+    $View.Detail.Text = 'Waiting for the desktop supervisor to close this session.'
+    $View.StatusTitle.Text = 'Session shutdown'
+    $age = if ($ReportedAt) { ([DateTime]::UtcNow - $ReportedAt).TotalSeconds }
+    $fresh = $null -ne $age -and $age -ge 0 -and $age -le 30
+    $View.Steps.Text = if (-not $Status) {
+        'Waiting for the supervisor to acknowledge the close request.'
+    } elseif (-not $fresh) {
+        'Waiting for an updated shutdown report from Ubuntu.'
+    } elseif ($Status.installing_update) {
+        'An application update is finishing before the desktop exits.'
+    } elseif ($Status.phase -eq 'recovery_required') {
+        'A job needs recovery. Waiting for the desktop supervisor to exit.'
+    } elseif ($null -eq $Status.jobs) {
+        'Waiting for the supervisor to report the remaining jobs.'
+    } elseif ($Status.jobs -eq 0) {
+        'No active jobs reported. Waiting for the desktop supervisor to exit.'
+    } elseif ($Status.jobs -eq 1) {
+        '1 job is still recorded as active for this session.'
+    } else {
+        "$($Status.jobs) jobs are still recorded as active for this session."
+    }
+    if (-not $View.Form.Visible) { $View.Form.Show() }
+    [Windows.Forms.Application]::DoEvents()
+}
 function Request-DesktopClose($View, [scriptblock]$Request) {
-    Show-Stage $View 'Closing Bactologix' 'Requesting a stop for this desktop session.'
+    Show-DesktopClosing $View
     & $Request 'confirm_close'
+}
+
+function Complete-DesktopExit($View, [string]$Directory, [string]$SessionId, [int]$ExitCode, $LastStatus = $null) {
+    if ($ExitCode -ne 0) { throw "Bactologix stopped unexpectedly. See $Directory\launcher.log ." }
+    # The terminal record can arrive between the last live poll and the WSL process exit.
+    $path = Join-Path $Directory 'status.json'
+    for ($attempt = 0; $attempt -lt 4; $attempt++) {
+        if ($attempt) { Start-Sleep -Milliseconds 100 }
+        $final = Read-Json $path
+        if ($final) { break }
+    }
+    if (-not $final) { $final = $LastStatus }
+    if (-not $final -or $final.session -cne $SessionId -or $final.phase -ne 'recovery_required') { return }
+    Set-SetupPhase $View 'recovery_required'
+    $View.Heading.Text = 'Job recovery required'
+    $View.Detail.Text = 'Your job records and session logs are available.'
+    $View.StatusTitle.Text = 'Next steps'
+    $View.Steps.Text = $final.reason
+    $View.Footer.Text = 'Jobs to review in Activity: ' + ($final.recovery_jobs -join ', ')
+    $View.Primary.Visible = $false
+    $View.Secondary.Text = 'Close'
+    $View.Form.AcceptButton = $View.Secondary
+    $View.Form.CancelButton = $View.Secondary
+    if (-not $View.Form.Visible) { $View.Form.Show() }
+    Update-SetupLayout $View
+    $null = Wait-SetupAction $View
 }
 
 function Save-Log($Task, [string]$Path) {
@@ -795,6 +850,7 @@ function Run-Desktop($View) {
     $id = [Guid]::NewGuid().ToString('N')
     $directory = Join-Path $script:Root "sessions\$id"
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
+    $View.LogRoot = $directory
     $linuxDirectory = Capture @('--distribution',$installed.distro,'--exec','wslpath','-u',$directory)
     $heartbeatState = @{gap=$null}
     $heartbeat = { Send-DesktopHeartbeat $directory $id $heartbeatState }
@@ -850,7 +906,7 @@ function Run-Desktop($View) {
                 $null = Start-Owned $browser @("--user-data-dir=$profile",'--disable-background-mode','--new-window',$status.url)
                 $presence.saw_owned_window = $false; $presence.exit_since = $null; $presence.missing_since = $null
             }
-            if ($opened -and -not $closing -and $status.phase -ne 'stopping') {
+            if ($opened -and -not $closing -and $status.phase -notin @('stopping','recovery_required')) {
                 $browserState = Browser-State $profile
                 $ownerState = Get-OwnedWindowState $window.Process $presence
                 $browserClosed = Update-BrowserPresence $presence $browserState $browserClock.Elapsed.TotalSeconds $ownerState
@@ -869,10 +925,9 @@ function Run-Desktop($View) {
                     throw 'The dedicated browser did not become ready. Check local browser policies; this session will stop.'
                 }
             }
-            if ($status.phase -eq 'stopping') {
+            if ($status.phase -in @('stopping','recovery_required')) {
                 $closing = $true
-                $message = if ($status.installing_update) { 'Finishing the application update safely before exit.' } else { 'Stopping only this session''s jobs and allowing cleanup. Other Ubuntu work stays running.' }
-                Show-Stage $View 'Closing Bactologix' $message
+                Show-DesktopClosing $View $status ([IO.File]::GetLastWriteTimeUtc((Join-Path $directory 'status.json')))
             }
             [Windows.Forms.Application]::DoEvents()
         }
@@ -886,7 +941,7 @@ function Run-Desktop($View) {
         }
         if ($closing -and -not $task.Process.HasExited) {
             # Keep the supervisor visible until owned work has actually stopped.
-            Show-Stage $View 'Stopping this session' 'Waiting for owned jobs to clean up. Other Ubuntu processes are untouched.'
+            Show-DesktopClosing $View
             while (-not $task.Process.WaitForExit(250)) { & $heartbeat; [Windows.Forms.Application]::DoEvents() }
         }
         Save-Log $task (Join-Path $directory 'launcher.log')
@@ -895,7 +950,7 @@ function Run-Desktop($View) {
             if ($window -and -not $window.Process.HasExited) { $null = $window.Process.CloseMainWindow() }
         }
     }
-    if ($task.Process.ExitCode -ne 0) { throw "Bactologix stopped unexpectedly. See $directory\launcher.log ." }
+    Complete-DesktopExit $View $directory $id $task.Process.ExitCode $status
 }
 function Invoke-SetupInterface($View) {
     Show-SetupWelcome $View

@@ -34,6 +34,14 @@ other desktop sessions and independently launched pipelines are untouched.
 We never shut down WSL or terminate a distribution. Shared WSL services can
 remain running for other applications even after Bactologix stops.
 
+If Activity → Job recovery → Check job status specifically asks you to restart
+WSL, finish or save work in every distribution first. Request Close Bactologix,
+then run wsl.exe --shutdown in Windows PowerShell. With an older launcher the
+closing screen can remain visible while waiting for this step. Reopen the same
+workspace and repeat Check job status. The recovery screen by itself does not
+establish whether the interrupted workflow completed. Install the matching Dev
+Windows setup over the existing Dev installation for the updated closing screen.
+
 Completed workflow results and Snakemake metadata remain in place. Reopen the
 saved run and review its log/readiness before continuing; an interrupted step
 may need to run again. Arbitrary file corruption is not automatically repaired.

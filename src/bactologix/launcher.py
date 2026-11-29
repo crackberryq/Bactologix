@@ -297,7 +297,7 @@ def finish_server(store, item, proc, reader, previous_term, desktop, url, restar
         if desktop and not restarting:
             try:
                 desktop.stop('Desktop session closing')
-                while desktop.jobs():
+                while not desktop.ready_to_exit():
                     desktop.publish(url)
                     time.sleep(.25)
             except Exception as exc:

@@ -266,13 +266,13 @@ public static class ControlFileFixture {
     Assert (-not (Update-BrowserPresence $presence $present 0 'running')) 'Unverified browser window was stopped'
     Assert (-not (Update-BrowserPresence $presence $absent 1 'exited')) 'A launcher stub was counted as the owner'
     Assert (-not (Update-BrowserPresence $presence $absent 3 'exited')) 'An exited launcher stub shortened the grace'
-    $savedStage = (Get-Item Function:Show-Stage).ScriptBlock
+    $savedClosing = (Get-Item Function:Show-DesktopClosing).ScriptBlock
     try {
         $script:CloseSequence = @()
-        function Show-Stage { param($View,$Title,$Detail) $script:CloseSequence += $Title }
+        function Show-DesktopClosing { param($View) $script:CloseSequence += 'progress' }
         Request-DesktopClose $null { param($Action) $script:CloseSequence += $Action }
-        Assert (($script:CloseSequence -join ',') -eq 'Closing Bactologix,confirm_close') 'Close did not show feedback before signalling the supervisor'
-    } finally { Set-Item Function:Show-Stage $savedStage }
+        Assert (($script:CloseSequence -join ',') -eq 'progress,confirm_close') 'Close did not show feedback before signalling the supervisor'
+    } finally { Set-Item Function:Show-DesktopClosing $savedClosing }
     Write-Output 'Control-file sharing, bounded retry, preservation and browser grace checks passed.'
 
     # Cancellation before an acknowledgement is not delivery. Exercise retries
@@ -370,6 +370,55 @@ public static class ControlFileFixture {
     Save-SetupPreview $view 'dev-welcome'
     Assert ($view.Brand.Width -le $view.Brand.MaximumSize.Width) 'Dev branding exceeded its sidebar width'
     $view.Brand.Text = 'Bactologix'
+    $closingView = New-Progress 'Desktop shutdown'
+    $views += $closingView
+    $closingView.LogRoot = $temporary
+    Set-SetupPhase $closingView 'launcher'
+    Show-DesktopClosing $closingView
+    Assert ($closingView.State -eq 'closing' -and $closingView.Bar.Visible -and -not $closingView.AllowClose) 'Active shutdown became dismissible'
+    Assert ($closingView.Steps.Text -match 'acknowledge' -and $closingView.Footer.Text -notmatch 'download') 'Shutdown displayed setup instructions'
+    $reported = @{session='owned';phase='stopping';jobs=2;installing_update=$false}
+    Show-DesktopClosing $closingView $reported ([DateTime]::UtcNow)
+    Assert ($closingView.Steps.Text -like '2 jobs*recorded*') 'Fresh shutdown record omitted the job count'
+    Show-DesktopClosing $closingView $reported ([DateTime]::UtcNow.AddMinutes(-2))
+    Assert ($closingView.Steps.Text -like '*updated shutdown report*') 'Stale job count described as current'
+    $reported.jobs = 1; $reported.installing_update = $true
+    Show-DesktopClosing $closingView $reported ([DateTime]::UtcNow)
+    Assert ($closingView.Steps.Text -match 'application update' -and -not $closingView.AllowClose) 'Application update received an unsafe closing state'
+    $reportPath = Join-Path $temporary 'status.json'
+    $savedWaitAction = (Get-Item Function:Wait-SetupAction).ScriptBlock
+    try {
+        $script:Dismissals = 0
+        function Wait-SetupAction {
+            param($View)
+            $script:Dismissals++
+            Assert ($View.Secondary.Visible -and $View.AllowClose -and -not $View.Primary.Visible -and -not $View.Bar.Visible) 'Terminal recovery still appears busy'
+            Assert ($View.Logs.Enabled -and $View.Logs.Text -eq 'Open session logs' -and $View.LogRoot -eq $temporary) 'Recovery omitted session logs'
+            Assert ($View.Steps.Text -match 'recorded proof' -and $View.Footer.Text -match 'job-123') 'Recovery omitted supervisor guidance or affected job'
+            $View.Secondary.PerformClick()
+            Assert ($View.Action -eq 'close') 'Recovery Close button did not dismiss the window'
+            return $View.Action
+        }
+        $terminal = @{session='other';phase='recovery_required';shutdown_confirmed=$false;jobs=1;recovery_jobs=@('job-123');reason='Check the recorded proof.'}
+        Write-Json $reportPath $terminal
+        Complete-DesktopExit $closingView $temporary 'owned' 0
+        $terminal.session='owned'; $terminal.phase='stopped'
+        Write-Json $reportPath $terminal
+        Complete-DesktopExit $closingView $temporary 'owned' 0
+        Assert ($script:Dismissals -eq 0) 'Another session or a clean shutdown opened a recovery dialog'
+        # Final publication can occur after the last observed stopping snapshot and before WaitForExit returns.
+        $terminal.phase='recovery_required'
+        Write-Json $reportPath $terminal
+        $failure = ''
+        try { Complete-DesktopExit $closingView $temporary 'owned' 8 } catch { $failure = $_.Exception.Message }
+        Assert ($failure -like '*launcher.log*' -and $script:Dismissals -eq 0) 'A nonzero launcher exit was hidden by a terminal snapshot'
+        Complete-DesktopExit $closingView $temporary 'owned' 0 $reported
+        Assert ($script:Dismissals -eq 1 -and $closingView.State -eq 'recovery_required') 'Missed final recovery record at child exit'
+        Remove-Item -LiteralPath $reportPath
+        Complete-DesktopExit $closingView $temporary 'owned' 0 $terminal
+        Assert ($script:Dismissals -eq 2) 'A brief final status read failure lost an observed matching recovery notice'
+    } finally { Set-Item Function:Wait-SetupAction $savedWaitAction }
+    $closingView.Form.Hide()
     # Exercise enlarged controls/text in a constrained display; content may scroll,
     # but the primary and close actions must stay inside the visible form.
     $large = New-Progress 'Bactologix enlarged-layout preview'; $views += $large

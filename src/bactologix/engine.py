@@ -397,10 +397,14 @@ class Context:
                 'source_commit': self.source_commit, 'started': now(), 'cleanup_confirmed': False,
                 'ownership_complete': True, 'native_boot': current_boot(),
                 'command_sha256': hashlib.sha256(json.dumps([str(x) for x in argv]).encode()).hexdigest()}
-        identities = ([{'pid': pid, 'created': created} for pid, created in sorted(guard.tree.members)]
-                      if guard is not None and guard.tree is not None else
-                      ([{'pid': self.native_record['pid'], 'created': self.native_record['created']}]
-                       if self.native_record['created'] is not None else []))
+        # Keep the original command as a recovery anchor after it exits. The
+        # remaining identities are its independently checked live descendants.
+        members = set()
+        if self.native_record['created'] is not None:
+            members.add((self.native_record['pid'], self.native_record['created']))
+        if guard is not None and guard.tree is not None:
+            members.update(guard.tree.members)
+        identities = [{'pid': pid, 'created': created} for pid, created in sorted(members)]
         if self.native_record.get('identities') != identities:
             self.native_record['identities'] = identities
             save(self.store, self.job['id'], self.native_record, 'process')

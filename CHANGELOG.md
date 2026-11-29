@@ -1,3 +1,9 @@
+## 0.1.0a157.dev1 — Track live workflow processes and recover the desktop
+
+Long runs can start thousands of short-lived helper processes. The execution monitor and its independent watchdog release identities after confirming those processes exited. The 8,192-process limit continues to guard the concurrently tracked live workload.
+
+When Job recovery has verified that the known processes exited and recorded the need for a restart, closing the desktop can return control to the user. The attempt stays available for a fresh ownership check after restart. The Windows launcher shows the remaining job count during ordinary cleanup and tells the user when a manual recovery step is needed.
+
 ## 0.1.0a156.dev1 — Share reviews of individual BaSIS catalog entries
 
 Collect references before review and record which revision or named part a colleague checked. Share the collection with its unreviewed entries, or return the reviews of a selected part.

@@ -110,31 +110,62 @@ def _prior_boot(previous, current):
                 and str(boot) != current['boot_id'])
 
 
+def _recheck_receipt(jid, record, boot):
+    digest = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+    return {'job_id': jid, 'record_sha256': digest, 'boot': boot}
+
+
+def reviewed_restart_required(store, jid):
+    """Revalidate an explicit ownership check while the caller holds the worker lease."""
+    import psutil
+    try:
+        receipt = snapshot(store, jid, 'ownership-recheck')
+        if not receipt:
+            return False
+        record = snapshot(store, jid, 'process')
+        current = current_boot()
+        return bool(current and record and record.get('job_id') == jid
+                    and record.get('ownership_complete') is False and record['cleanup_confirmed'] is False
+                    and (record.get('native_boot') is None or record['native_boot'] == current)
+                    and receipt == _recheck_receipt(jid, record, current)
+                    and not remaining(record['identities']))
+    except (OSError, ValueError, TypeError, psutil.Error):
+        return False
+
+
+def restart_instructions():
+    from .launcher import is_wsl
+    if is_wsl():
+        return ('Save or finish all work in every WSL distribution. In PowerShell run wsl.exe --shutdown '
+                'to stop all distributions. Reopen Bactologix and recheck job ownership in Activity.')
+    return 'Save other work, restart the computer, reopen Bactologix and recheck job ownership in Activity.'
+
+
 def _require_reboot_evidence(store, jid, record, enroll_legacy):
     """Known PIDs have exited, but the former worker could not enumerate every child."""
     current = current_boot()
     previous = record.get('native_boot')
     if current and record.get('job_id') == jid:
+        expected = _recheck_receipt(jid, record, current)
         if previous is None:
             # Only an explicit check under the exclusive lease may establish this
             # baseline for older releases. Bind it to this exact ownership journal.
-            digest = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
             receipt = snapshot(store, jid, 'ownership-recheck') or {}
-            if receipt.get('job_id') == jid and receipt.get('record_sha256') == digest:
+            if receipt.get('job_id') == jid and receipt.get('record_sha256') == expected['record_sha256']:
                 previous = receipt.get('boot')
             elif enroll_legacy:
-                save(store, jid, {'job_id': jid, 'record_sha256': digest, 'boot': current}, 'ownership-recheck')
                 previous = current
         if _prior_boot(previous, current):
             return
         if previous == current:
-            from .launcher import is_wsl
-            restart = ('Save other WSL work and close Bactologix. Run wsl.exe --shutdown in PowerShell '
-                       'to stop all WSL distributions, then reopen Bactologix and check this job again.'
-                       if is_wsl() else 'After other work finishes, restart the computer and check this job again.')
+            # Native jobs that already recorded their boot still need proof
+            # that someone explicitly reviewed this exact attempt before exit.
+            if enroll_legacy and snapshot(store, jid, 'ownership-recheck') != expected:
+                save(store, jid, expected, 'ownership-recheck')
             raise MonitoringInterrupted(
                 'The known processes have exited, but the native process list was incomplete. '
-                'This boot is recorded. ' + restart,
+                'This boot is recorded. Request a Bactologix close. If its closing window remains visible, '
+                'you can proceed with the restart while it is open. ' + restart_instructions(),
                 cleanup_confirmed=False)
     raise MonitoringInterrupted('The worker lock is free, but the native process list was incomplete. '
                                 'Exit of all native processes is unconfirmed.', cleanup_confirmed=False)

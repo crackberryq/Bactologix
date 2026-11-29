@@ -323,6 +323,7 @@ class Session:
         self.proof_path = _lease_path(store, key)
         self.pulse_path = self.proof_path.with_suffix('.pulse.json')
         self.stop_recorded = False
+        self.recovery_jobs = []
         self.status_blocked_since = None
         self.publish('')
 
@@ -414,7 +415,7 @@ class Session:
         # A Windows scanner can hold the previous file open across os.replace.
         # Live polls can publish the newest snapshot on the next tick. At exit
         # there is no next tick, so allow a short final retry before reporting it.
-        final = value['phase'] in {'stopped', 'error'}
+        final = value['phase'] in {'stopped', 'error', 'recovery_required'}
         final_deadline = time.monotonic() + 2.0 if final else None
         while True:
             try:
@@ -607,7 +608,22 @@ class Session:
         if self.phase == 'stopping':
             self.stop(self.reason)
         self.publish(url)
-        return self.phase in {'stopping', 'stopped'} and not self.jobs()
+        return self.phase in {'stopping', 'stopped'} and self.ready_to_exit()
+
+    def ready_to_exit(self):
+        jobs = self.jobs()
+        self.recovery_jobs = []
+        if not jobs:
+            return True
+        if self.phase != 'stopping':
+            return False
+        request = read(self.root / 'request.json')
+        if (not isinstance(request, dict) or request.get('session') != self.key
+                or request.get('action') not in {'close', 'confirm_close'} or not request.get('nonce')):
+            return False
+        from .queue import fence_reviewed_restart
+        self.recovery_jobs = fence_reviewed_restart(self.store, self.key, jobs)
+        return bool(self.recovery_jobs)
 
     def record_contended_lease(self):
         """Bridge an observed, continuous Windows owner across a failed SQLite poll."""
@@ -695,8 +711,18 @@ class Session:
                 time.sleep(.3 if ongoing else min(.3, remaining))
 
     def finish(self, url):
-        if self.jobs():
+        if not self.ready_to_exit():
             raise RuntimeError('Desktop shutdown cannot be confirmed while owned jobs remain active.')
+        if self.recovery_jobs:
+            from .supervision import restart_instructions
+            reason = ('The desktop has closed. The listed attempts require a restart to verify native cleanup. '
+                      + restart_instructions())
+            self.write_status({'session': self.key, 'phase': 'recovery_required', 'url': url,
+                               'jobs': len(self.recovery_jobs), 'recovery_jobs': self.recovery_jobs,
+                               'shutdown_confirmed': False, 'reason': reason})
+            # Keep the stopped lease and durable submission fence in place. The
+            # next ownership check decides the attempts' outcome after reboot.
+            return
         self.gate('stopped')
         self.publish(url)
         self.proof_path.unlink(missing_ok=True)

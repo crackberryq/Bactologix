@@ -28,7 +28,12 @@ class OwnedTree:
     def remember(self, process):
         identity = (process.pid, process.create_time())
         if len(self.members) >= MAX_MEMBERS and identity not in self.members:
-            raise SuspensionError('The workflow process tree exceeds the safe monitoring limit.')
+            # Other members may have exited since discovery began.
+            self.prune_exited()
+            if not self.alive(process, identity):
+                return identity
+            if len(self.members) >= MAX_MEMBERS:
+                raise SuspensionError(f'The live workflow process tree exceeds the safe monitoring limit of {MAX_MEMBERS} processes.')
         self.members[identity] = process
         return identity
 
@@ -38,6 +43,14 @@ class OwnedTree:
         except psutil.NoSuchProcess:
             return False
 
+    def prune_exited(self):
+        # An unreachable parent is not proof that its children exited. Check
+        # each identity separately, including descendants that were reparented.
+        for identity, process in list(self.members.items()):
+            if not self.alive(process, identity):
+                del self.members[identity]
+                self.stopped_by_us.discard(identity)
+
     def refresh(self):
         try:
             return self._refresh()
@@ -46,17 +59,20 @@ class OwnedTree:
             raise
 
     def _refresh(self):
+        self.prune_exited()
         for identity, process in list(self.members.items()):
-            if not self.alive(process, identity):
-                continue
             try:
                 for child in process.children(recursive=True):
-                    self.remember(child)
+                    try:
+                        self.remember(child)
+                    except psutil.NoSuchProcess:
+                        continue
             except psutil.NoSuchProcess:
                 continue
             except psutil.AccessDenied as exc:
                 raise SuspensionError('Cannot inspect an owned workflow process.') from exc
-        return {key: process for key, process in self.members.items() if self.alive(process, key)}
+        self.prune_exited()
+        return self.members.copy()
 
     def freeze(self, *, timeout=2.0):
         # Give the known processes their acknowledgement window after discovery.
@@ -163,19 +179,27 @@ class OwnerWatch:
     def publish(self):
         if self.process.poll() is not None:
             raise SuspensionError('The independent storage safety monitor stopped unexpectedly.')
-        pending = [key for key in self.tree.members if key not in self.sent]
-        for start in range(0, len(pending), 80):
-            batch = pending[start:start + 80]
-            data = (json.dumps({'root': self.tree.root_identity, 'members': batch}, separators=(',', ':')) + '\n').encode()
-            if len(data) > 4096:
-                raise SuspensionError('The ownership record exceeds the safe pipe limit.')
-            try:
-                written = os.write(self.write_fd, data)
-            except (BlockingIOError, BrokenPipeError):
-                raise SuspensionError('The independent storage safety monitor is not receiving updates.') from None
-            if written != len(data):
-                raise SuspensionError('The storage safety monitor received an incomplete ownership record.')
-            self.sent.update(batch)
+        # Retire only identities proven gone. The watcher keeps all other
+        # members if the worker exits between any two atomic delta messages.
+        changes = [('exited', self.sent.difference(self.tree.members)),
+                   ('members', self.tree.members.keys() - self.sent)]
+        for field, changeset in changes:
+            pending = list(changeset)
+            for start in range(0, len(pending), 80):
+                batch = pending[start:start + 80]
+                data = (json.dumps({'root': self.tree.root_identity, field: batch}, separators=(',', ':')) + '\n').encode()
+                if len(data) > 4096:
+                    raise SuspensionError('The ownership record exceeds the safe pipe limit.')
+                try:
+                    written = os.write(self.write_fd, data)
+                except (BlockingIOError, BrokenPipeError):
+                    raise SuspensionError('The independent storage safety monitor is not receiving updates.') from None
+                if written != len(data):
+                    raise SuspensionError('The storage safety monitor received an incomplete ownership record.')
+                if field == 'exited':
+                    self.sent.difference_update(batch)
+                else:
+                    self.sent.update(batch)
 
     def close(self, clean=False):
         if self.write_fd is None:
@@ -245,7 +269,10 @@ def watch(fd):
                     disarmed = True
                     break
                 root = value['root']
-                members.update(tuple(item) for item in value['members'])
+                if 'exited' in value:
+                    members.difference_update(tuple(item) for item in value['exited'])
+                else:
+                    members.update(tuple(item) for item in value['members'])
                 if len(members) > MAX_MEMBERS:
                     break
             except (ValueError, TypeError, KeyError, AttributeError):
