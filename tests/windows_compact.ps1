@@ -71,7 +71,9 @@ try {
     $inputFile = Join-Path $fixtureDir 'fixture.diskpart.txt'
     $commands = @("create vdisk file=`"$dynamicFile`" maximum=32 type=expandable",
                   "create vdisk file=`"$fixedFile`" maximum=32 type=fixed", 'exit')
-    [IO.File]::WriteAllLines($inputFile, $commands, [Text.Encoding]::Unicode)
+    # DiskPart reads its script using the Windows system code page. A UTF-16
+    # BOM makes it print command help instead of creating the fixtures.
+    [IO.File]::WriteAllLines($inputFile, $commands, [Text.Encoding]::Default)
     $output = & (Join-Path ([Environment]::SystemDirectory) 'diskpart.exe') /s $inputFile
     Assert-Reclaim ($LASTEXITCODE -eq 0 -and [IO.File]::Exists($dynamicFile) -and [IO.File]::Exists($fixedFile)) (
         "Could not create temporary test disks: " + ($output -join ' '))
