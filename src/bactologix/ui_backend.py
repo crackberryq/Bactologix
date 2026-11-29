@@ -6,6 +6,7 @@ import copy
 from functools import lru_cache
 import getpass
 import json
+import os
 from pathlib import Path
 import shlex
 import webbrowser
@@ -216,6 +217,7 @@ def snapshot(store, *, cached=False):
     hardware_panel = hardware.panel(store)
     result = {"channel": store.channel, "application_title": "Bactologix Dev" if store.channel == "dev" else "Bactologix", "version": __version__, "workspace": str(store.home), "workspace_label": workspace_label(), "doctor": doctor(store),
             "desktop_close_available": desktop.close_directory() is not None,
+            "wsl_distribution": os.environ.get("WSL_DISTRO_NAME"),
             "notifications": notifications.panel(store, jobs, runs),
             "setup_overview": {t: setup_state.overview(store, t) for t in PIPELINES},
             "pipelines": PIPELINES, "installs": [installation_status(i, jobs, store) for i in store.all("installs")],
@@ -343,6 +345,13 @@ def dispatch(store, kind, p):
     """Only named UI commands are allowed. Browser-supplied objects are not trusted."""
     if not isinstance(p, dict):
         raise ValueError("Invalid action payload")
+    if kind in {'inspect_disk_maintenance', 'request_disk_maintenance'}:
+        if p:
+            raise ValueError('Windows disk maintenance takes no parameters.')
+        if kind == 'request_disk_maintenance':
+            updates.assert_current(store)
+        return {'disk_maintenance': desktop.disk_maintenance(store, request=kind == 'request_disk_maintenance'),
+                'keep_modal': True}
     if kind == 'close_desktop':
         if p:
             raise ValueError('The desktop close request takes no parameters.')
@@ -381,7 +390,7 @@ def dispatch(store, kind, p):
     isolate_readonly = (isolate_actions.ACTIONS - {'preview_isolate_export', 'start_isolate_export'}) | {'inspect_output_files', 'open_output_folder'}
     # Workflow submission checks the current application in enqueue_workflows;
     # Store.submit checks for a competing update inside its write transaction.
-    if kind not in {"workflow", "refresh", "job_log", "download_log", "job_metrics", "download_metrics", "support_preview", "download_support", "preview_result_delivery", "copy_run_results", "email_results", "open_support", "open_report", "open_original", "inspect_run", "inspect_methods", "download_methods", "inspect_results", "download_result", "open_result_report", "inspect_storage", "inspect_storage_cleanup", "inspect_storage_cleanup_receipt", "download_storage", "inspect_compatibility", "download_compatibility", "compare_saved_runs", "download_comparison", "preview_samples", "refresh_app_releases", "cancel_job"} | isolate_readonly:
+    if kind not in {"workflow", "refresh", "job_log", "download_log", "job_metrics", "download_metrics", "support_preview", "download_support", "preview_result_delivery", "copy_run_results", "email_results", "open_support", "open_report", "open_original", "inspect_run", "inspect_methods", "download_methods", "inspect_results", "download_result", "open_result_report", "inspect_storage", "inspect_storage_cleanup", "inspect_storage_cleanup_receipt", "inspect_cleanup_outcome", "download_storage", "inspect_compatibility", "download_compatibility", "compare_saved_runs", "download_comparison", "preview_samples", "refresh_app_releases", "cancel_job"} | isolate_readonly:
         updates.assert_current(store)
         if updates.status(store)["active_job"]:
             raise ValueError("Bactologix is updating. Wait for the result and restart the application.")
@@ -846,6 +855,14 @@ def dispatch(store, kind, p):
         return {'storage': storage.panel(store), 'keep_modal': True}
     if kind == 'inspect_storage_cleanup':
         return {'storage_cleanup': storage_cleanup.panel(store), 'keep_modal': True}
+    if kind == 'inspect_cleanup_outcome':
+        if set(p) != {'id'} or not isinstance(p['id'], str):
+            raise ValueError('Choose a cleanup receipt.')
+        with store.connect() as db:
+            row = db.execute("SELECT json_extract(body, '$.windows_reclaim') FROM items "
+                             "WHERE kind='storage_cleanup_receipts' AND id=?", (p['id'],)).fetchone()
+        return {'cleanup_outcome': {'id': p['id'], 'windows_reclaim': json.loads(row[0]) if row and row[0] else None},
+                'keep_modal': True}
     if kind == 'inspect_storage_cleanup_receipt':
         return {'cleanup_receipt': storage_cleanup.receipt(store, p.get('id')), 'keep_modal': True}
     if kind == 'preview_storage_cleanup':

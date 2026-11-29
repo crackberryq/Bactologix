@@ -286,3 +286,94 @@ def test_owned_waiting_worker_exits_without_touching_other_worker_lock(tmp_path)
                     fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
         finally:
             if worker.poll() is None: worker.kill(); worker.wait()
+
+
+def maintenance_session(tmp_path, monkeypatch):
+    store = Store(tmp_path / 'workspace')
+    item = session(tmp_path, store)
+    monkeypatch.setenv(desktop.ENV, item.key)
+    monkeypatch.setenv(desktop.STORAGE_SESSION_DIR, str(item.root))
+    monkeypatch.setenv('WSL_DISTRO_NAME', 'Custom Ubuntu')
+    desktop.atomic(item.root / 'capabilities.json', {'session': item.key, 'compact_workspace_disk': 1})
+    return store, item
+
+
+def test_disk_maintenance_explicitly_arms_only_finished_idle_session(tmp_path, monkeypatch):
+    from bactologix.ui_backend import dispatch
+    store, item = maintenance_session(tmp_path, monkeypatch)
+    assert dispatch(store, 'inspect_disk_maintenance', {})['disk_maintenance'] == {
+        'available': True, 'distribution': 'Custom Ubuntu', 'busy': False}
+    assert not (item.root / 'reclaim-request.json').exists()
+    with pytest.raises(ValueError, match='no parameters'):
+        dispatch(store, 'request_disk_maintenance', {'disk': 'other'})
+    assert dispatch(store, 'request_disk_maintenance', {})['disk_maintenance']['requested']
+    signal = desktop.read(item.root / 'reclaim-request.json')
+    assert signal == {'action': 'compact_workspace_disk', 'session': item.key, 'nonce': signal['nonce']}
+    assert uuid.UUID(hex=signal['nonce']).hex == signal['nonce']
+    with pytest.raises(ValueError, match='closing'):
+        store.submit('smoke', {})
+    assert item.tick('', True)
+    assert 'reclaim_nonce' not in desktop.read(item.root / 'status.json')
+    item.finish('')
+    status = desktop.read(item.root / 'status.json')
+    assert status['phase'] == 'stopped' and status['jobs'] == 0 and status['installing_update'] is False
+    assert status['reclaim_nonce'] == signal['nonce']
+
+
+@pytest.mark.parametrize('kind,job_status', [('workflow', 'queued'), ('workflow', 'running'), ('app_update', 'running')])
+def test_disk_maintenance_refuses_all_workspace_work(tmp_path, monkeypatch, kind, job_status):
+    store, item = maintenance_session(tmp_path, monkeypatch)
+    monkeypatch.delenv(desktop.ENV)
+    jid = store.submit(kind, {'run_id': 'fixture'} if kind == 'workflow' else {})
+    if job_status == 'running':
+        with store.connect() as db:
+            db.execute("UPDATE jobs SET status='running' WHERE id=?", (jid,))
+    monkeypatch.setenv(desktop.ENV, item.key)
+    assert desktop.disk_maintenance(store)['busy']
+    with pytest.raises(ValueError, match='Finish or cancel'):
+        desktop.disk_maintenance(store, request=True)
+    assert not (item.root / 'reclaim-request.json').exists()
+    assert not item.tick('', True)
+    assert not store.job(jid)['cancel'] and store.job(jid)['status'] == job_status
+
+
+def test_disk_maintenance_suppressed_if_external_work_appears_before_exit(tmp_path, monkeypatch):
+    store, item = maintenance_session(tmp_path, monkeypatch)
+    desktop.disk_maintenance(store, request=True)
+    monkeypatch.delenv(desktop.ENV)
+    external = store.submit('smoke', {})
+    assert item.tick('', True)
+    item.finish('')
+    assert 'reclaim_nonce' not in desktop.read(item.root / 'status.json')
+    assert store.job(external)['status'] == 'queued' and not store.job(external)['cancel']
+
+
+def test_disk_maintenance_older_launchers_and_regular_close(tmp_path, monkeypatch):
+    store, item = maintenance_session(tmp_path, monkeypatch)
+    for marker in ({'session': item.key, 'compact_workspace_disk': True},
+                   {'session': uuid.uuid4().hex, 'compact_workspace_disk': 1}, {}):
+        desktop.atomic(item.root / 'capabilities.json', marker)
+        assert not desktop.disk_maintenance(store)['available']
+        with pytest.raises(ValueError, match='does not provide'):
+            desktop.disk_maintenance(store, request=True)
+    # An old, stray sidecar never grants the host permission on normal closure.
+    desktop.atomic(item.root / 'reclaim-request.json',
+                   {'session': item.key, 'nonce': uuid.uuid4().hex, 'action': 'compact_workspace_disk'})
+    desktop.request_close()
+    assert item.tick('', True)
+    item.finish('')
+    assert 'reclaim_nonce' not in desktop.read(item.root / 'status.json')
+    monkeypatch.delenv('WSL_DISTRO_NAME')
+    with pytest.raises(ValueError, match='WSL'):
+        desktop.disk_maintenance(store)
+
+
+def test_cleanup_outcome_returns_only_recorded_windows_measurements(tmp_path):
+    from bactologix.ui_backend import dispatch
+    store = Store(tmp_path / 'workspace')
+    receipt = {'id': 'test-receipt', 'deleted_paths': ['/retained-locally'],
+               'windows_reclaim': {'trim_status': 'completed', 'host_change_bytes': 12345}}
+    store.put('storage_cleanup_receipts', receipt['id'], receipt)
+    result = dispatch(store, 'inspect_cleanup_outcome', {'id': receipt['id']})
+    assert result['cleanup_outcome'] == {'id': receipt['id'], 'windows_reclaim': receipt['windows_reclaim']}
+    assert dispatch(store, 'inspect_cleanup_outcome', {'id': 'legacy'})['cleanup_outcome']['windows_reclaim'] is None

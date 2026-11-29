@@ -418,6 +418,53 @@ public static class ControlFileFixture {
         Complete-DesktopExit $closingView $temporary 'owned' 0 $terminal
         Assert ($script:Dismissals -eq 2) 'A brief final status read failure lost an observed matching recovery notice'
     } finally { Set-Item Function:Wait-SetupAction $savedWaitAction }
+    # Dispatch only the reviewed Windows helper, once, after a matching verified close.
+    $reclaimDir = Join-Path $temporary 'reclaim session'
+    New-Item -ItemType Directory $reclaimDir | Out-Null
+    $receiptPath = Join-Path $reclaimDir 'reclaim-dispatched.json'
+    $intentPath = Join-Path $reclaimDir 'reclaim-request.json'
+    $closePath = Join-Path $reclaimDir 'status.json'
+    $fixture = Join-Path $reclaimDir 'safe fixture.ps1'
+    Set-Content -LiteralPath $fixture -Value 'param([string]$Distribution) $global:ReclaimTestCalls += $Distribution'
+    $global:ReclaimTestCalls = @()
+    $openHelper = (Get-Item Function:Open-WorkspaceDiskHelper).ScriptBlock
+    try {
+        function Open-WorkspaceDiskHelper { return [IO.File]::OpenRead($fixture) }
+        $nonce = [Guid]::NewGuid().ToString('N')
+        $distro = 'Ubuntu registered fixture'
+        $intent = @{session='owned';action='compact_workspace_disk';nonce=$nonce;distribution='untrusted distro';path='untrusted.exe'}
+        $closed = @{session='owned';phase='stopped';jobs=0;installing_update=$false;reclaim_nonce=$nonce}
+        Write-Json $intentPath $intent
+        foreach ($case in @(
+                @{session='other'},@{phase='stopping'},@{jobs=1},@{jobs=$null},@{jobs='0'},
+                @{installing_update=$true},@{installing_update=$null},@{reclaim_nonce='mismatch'},
+                @{reclaim_nonce=[Guid]::NewGuid().ToString('N')})) {
+            $statusCase = $closed.Clone()
+            foreach ($key in $case.Keys) { $statusCase[$key] = $case[$key] }
+            Write-Json $closePath $statusCase
+            Complete-DesktopExit $closingView $reclaimDir 'owned' 0 $null $distro
+        }
+        Remove-Item -LiteralPath $closePath
+        Complete-DesktopExit $closingView $reclaimDir 'owned' 0 $closed $distro
+        Write-Json $closePath $closed
+        $caughtExit = $false
+        try { Complete-DesktopExit $closingView $reclaimDir 'owned' 8 $null $distro } catch { $caughtExit = $true }
+        Assert $caughtExit 'An unsuccessful exit was silently accepted for disk maintenance'
+        foreach ($badIntent in @(@{session='other';action='compact_workspace_disk';nonce=$nonce},
+                                 @{session='owned';action='close';nonce=$nonce})) {
+            Write-Json $intentPath $badIntent
+            Complete-DesktopExit $closingView $reclaimDir 'owned' 0 $null $distro
+        }
+        Assert ($global:ReclaimTestCalls.Count -eq 0 -and -not (Test-Path $receiptPath)) 'Unconfirmed close or mismatched intent dispatched the helper'
+        Write-Json $intentPath $intent
+        Complete-DesktopExit $closingView $reclaimDir 'owned' 0 $null $distro
+        Complete-DesktopExit $closingView $reclaimDir 'owned' 0 $null $distro
+        Assert ($global:ReclaimTestCalls.Count -eq 1 -and $global:ReclaimTestCalls[0] -ceq $distro) 'Disk maintenance did not use the installation distro exactly once'
+        Assert ((Read-Json $receiptPath).nonce -ceq $nonce -and -not (Test-Path $intentPath)) 'Disk maintenance did not consume the matching request'
+    } finally {
+        Set-Item Function:Open-WorkspaceDiskHelper $openHelper
+        Remove-Variable -Name ReclaimTestCalls -Scope Global
+    }
     $closingView.Form.Hide()
     # Exercise enlarged controls/text in a constrained display; content may scroll,
     # but the primary and close actions must stay inside the visible form.
@@ -506,5 +553,4 @@ public static class ControlFileFixture {
     foreach ($view in $views) { $view.AllowClose=$true; $view.Form.Close(); $view.Form.Dispose() }
 }
 
-
-
+& (Join-Path $PSScriptRoot 'windows_compact.ps1')

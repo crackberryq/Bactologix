@@ -1,4 +1,5 @@
 """Build the Windows bootstrap from reviewed source and the app's own brand."""
+import hashlib
 from pathlib import Path
 import zipfile
 
@@ -17,6 +18,9 @@ def build(root, destination, channel="stable", wheel=None):
         for name, path in sorted(files.items()):
             output_name = name.replace('Bactologix', 'Bactologix-Dev') if channel == 'dev' else name
             payload = path.read_bytes()
+            if name == "Bactologix.ps1":
+                helper_hash = hashlib.sha256(files["Compact-WorkspaceDisk.ps1"].read_bytes()).hexdigest()
+                payload = payload.replace(b"__COMPACT_HELPER_SHA256__", helper_hash.encode("ascii"))
             if channel == 'dev' and name.startswith('Bactologix') and path.suffix in {'.ps1','.cmd','.vbs'}:
                 payload = payload.decode().replace('Bactologix','Bactologix-Dev').replace('bactologix.cli','bactologix.dev_cli').replace("'brand.ico','brand.png'", "'brand.ico','brand.png','dev-package.json','" + Path(wheel).name + "'").replace("'--install-conda','--upgrade-app'","'--dev','--install-conda','--upgrade-app'").encode()
             folder = 'Bactologix-Dev/' if channel == 'dev' else 'Bactologix/'
@@ -26,7 +30,7 @@ def build(root, destination, channel="stable", wheel=None):
             info.compress_type = zipfile.ZIP_STORED
             archive.writestr(info, payload)
         if channel == 'dev' and wheel:
-            import hashlib,json
+            import json
             wheel=Path(wheel)
             content = wheel.read_bytes()
             extra = {wheel.name: content, 'dev-package.json': json.dumps({'wheel':wheel.name,'sha256':hashlib.sha256(content).hexdigest()}, sort_keys=True).encode('utf-8')}

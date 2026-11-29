@@ -163,7 +163,7 @@ function Install-UbuntuForCurrentUser($View, [string]$Name) {
 }
 function Save-SetupFiles {
     New-Item -ItemType Directory -Force -Path $script:Root | Out-Null
-    foreach ($name in @('Bactologix.ps1','Bactologix.vbs','Bactologix.cmd','Bactologix-Setup.cmd','install_bactologix.py','windows_capacity.ps1','Watch-WindowsStorage.ps1','brand.ico','brand.png')) {
+    foreach ($name in @('Bactologix.ps1','Bactologix.vbs','Bactologix.cmd','Bactologix-Setup.cmd','install_bactologix.py','windows_capacity.ps1','Watch-WindowsStorage.ps1','Compact-WorkspaceDisk.ps1','brand.ico','brand.png')) {
         $source = Join-Path $PSScriptRoot $name; $target = Join-Path $script:Root $name
         if ([IO.Path]::GetFullPath($source) -ne [IO.Path]::GetFullPath($target)) { Copy-Item -LiteralPath $source -Destination $target -Force }
     }
@@ -754,7 +754,51 @@ function Request-DesktopClose($View, [scriptblock]$Request) {
     & $Request 'confirm_close'
 }
 
-function Complete-DesktopExit($View, [string]$Directory, [string]$SessionId, [int]$ExitCode, $LastStatus = $null) {
+function Open-WorkspaceDiskHelper {
+    $path = Join-Path $script:Root 'Compact-WorkspaceDisk.ps1'
+    $stream = $null
+    try {
+        # Hold a read-only share across verification and execution.
+        $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+        if ((Get-FileHash -InputStream $stream -Algorithm SHA256 -ErrorAction Stop).Hash -ieq '__COMPACT_HELPER_SHA256__') {
+            return $stream
+        }
+    } catch { Write-Verbose "Could not verify the installed disk helper: $_" }
+    if ($stream) { $stream.Dispose() }
+}
+function Publish-WorkspaceDiskCapability([string]$Directory, [string]$SessionId) {
+    $helper = Open-WorkspaceDiskHelper
+    if (-not $helper) { return }
+    try {
+        Write-Json (Join-Path $Directory 'capabilities.json') @{session=$SessionId;compact_workspace_disk=1}
+    } catch { Write-Verbose "Could not advertise Windows disk maintenance: $_" }
+    finally { $helper.Dispose() }
+}
+function Complete-WorkspaceDiskRequest($View, [string]$Directory, [string]$SessionId, $Final, [string]$Distribution) {
+    # Only the supervisor can confirm it closed after a workspace-wide idle check.
+    if (-not $Distribution -or $Final.session -isnot [string] -or $Final.session -cne $SessionId -or
+        $Final.phase -isnot [string] -or $Final.phase -cne 'stopped' -or
+        ($Final.jobs -isnot [int] -and $Final.jobs -isnot [long]) -or $Final.jobs -ne 0 -or
+        $Final.installing_update -isnot [bool] -or $Final.installing_update -or
+        $Final.reclaim_nonce -isnot [string] -or $Final.reclaim_nonce -cnotmatch '\A[0-9a-f]{32}\z') { return }
+
+    $requestPath = Join-Path $Directory 'reclaim-request.json'
+    $request = Read-Json $requestPath
+    if ($request.session -isnot [string] -or $request.session -cne $SessionId -or
+        $request.action -isnot [string] -or $request.action -cne 'compact_workspace_disk' -or
+        $request.nonce -isnot [string] -or $request.nonce -cne $Final.reclaim_nonce) { return }
+
+    $helper = Open-WorkspaceDiskHelper
+    if (-not $helper) { throw 'Windows disk maintenance could not start. Reinstall the matching desktop launcher and reopen your workspace.' }
+    try {
+        # File.Move refuses to overwrite an existing receipt. Only one dispatcher can claim the request.
+        [IO.File]::Move($requestPath, (Join-Path $Directory 'reclaim-dispatched.json'))
+        if ($View.Form.Visible) { $View.Form.Hide() }
+        & $helper.Name -Distribution $Distribution
+    } finally { $helper.Dispose() }
+}
+
+function Complete-DesktopExit($View, [string]$Directory, [string]$SessionId, [int]$ExitCode, $LastStatus = $null, [string]$Distribution = '') {
     if ($ExitCode -ne 0) { throw "Bactologix stopped unexpectedly. See $Directory\launcher.log ." }
     # The terminal record can arrive between the last live poll and the WSL process exit.
     $path = Join-Path $Directory 'status.json'
@@ -763,7 +807,8 @@ function Complete-DesktopExit($View, [string]$Directory, [string]$SessionId, [in
         $final = Read-Json $path
         if ($final) { break }
     }
-    if (-not $final) { $final = $LastStatus }
+    if ($final) { Complete-WorkspaceDiskRequest $View $Directory $SessionId $final $Distribution }
+    else { $final = $LastStatus }
     if (-not $final -or $final.session -cne $SessionId -or $final.phase -ne 'recovery_required') { return }
     Set-SetupPhase $View 'recovery_required'
     $View.Heading.Text = 'Job recovery required'
@@ -851,6 +896,7 @@ function Run-Desktop($View) {
     $directory = Join-Path $script:Root "sessions\$id"
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
     $View.LogRoot = $directory
+    Publish-WorkspaceDiskCapability $directory $id
     $linuxDirectory = Capture @('--distribution',$installed.distro,'--exec','wslpath','-u',$directory)
     $heartbeatState = @{gap=$null}
     $heartbeat = { Send-DesktopHeartbeat $directory $id $heartbeatState }
@@ -950,7 +996,7 @@ function Run-Desktop($View) {
             if ($window -and -not $window.Process.HasExited) { $null = $window.Process.CloseMainWindow() }
         }
     }
-    Complete-DesktopExit $View $directory $id $task.Process.ExitCode $status
+    Complete-DesktopExit $View $directory $id $task.Process.ExitCode $status $installed.distro
 }
 function Invoke-SetupInterface($View) {
     Show-SetupWelcome $View

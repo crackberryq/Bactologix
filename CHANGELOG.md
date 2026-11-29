@@ -1,3 +1,7 @@
+## 0.1.0a158.dev1 — Reclaim Windows space after Ubuntu cleanup
+
+After deleting eligible files from the Ubuntu workspace, cleanup asks Ubuntu to release unused disk blocks and reports the measured change on the Windows drive when available. The Windows desktop offers offline reclamation for the registered Ubuntu virtual disk when additional space is needed.
+
 ## 0.1.0a157.dev1 — Track live workflow processes and recover the desktop
 
 Long runs can start thousands of short-lived helper processes. The execution monitor and its independent watchdog release identities after confirming those processes exited. The 8,192-process limit continues to guard the concurrently tracked live workload.

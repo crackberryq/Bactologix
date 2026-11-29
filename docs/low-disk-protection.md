@@ -13,8 +13,9 @@ A measured low-space event during managed setup can still trigger a workspace st
 1. Open **Jobs & progress** and read the storage notice. Identify the drive
    that reached the threshold and wait for active tools to exit.
 2. Make space on the affected drive. Keep the files and logs for any run you
-   intend to resume. Removing files inside Ubuntu may leave the Windows virtual
-   disk at its previous size.
+   intend to resume. After deleting old Ubuntu results, check **Cleanup history**
+   for the change in Windows free space. If the Windows drive is still low,
+   choose **Windows disk maintenance** in the notice after the workspace is idle.
 3. Choose **Recheck and clear storage stop**. Bactologix measures the original
    storage locations again. Each protected filesystem must have more than 5 GiB available to clear a workspace stop.
 4. Review the saved run and choose **Run / resume** when ready. The queue

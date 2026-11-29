@@ -294,6 +294,53 @@ def request_close():
         temporary.unlink(missing_ok=True)
 
 
+def _workspace_has_jobs(db):
+    return bool(db.execute("SELECT 1 FROM jobs WHERE status IN ('queued','running') LIMIT 1").fetchone())
+
+
+def disk_maintenance(store, *, request=False):
+    """Offer local Windows maintenance only from a capable, idle desktop."""
+    distribution = os.environ.get('WSL_DISTRO_NAME', '')
+    if not distribution:
+        raise ValueError('Windows disk maintenance requires a WSL workspace.')
+    directory = close_directory()
+    marker = read(directory / 'capabilities.json') if directory else None
+    capable = (isinstance(marker, dict) and marker.get('session') == directory.name
+               and type(marker.get('compact_workspace_disk')) is int and marker['compact_workspace_disk'] == 1)
+    if not request:
+        return {'distribution': distribution, 'available': capable, 'busy': store.control_read(_workspace_has_jobs)}
+    if not capable:
+        raise ValueError('This desktop launcher does not provide Windows disk maintenance.')
+    status = read(directory / 'status.json')
+    if (not isinstance(status, dict) or status.get('session') != directory.name or status.get('phase') != 'ready'
+            or status.get('installing_update') is not False):
+        raise ValueError('The desktop session is updating, closing or disconnected.')
+    nonce = uuid.uuid4().hex
+    staged = directory / ('reclaim-' + nonce + '.writing')
+    try:
+        staged.write_text(json.dumps({'session': directory.name, 'action': 'compact_workspace_disk', 'nonce': nonce}),
+                          encoding='utf-8')
+        with store.connect(timeout=CONTROL_TIMEOUT) as db:
+            db.execute('BEGIN IMMEDIATE')
+            if _workspace_has_jobs(db):
+                raise ValueError('Finish or cancel queued and running jobs before Windows disk maintenance.')
+            row = db.execute("SELECT body FROM items WHERE kind='desktop_sessions' AND id=?", (directory.name,)).fetchone()
+            state = json.loads(row[0]) if row else {}
+            if (state.get('phase') != 'ready' or state.get('cancelled') or
+                    time.time() - state.get('last_seen', 0) > LEASE_SECONDS):
+                raise ValueError('The desktop session is closing or disconnected.')
+            state.update(phase='stopping', cancelled=True, reason='Windows disk maintenance requested',
+                         reclaim_nonce=nonce)
+            db.execute("UPDATE items SET body=? WHERE kind='desktop_sessions' AND id=?",
+                       (json.dumps(state), directory.name))
+            # A matching terminal nonce is also required. A rolled-back request
+            # or an interrupted launch can never authorize the host helper.
+            os.replace(staged, directory / 'reclaim-request.json')
+    finally:
+        staged.unlink(missing_ok=True)
+    return {'requested': True}
+
+
 class Session:
     def __init__(self, store, directory, key):
         if not re.fullmatch(r'[a-f0-9]{32}', key or ''):
@@ -324,6 +371,7 @@ class Session:
         self.pulse_path = self.proof_path.with_suffix('.pulse.json')
         self.stop_recorded = False
         self.recovery_jobs = []
+        self.reclaim_nonce = None
         self.status_blocked_since = None
         self.publish('')
 
@@ -376,7 +424,7 @@ class Session:
                                  launcher_heartbeat=self.heartbeat_wall)
                     db.execute("INSERT INTO items VALUES ('desktop_sessions',?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body",
                                (self.key, json.dumps(value)))
-                    if cancelled:
+                    if cancelled and not value.get('reclaim_nonce'):
                         # Gate new submissions and stop this session's work at the
                         # same write boundary. A running app update must finish.
                         db.execute("UPDATE jobs SET cancel=1,status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END "
@@ -385,6 +433,7 @@ class Session:
                 self.last_committed = value['last_seen']
                 self.proven_until = self.last_committed + LEASE_SECONDS
                 self.phase, self.reason = value['phase'], value['reason']
+                self.reclaim_nonce = value.get('reclaim_nonce')
                 if cancelled:
                     self.pending_stop_reason = self.reason
                 return
@@ -437,10 +486,14 @@ class Session:
                 self.status_blocked_since = None
                 return
 
-    def publish(self, url):
+    def publish(self, url, *, finished=False):
         self.gate(self.phase, heartbeat=True)
         jobs = self.jobs()
-        self.write_status({'session': self.key, 'phase': self.phase, 'url': url,
+        terminal = {}
+        if (finished and self.phase == 'stopped' and not jobs and re.fullmatch(r'[a-f0-9]{32}', self.reclaim_nonce or '')
+                and not self.store.control_read(_workspace_has_jobs)):
+            terminal['reclaim_nonce'] = self.reclaim_nonce
+        self.write_status({'session': self.key, 'phase': self.phase, 'url': url, **terminal,
             'jobs': len(jobs), 'reason': self.reason or self.disconnect_detail,
             'desktop_connected': not bool(self.disconnect_detail),
             'installing_update': any(j['kind'] == 'app_update' and j['status'] == 'running' for j in jobs),
@@ -724,7 +777,7 @@ class Session:
             # next ownership check decides the attempts' outcome after reboot.
             return
         self.gate('stopped')
-        self.publish(url)
+        self.publish(url, finished=True)
         self.proof_path.unlink(missing_ok=True)
 
     def control_failure(self, url, error):

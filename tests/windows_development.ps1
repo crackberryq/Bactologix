@@ -19,6 +19,20 @@ try {
     Assert (Test-Path (Join-Path $script:Root 'dev-package.json')) 'Dev manifest not copied'
     Assert ((Get-FileHash (Join-Path $script:Root 'windows_capacity.ps1')).Hash -eq
         (Get-FileHash (Join-Path $repo 'src/bactologix/data/windows_capacity.ps1')).Hash) 'Dev host probe is missing or changed'
+    $session = [Guid]::NewGuid().ToString('N')
+    Publish-WorkspaceDiskCapability $temp $session
+    $capPath = Join-Path $temp 'capabilities.json'
+    $cap = Read-Json $capPath
+    Assert ($cap.session -ceq $session -and $cap.compact_workspace_disk -eq 1) 'Updated Dev launcher did not advertise the bundled helper'
+    Remove-Item -LiteralPath $capPath
+    $helperPath = Join-Path $script:Root 'Compact-WorkspaceDisk.ps1'
+    Add-Content -LiteralPath $helperPath -Value '# Changed fixture'
+    Publish-WorkspaceDiskCapability $temp $session
+    Assert (-not (Test-Path $capPath)) 'Changed helper was advertised as verified'
+    Remove-Item -LiteralPath $helperPath
+    Publish-WorkspaceDiskCapability $temp $session
+    Assert (-not (Test-Path $capPath)) 'An installation without the helper advertised compaction'
+    Save-SetupFiles
     $storageDir = Join-Path $temp 'storage session'
     New-Item -ItemType Directory $storageDir | Out-Null
     $session = [Guid]::NewGuid().ToString('N')

@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import yaml
 
+from . import windows_reclaim
 from .storage import _open
 from .store import identifier, now
 
@@ -414,7 +415,7 @@ def _public_candidate(row):
 
 
 def _receipt_summary(row):
-    result = {k: row[k] for k in ('id', 'status', 'created_at', 'finished_at', 'targets', 'logical_bytes', 'allocated_bytes', 'error') if k in row}
+    result = {k: row[k] for k in ('id', 'status', 'created_at', 'finished_at', 'targets', 'logical_bytes', 'allocated_bytes', 'error', 'windows_reclaim') if k in row}
     result['job_id'] = row.get('recovery_job', row['id'])
     result['targets'] = [{k: c[k] for k in ('kind', 'id', 'label') if k in c} for c in row.get('candidates', row.get('targets', []))]
     return result
@@ -923,10 +924,13 @@ def execute(ctx):
     from .workflow_unlock import ownership
     store, payload = ctx.store, ctx.job['payload']
     worker_guard = nullcontext() if getattr(ctx, 'lock_fd', None) is not None else ownership(store)
-    with worker_guard, _exclusive(store), _related_locks(store):
+    with worker_guard, _exclusive(store), ExitStack() as locks:
         plan = store.get(_PLANS, payload.get('plan_id'))
         if not plan or plan['signature'] != payload.get('signature'):
             raise ValueError('The reviewed cleanup plan is unavailable.')
+        # Sample the host before acquiring any other workspace's SQLite writer lock.
+        prepared = windows_reclaim.prepare(plan['inventories'])
+        locks.enter_context(_related_locks(store))
         _verify(store, plan, ctx.job['id'], checkpoint=lambda **_: ctx.check_cancel())
         _check_processes([r['path'] for r in plan['inventories']])
         recovering = plan['candidates'][0]['kind'] == 'cleanup_remaining'
@@ -983,4 +987,11 @@ def execute(ctx):
         except (sqlite3.Error, OSError):
             pass  # A cache-pruning failure cannot undo a completed deletion.
         ctx.write('Storage cleanup completed. Original records and deletion paths are retained in the receipt.')
+    if prepared:
+        ctx.write('Checking whether Windows can reclaim space from the Ubuntu virtual disk.')
+        receipt['windows_reclaim'] = windows_reclaim.finish(prepared)
+        try:
+            _write_receipt(store, receipt)
+        except (sqlite3.Error, OSError):
+            ctx.write('The cleanup completed, but its Windows space reading could not be saved.')
     return _receipt_summary(receipt)

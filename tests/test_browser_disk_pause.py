@@ -1,5 +1,6 @@
 """Real-browser storage pause controls using software-only job snapshots."""
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -201,3 +202,70 @@ def test_unavailable_storage_is_advisory(progress_page):
     pause(page, state='unavailable', pause_kind=None, reason='monitor_unavailable')
     expect(page.locator('#main')).to_contain_text('Check remaining space on Ubuntu manually')
     expect(page.get_by_role('region', name='Run controls').get_by_role('button', name='Resume run')).to_have_count(0)
+
+
+def test_low_windows_disk_offers_idle_maintenance_and_older_launcher_handoff(progress_page):
+    from playwright.sync_api import expect
+    page = progress_page
+    page.evaluate('''()=>{
+      acceptanceWorkspace.wsl_distribution='Research Ubuntu';
+      acceptanceWorkspace.queue.storage_stop={id:'stop',blocked:true,reason:'Measured low disk space',volumes:[
+        {roles:['wsl_backing'],label:'Windows backing drive',available_bytes:4*1024**3}]};
+      progressState.view='jobs';progressRerender();
+    }''')
+    action = page.get_by_role('button', name='Windows disk maintenance')
+    action.click()
+    assert page.evaluate('acceptanceEvents.at(-1).value.kind') == 'inspect_disk_maintenance'
+    def reply(**fields):
+        page.evaluate('''fields=>{acceptanceRender({id:progressState.pending,ok:true,
+          keep_modal:true,disk_maintenance:{distribution:'Research Ubuntu',...fields}});}''', fields)
+    reply(available=False, busy=False)
+    expect(page.get_by_role('textbox', name='Message for IT')).to_have_value(re.compile('Research Ubuntu'))
+    expect(page.get_by_role('button', name='Copy IT message')).to_be_visible()
+    confirm = page.get_by_role('button', name='Close Bactologix and open maintenance')
+    expect(confirm).to_have_count(0)
+    page.locator('.modal [data-action="close"]').first.click()
+    action.click()
+    reply(available=True, busy=True)
+    expect(page.get_by_text('Workspace has active work', exact=True)).to_be_visible()
+    expect(confirm).to_have_count(0)
+    page.locator('.modal [data-action="close"]').first.click()
+    action.click()
+    reply(available=True, busy=False)
+    confirm.click()
+    assert page.evaluate('acceptanceEvents.at(-1).value.kind') == 'request_disk_maintenance'
+    reply(requested=True)
+    expect(page.get_by_role('status').filter(has_text='Closing Bactologix')).to_be_visible()
+    page.locator('.modal [data-action="close"]').first.click()
+    page.evaluate("acceptanceWorkspace.queue.storage_stop.volumes[0].roles=['linux_root'];progressRerender()")
+    expect(action).to_have_count(0)
+
+
+def test_cleanup_shows_measured_host_change_without_opening_or_closing_anything(progress_page):
+    from playwright.sync_api import expect
+    page = progress_page
+    page.evaluate('''()=>{
+      acceptanceWorkspace.wsl_distribution='Research Ubuntu';
+      progressJob.kind='storage_cleanup';progressJob.status='succeeded';
+      progressState.view='storage';progressState.storageLoads.inspect_storage={state:'ready'};
+      progressState.cleanupReceiptId=progressState.cleanupJobId=progressJob.id;
+      progressRerender();
+    }''')
+    assert page.evaluate('acceptanceEvents.at(-1).value.kind') == 'inspect_cleanup_outcome'
+    page.evaluate('''()=>{acceptanceRender({id:progressState.pending,ok:true,keep_modal:true,
+      cleanup_outcome:{id:progressJob.id,windows_reclaim:{distribution:'Research Ubuntu',host_label:'Windows backing disk',
+      host_before_bytes:4*1024**3,host_after_bytes:54*1024**3,host_change_bytes:50*1024**3,trim_status:'completed'}}});}''')
+    outcome = page.get_by_role('region', name='Windows space after cleanup')
+    expect(outcome).to_contain_text('Free before 4 GiB')
+    expect(outcome).to_contain_text('Free after 54 GiB')
+    expect(outcome).to_contain_text('increased by 50 GiB')
+    expect(outcome.get_by_role('button')).to_have_count(0)
+    page.evaluate('''()=>{
+      Object.assign(progressState.cleanupOutcome.windows_reclaim,
+        {host_after_bytes:3*1024**3,host_change_bytes:-(1024**3),trim_status:'timeout'});
+      progressRerender();
+    }''')
+    expect(outcome).to_contain_text('decreased by 1 GiB')
+    expect(outcome).to_contain_text('timed out')
+    expect(outcome.get_by_role('button', name='Windows disk maintenance')).to_be_visible()
+    assert page.evaluate("acceptanceEvents.filter(x=>x.value.kind==='request_disk_maintenance').length") == 0

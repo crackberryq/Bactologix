@@ -1,4 +1,4 @@
-# Bactologix 0.1.0a157.dev1 — Experimental development
+# Bactologix 0.1.0a158.dev1 — Experimental development
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 
@@ -241,7 +241,11 @@ files, or unused managed pipeline sources and environments. The preview lists th
 exact paths, estimated file sizes and any dependencies that prevent deletion.
 Confirm that you have verified transferred copies or intentionally discard the
 files, then type **DELETE** to queue permanent cleanup. Review its outcome in
-**Cleanup history** and measure storage again afterward.
+**Cleanup history**. For files deleted from the Ubuntu root filesystem, Bactologix
+also attempts to return unused blocks to Windows. When available, the receipt
+shows the Windows drive's free space before and after deletion. If the virtual
+disk still occupies too much space, the Windows desktop can open an offline
+reclamation tool after you finish your work.
 
 Removing a sample registration or archiving a run keeps its files and frees no
 data space. Sample-file cleanup selects known input files; it does not recursively

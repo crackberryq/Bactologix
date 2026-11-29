@@ -70,7 +70,7 @@ def payload_files(payload, product):
             result.append({'name': name, 'size': len(content), 'sha256': sha256(content)})
     required = {product + '.ps1', product + '.vbs', product + '.cmd', product + '-Setup.cmd',
                 'brand.ico', 'brand.png', 'install_bactologix.py', 'README.txt',
-                'Watch-WindowsStorage.ps1', 'windows_capacity.ps1'}
+                'Watch-WindowsStorage.ps1', 'Compact-WorkspaceDisk.ps1', 'windows_capacity.ps1'}
     if not required.issubset({item['name'] for item in result}):
         raise ValueError('Windows payload is missing reviewed setup files.')
     if len(result) > 32:

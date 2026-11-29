@@ -4,13 +4,11 @@ Bactologix separates storage measurement from permanent cleanup. Open **Storage*
 to see the registered cleanup candidates. Opening the page does not start a drive
 scan or delete anything, and age alone never triggers deletion.
 
-During local analysis, a measured **10 GiB free or less** on any monitored drive
-stops workspace runs and blocks the queue. Make space on the affected drive,
-then open **Jobs & progress** and choose **Recheck and clear storage stop**.
-Clearing the stop requires a fresh reading of at least 15 GiB on every monitored
-drive. The queue stays paused until you resume it. A workflow paused because a
-storage measurement is unavailable retains its locks. Use **Stop run** before
-performing cleanup or exports that require an idle workspace.
+A fresh reading below 5 GiB on the Linux root filesystem or the Windows drive
+holding the active Ubuntu distribution can pause a running workflow. Unavailable
+readings trigger an advisory. A suspended workflow still owns its resources.
+If you need to delete old results while a workflow is suspended, stop that
+attempt and wait for the workspace to become idle.
 [Low-disk protection and recovery](low-disk-protection.md)
 
 You can use **Storage** to free space while the workspace is stopped. Finish or
@@ -112,9 +110,30 @@ Resolve incomplete cleanup before starting new work in the affected workspace.
 File sizes in the preview are estimates, not a promise of reclaimed physical disk
 space. Hard links, compression, snapshots and WSL virtual disks can affect the
 change visible to Windows. The storage measurement reports current filesystem
-availability separately. Cleanup does not compact a WSL virtual disk or remove
-unregistered files elsewhere on the drive.
+availability separately.
 
+### Return Ubuntu space to Windows
+
+When cleanup deletes eligible files from the Ubuntu root filesystem, Bactologix
+tries to release unused filesystem blocks automatically. Open **Cleanup history**
+to compare Windows free space before and after cleanup. Other programs may also
+write to the drive during those measurements. Ubuntu's deleted bytes and the
+space Windows recovers can differ.
+
+If the Windows drive still needs space, choose **Windows disk maintenance**
+in the cleanup receipt or the low-space notice. Once the workspace is idle,
+save other work in the same Ubuntu distribution and close its other windows.
+Choose **Close Bactologix and open maintenance**. In the Windows window,
+review the registered disk and choose **Reclaim space**. Keep Ubuntu closed
+while the elapsed timer runs. When Windows finishes, the window shows the
+drive's free space before and after compaction.
+
+The in-app update adds automatic cleanup. Install the matching Windows desktop
+setup to add the offline maintenance window to an older launcher. If corporate
+policy restricts disk maintenance, use the copy button to give IT the
+distribution and disk details. After a workspace storage stop, reopen
+**Jobs & progress** and choose **Recheck and clear storage stop** before
+resuming the queue.
 
 ## Workspace reset and responsive loading
 
