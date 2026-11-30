@@ -11,6 +11,7 @@ const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
 const U=root._workspaceState ||= {view:'overview',modal:null,drafts:{},selected:[],tool:'hybas',filter:'',handled:null,pending:null,fields:{}};
 const S=data.workspace;
+const lucyLauncher=root._lucyLauncher||=root.querySelector('[data-action="assistant-open"]');
 if(U.lucy?.workspace!==S.workspace)U.lucy={workspace:S.workspace,turns:[],context:{},composer:''};
 
 U.asyncTasks ||= {};
@@ -183,6 +184,7 @@ function renderBusy(){
   }
  }
  for(const el of $$('input,textarea,select,button[data-action]:not([data-action="close"])')){
+  if(el.closest('#lucy-root')||el.dataset.action==='assistant-open')continue;
   if(locked&&!el.disabled){el.disabled=true;el.dataset.pendingDisabled='true';}
   else if(!locked&&el.dataset.pendingDisabled){el.disabled=false;delete el.dataset.pendingDisabled;}
  }
@@ -214,7 +216,7 @@ function navigate(view){if(view==='sequences')U.sequenceOpen=false;U.asyncEpoch=
 function openRun(id,tab='overview',replace=false){U.asyncEpoch=(U.asyncEpoch||0)+1;draftInputs();U.view='run';U.runId=id;U.runDetailTab=tab;U.results=null;U.modal=null;U.error='';U.detail=null;writeRoute(replace);render();$('#main').focus({preventScroll:true});$('.workspace-shell').scrollIntoView({block:'start'});}
 
 let modalReturnFocus=U.modalReturnFocus||null;
-function modal(kind,id='',options={}){U.asyncEpoch=(U.asyncEpoch||0)+1;U.toast=null;renderToast();if(!U.modal){const opener=parentElement.activeElement;modalReturnFocus=opener?.closest('.workspace-tools')?{tools:true}:opener?.closest('.sidebar')&&window.matchMedia('(max-width:900px)').matches?{navigation:true}:{action:opener?.dataset.action,id:opener?.dataset.id};U.modalReturnFocus=modalReturnFocus;}closeNavigation(false);U.modal={kind,id,...options};renderModal();$('.modal input,.modal select,.modal button')?.focus();}
+function modal(kind,id='',options={}){U.asyncEpoch=(U.asyncEpoch||0)+1;U.toast=null;renderToast();if(!U.modal){const opener=parentElement.activeElement;modalReturnFocus=opener?.closest('.workspace-tools')?{tools:true}:opener?.closest('.sidebar')&&window.matchMedia('(max-width:900px)').matches?{navigation:true}:{action:opener?.dataset.action,id:opener?.dataset.id};U.modalReturnFocus=modalReturnFocus;}closeNavigation(false);U.modal={kind,id,...options};renderModal();$('.modal input,.modal select,.modal button:not([data-action="assistant-open"])')?.focus();}
 function closeModal(){U.asyncEpoch=(U.asyncEpoch||0)+1;if(U.modal?.kind==='support')clearSupport();if(U.modal?.kind==='folders'&&U.browserReturn){U.modal=U.browserReturn;U.browserReturn=null;U.error='';renderModal();return;}U.modal=null;U.browserReturn=null;$('#modal-root').innerHTML='';$('.app-shell').removeAttribute('inert');render();const back=modalReturnFocus;modalReturnFocus=null;U.modalReturnFocus=null;const target=back?.tools?$('.workspace-tools summary'):back?.navigation?$('#nav-toggle'):back?.action?$$('[data-action]').find(n=>n.dataset.action===back.action&&n.dataset.id===back.id&&!n.disabled&&n.getClientRects().length):null;(target?.getClientRects().length&&!target.disabled?target:$('#main')).focus({preventScroll:true});}
 function setDraft(id,value){U.drafts[id]=value;const el=$('#'+id);if(el)el.value=value;}
 function pipelineVersionChoices(tool){
@@ -2069,7 +2071,7 @@ ${notice('A quick layout check','Discovery reads filenames and small metadata fi
 function render(){draftInputs();document.title=S.application_title||'Bactologix';$('#navigation').innerHTML=navs.map(([key,label,ico])=>`${key==='overview'?'<div class="nav-label">WORK</div>':key==='install'?'<div class="nav-divider"></div><div class="nav-label">MANAGE</div>':''}<a href="#${key}" aria-label="${e(label)}" data-nav="${key}" class="nav-item ${(['run','draft'].includes(U.view)?'runs':U.view==='resources'?'install':U.view)===key?'active':''}" ${(['run','draft'].includes(U.view)?'runs':U.view==='resources'?'install':U.view)===key?'aria-current="page"':''}>${icon(ico)}<span>${label}</span>${key==='jobs'&&S.jobs.some(j=>['queued','running'].includes(j.status))?`<span class="nav-count">${S.jobs.filter(j=>['queued','running'].includes(j.status)).length}</span>`:''}</a>`).join('');$('#crumb').textContent=U.view==='draft'?'Runs / Unfinished draft':U.view==='run'?'Runs / '+(runBy(U.runId)?.label||'Saved run'):navs.find(n=>n[0]===U.view)?.[1]||({jobs:'Activity',resources:'Pipelines & databases'})[U.view]||'Home';$('#app-version').textContent='v'+S.version;$('#workspace-name').textContent=S.workspace.split('/').pop();$('#workspace-name').title=S.workspace;$('#workspace-label').textContent=S.workspace_label||'Local workspace';const storage=storageActivity(),paused=storage.paused+storage.waiting,running=S.jobs.filter(j=>j.status==='running'&&!diskPaused(j)).length,queued=S.jobs.filter(j=>j.status==='queued').length;$('#queue-status').textContent=workspaceDiskStop()?'Queue blocked · low disk space':S.queue?.paused?`Queue paused · ${storage.label}${running} running · ${queued} waiting`:running||queued||paused?`${storage.label}${running} running · ${queued} queued${S.queue?.held_count?' · '+S.queue.held_count+' held':''}`:'No active jobs';$('.status-dot').classList.toggle('active',!!running);$('#header-activity-count').textContent=running+queued+paused?'('+String(running+queued+paused)+')':'';$('#header-workspace').textContent=S.workspace_label||'Local workspace';$('#header-workspace').title=S.workspace;const dev=S.channel==='development'||S.channel==='dev'||S.version.includes('.dev');$('#release-channel-badge').textContent=dev?'DEV · Experimental':'REGULAR';$('#release-channel-badge').classList.toggle('experimental',dev);
 $('[data-action="close-desktop"]').hidden=!S.desktop_close_available;
 $('#main').innerHTML=(S.workspace_busy?notice(S.desktop_reconnecting?'Reconnecting to workspace':'Workspace database busy','Showing the last available view. Bactologix is checking for a fresh update.',true):'')+appUpdateNotice()+queueNotice()+wizardBanner()+`<div id="async-checks-slot">${asyncProgress()}</div>`+(!U.modal&&U.error?`<div class="error" role="alert">${e(U.error)}</div>`:'')+({overview,samples,runs:runsPage,sequences:sequencesPage,run:runPage,draft:wizardPage,comparisons,jobs,reports:reportsPage,storage:storagePage,install,resources:resourcePage,configure:configuration}[U.view]||overview)();
-syncNotificationBell();if(!$('#connection-status')){const x=document.createElement('div');x.id='connection-status';x.className='connection-status';$('.topbar-location').append(x);}syncNavigation();renderBusy();renderModal();filterResults();filterCompatibility();if((['configure','draft'].includes(U.view)||U.view==='sequences'&&U.sequenceOpen&&U.sequenceEditor?.settings)&&!U.modal)filterRunSettings();persistWizard();schedulePoll();
+syncNotificationBell();if(!$('#connection-status')){const x=document.createElement('div');x.id='connection-status';x.className='connection-status';$('.topbar-location').append(x);}syncNavigation();renderBusy();renderModal();renderLucy();filterResults();filterCompatibility();if((['configure','draft'].includes(U.view)||U.view==='sequences'&&U.sequenceOpen&&U.sequenceEditor?.settings)&&!U.modal)filterRunSettings();persistWizard();schedulePoll();
 if(S.workspace_busy)return;
 loadDeepInventory();
 if(U.view==='install'&&U.setupTab==='compatibility'&&!U.compatibility&&!U.pending&&!U.queuedRequest&&!U.error)request('inspect_compatibility');
@@ -2259,35 +2261,64 @@ function supportPanel(){
 
 function identificationMatches(){const d=U.identification;return !!d&&val('identification-mode',d.mode)===d.mode&&(d.mode==='aware'||String(val('identification-taxid',d.taxid)).trim()===d.taxid);}
 function syncIdentification(){for(const b of $$('[data-action="save-identification"],[data-action="continue-identification"]'))b.disabled=!U.identification?.valid||!identificationMatches();}
-function dispatchLucyMessage(){
- if(U.pending||U.queuedRequest||U.lucy.pollId||S.workspace_busy)return;
- const turn=U.lucy.turns.find(item=>item.status==='queued');
- if(!turn)return;
- turn.status='working';
- request('lucy_chat',{message:turn.message,request_id:turn.id,context:U.lucy.context},true);
- if(U.modal?.kind==='lucy')renderLucy();
+function lucyActionRevision(action){
+ if(['pause-queue','resume-queue','resume-empty-queue','queue-up','queue-down','release-job','hold-job'].includes(action))return S.queue?.revision;
+ const plan={
+  'execute-cleanup':U.cleanupPlan,'execute-factory-reset':U.resetPlan,'unlock-workflow':U.unlockPlan,
+  'start-database-redownload':U.redownloadPlan,'apply-run-databases':U.databaseRunPlan,'uninstall-version':U.uninstallPlan,
+  'save-identification':U.identification,'continue-identification':U.identification,
+  'save-current-draft':U.revision,'save-run-revision':U.revision,
+ }[action];
+ return plan?.signature;
 }
+const lucyFlow=createLucyFlow({
+ state:U.lucy,controls:createLucyControls(root,asyncContext,lucyActionRevision),
+ isCurrent:session=>root._workspaceState?.lucy===session&&root.isConnected,
+ busy:()=>!!(U.pending||U.queuedRequest||U.lucy.pollId||S.workspace_busy),
+ send:payload=>request('lucy_chat',payload,true),pendingId:()=>U.pending,
+ activity:()=>U.toast?.message||'',render:renderLucy,
+ chatFocused:()=>!!$('#lucy-root')?.contains(parentElement.activeElement||document.activeElement),
+ restoreFocus:()=>{if(U.lucy.open)$('#lucy-message')?.focus({preventScroll:true});}
+});
 function sendLucyMessage(){
  const composer=$('#lucy-message'),message=composer.value.trim();
  if(!message)return;
  const id=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
- U.lucy.turns.push({id,message,status:'queued'});
+ const turn={id,message,status:'queued'};
+ lucyFlow.prepareUserTurn(turn);U.lucy.turns.push(turn);
  composer.value='';U.lucy.composer='';
- dispatchLucyMessage();renderLucy();composer.focus();
+ lucyFlow.tick();renderLucy();composer.focus();
  const log=$('#lucy-transcript');log.scrollTop=log.scrollHeight;
 }
+function placeLucyLauncher(){
+ const slot=$('#lucy-dialog-anchor')||$('#lucy-toolbar-anchor');
+ if(lucyLauncher.nextElementSibling!==slot)slot.before(lucyLauncher);
+}
+function showLucy(open){
+ U.lucy.open=open;
+ renderLucy();
+ if(open){$('#lucy-message').focus({preventScroll:true});return;}
+ const target=U.modal?$('#modal-root [data-action="assistant-open"]'):$('[data-action="assistant-open"]');
+ target?.focus({preventScroll:true});
+}
 function renderLucy(){
+ root.classList.toggle('lucy-open',!!U.lucy.open);
+ const host=$('#lucy-root');
+ lucyLauncher.setAttribute('aria-controls','lucy-root');lucyLauncher.setAttribute('aria-expanded',String(!!U.lucy.open));
+ const dialog=$('#modal-root [role="dialog"]');
+ if(dialog)dialog.setAttribute('aria-modal',String(!U.lucy.open));
+ if(!U.lucy.open){if(host.firstChild)host.replaceChildren();return;}
  let log=$('#lucy-transcript');
  if(!log||log.dataset.workspace!==S.workspace){
-  $('#modal-root').innerHTML=`<div class="modal-shade"><section class="modal lucy-chat" data-modal-kind="lucy" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-   <div class="modal-head"><h2 id="modal-title">Lucy</h2><button class="icon-btn" data-action="close" aria-label="Close Lucy">${icon('close')}</button></div>
+  host.innerHTML=`<section class="lucy-chat" data-modal-kind="lucy" role="dialog" aria-modal="false" aria-labelledby="lucy-title">
+   <div class="modal-head"><h2 id="lucy-title">Lucy</h2><button class="icon-btn" data-action="lucy-close" aria-label="Close Lucy">${icon('close')}</button></div>
    <div id="lucy-transcript" role="log" aria-label="Conversation with Lucy" aria-live="polite" aria-relevant="additions text">
-    <div class="lucy-bubble"><strong>Lucy</strong><p>Which isolate would you like to work with? I can list your isolates, create a HybAs draft, or use a saved HybAs assembly for BaSIS.</p></div>
+    <div class="lucy-bubble"><strong>Lucy</strong><p>What would you like to do in Bactologix?</p></div>
    </div>
    <div class="lucy-composer"><textarea id="lucy-message" rows="2" maxlength="2000" aria-label="Message Lucy" placeholder="Message Lucy…"></textarea>${btn('lucy-send','Send',true,'','arrow')}</div>
-  </section></div>`;
+  </section>`;
   $('#lucy-message').value=U.lucy.composer;
-  $('.app-shell').setAttribute('inert','');log=$('#lucy-transcript');log.dataset.workspace=S.workspace;
+  log=$('#lucy-transcript');log.dataset.workspace=S.workspace;
  }
  const follow=log.scrollHeight-log.scrollTop-log.clientHeight<32;
  for(const turn of U.lucy.turns){
@@ -2296,16 +2327,15 @@ function renderLucy(){
    log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble lucy-user"><strong>You</strong><p>${e(turn.message)}</p></div><div class="lucy-bubble" id="lucy-turn-${turn.id}"><strong>Lucy</strong><div class="lucy-answer"></div></div>`);
    bubble=$('#lucy-turn-'+turn.id);
   }
-  if(bubble.dataset.status===turn.status)continue;
-  bubble.dataset.status=turn.status;
   const text=turn.reply||(turn.status==='queued'?'Waiting to send…':'Working…');
+  if(bubble.dataset.status===turn.status&&bubble.querySelector('p')?.textContent===text)continue;
+  bubble.dataset.status=turn.status;
   bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+(turn.runId?btn('run-detail','Open saved draft',false,turn.runId,'arrow'):'');
  }
  $('[data-action="lucy-send"]').disabled=!$('#lucy-message').value.trim();
  if(follow)log.scrollTop=log.scrollHeight;
 }
-function renderModal(){const m=U.modal;if(!m){$('#modal-root').innerHTML='';$('.app-shell').removeAttribute('inert');return;}
-if(m.kind==='lucy'){renderLucy();return;}
+function renderModal(){const m=U.modal;if(!m){$('#modal-root').innerHTML='';$('.app-shell').removeAttribute('inert');placeLucyLauncher();return;}
 let title='',desc='',body='',foot='',wide=false;
 if(m.kind==='basis-review-list'){
  wide=true;title='Reference item reviews';desc='Combine catalog records and reviews from different researchers.';
@@ -2622,8 +2652,8 @@ if(m.kind==='close-desktop'){
 }
 if(m.kind==='app-window-help'){title='Open Bactologix as an app';desc='A dedicated window without the usual browser tabs and address bar.';body=`<p>Bactologix opens in app mode by default:</p><pre class="code-block">bactologix</pre><p>Uses an installed Chrome, Edge or Chromium browser. Under WSL it tries Windows Edge or Chrome. If an app window is unavailable, the regular browser opens.</p><p class="settings-note">Windows desktop shortcut: closing the last dedicated window stops this session, including its queued and running jobs. Separately launched Ubuntu work stays running. Terminal launch: keep the terminal open; closing a browser tab alone does not stop that server. After an app update, the existing window refreshes. Browser policies may affect window appearance.</p><p class="settings-note">Use Workspace tools → Restart as browser to open this workspace in a regular browser without stopping the server or jobs. The Windows shortcut keeps the new browser window in its own session; closing the last session window stops its work.</p>`;foot='';}
 if(m.kind==='credits'){title='Citations & credits';desc='Powered by GenoMix Human Link';body=`<div class="author-card"><span class="brand-mark">__BRAND_SVG__</span><div><h3>Your workflow, connected.</h3><p>HybAs AWARE, BaSIS AWARE and GeneScope (MICP Scope) in one workspace.</p></div></div><p class="credits-copy">Created by <strong>Jimi Goldstein</strong> · Human Link<br><a href="https://orcid.org/0000-0002-7829-0090" target="_blank" rel="noopener noreferrer">ORCID 0000-0002-7829-0090 ↗</a></p><pre class="code-block">${e(S.citations['CITATION.txt'])}</pre><div class="button-row">${['ris','bib','cff','txt'].map(x=>btn('citation','Download '+x.toUpperCase(),false,'CITATION.'+x,'download')).join('')}</div><p class="credits-copy">Cite the pipelines, individual tools and databases used in your analysis as well as Bactologix.</p><div class="button-row">${btn('citation','HybAs AWARE citation',false,'CITATION.HybAs.cff')}${btn('citation','BaSIS AWARE citation',false,'CITATION.BaSIS.cff')}${btn('citation','GeneScope / MICP Scope citation',false,'CITATION.GeneScope.cff')}</div><p class="credits-copy">Pipeline downloads are general software citations. For a publication, record the exact pipeline version and commit used in your run.</p><p class="credits-copy"><a href="https://github.com/crackberryq/Bactologix" target="_blank" rel="noopener noreferrer">Bactologix on GitHub ↗</a> · MIT license · v${e(S.version)}</p>`;}
-$('#modal-root').innerHTML=`<div class="modal-shade"><section class="modal ${wide?'':'narrow'} ${m.kind==='report'?'report-modal':m.kind==='cleanup-preview'?'cleanup-drawer':['new-run','edit-run'].includes(m.kind)?'run-draft-modal':m.kind==='run'?'saved-run-modal':['isolate','isolate-export-receipt'].includes(m.kind)?'isolate-modal':m.kind==='isolate-folders'?'isolate-folder-modal':m.kind==='notifications'?'notification-modal':''}" data-modal-kind="${e(m.kind)}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><div><h2 id="modal-title">${e(title)}</h2><p>${e(desc)}</p></div><button class="icon-btn" data-action="close" aria-label="Close dialog">${icon('close')}</button></div><div class="modal-body">${body}<div id="action-error" class="error" role="alert">${e(U.error||'')}</div></div><div class="modal-foot"><small>${['new-run','edit-run'].includes(m.kind)?'Draft not saved yet':m.kind==='run'?'Saved run':m.kind==='download-database'?'Starts only when you confirm':m.kind==='apply-databases'?'Creates a new draft · original kept':m.kind==='isolate'?'Original inputs and results stay in place':'Local workspace'}</small><div class="button-row">${btn('close','Close')}${foot}</div></div></section></div>`;
-$('.app-shell').setAttribute('inert','');
+$('#modal-root').innerHTML=`<div class="modal-shade"><section class="modal ${wide?'':'narrow'} ${m.kind==='report'?'report-modal':m.kind==='cleanup-preview'?'cleanup-drawer':['new-run','edit-run'].includes(m.kind)?'run-draft-modal':m.kind==='run'?'saved-run-modal':['isolate','isolate-export-receipt'].includes(m.kind)?'isolate-modal':m.kind==='isolate-folders'?'isolate-folder-modal':m.kind==='notifications'?'notification-modal':''}" data-modal-kind="${e(m.kind)}" role="dialog" aria-modal="${!U.lucy.open}" aria-labelledby="modal-title"><div class="modal-head"><div><h2 id="modal-title">${e(title)}</h2><p>${e(desc)}</p></div><div class="button-row"><template id="lucy-dialog-anchor"></template><button class="icon-btn" data-action="close" aria-label="Close dialog">${icon('close')}</button></div></div><div class="modal-body">${body}<div id="action-error" class="error" role="alert">${e(U.error||'')}</div></div><div class="modal-foot"><small>${['new-run','edit-run'].includes(m.kind)?'Draft not saved yet':m.kind==='run'?'Saved run':m.kind==='download-database'?'Starts only when you confirm':m.kind==='apply-databases'?'Creates a new draft · original kept':m.kind==='isolate'?'Original inputs and results stay in place':'Local workspace'}</small><div class="button-row">${btn('close','Close')}${foot}</div></div></section></div>`;
+placeLucyLauncher();$('.app-shell').setAttribute('inert','');
 if(m.kind==='report'&&U.report?.id===m.id){const f=document.createElement('iframe');f.title=U.report.name;f.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');f.referrerPolicy='no-referrer';f.className='html-report-frame';f.srcdoc=reportDocument(U.report.base64,reportCompanions(U.report),m.reportAnchor);$('#report-frame-container').append(f);}
 if(m.kind==='support')syncSupport();
 if(m.kind==='import')syncSampleImport();
@@ -2784,7 +2814,13 @@ if(t.id==='run-output-filter'){
  U.drafts[t.id]=t.value;const choices=$('[data-output-choices]');if(choices)choices.innerHTML=outputInputChoices(val('run-tool','hybas'));persistWizard();return;
 }
 if(t.id&&t.type!=='file')U.drafts[t.id]=t.type==='checkbox'?t.checked:t.value;if(/^compute-(memory|swap)-/.test(t.id))syncDefaultCompute(t.id.replace(/^compute-(memory|swap)-/,''));if(/^(run|revision)-(cores|memory|swap)$/.test(t.id))syncComputeBudget(t.id.startsWith('revision-')?'revision':'run');if(t.id?.startsWith('identification-'))syncIdentification();if(t.id?.startsWith('environment-cache-'))syncEnvironmentControls();if(t.id?.startsWith('dbpath-')){const tool=U.resourceTool||'hybas',key=t.id.slice(('dbpath-'+tool+'-').length);delete dbState(tool).resets[key];setDraft('dbcand-'+tool+'-'+key,'');for(const b of $$('[data-action="save-databases"]'))b.disabled=false;const pos=t.selectionStart,id=t.id;render();const field=$('#'+id);field?.focus();if(pos!==null)field?.setSelectionRange(pos,pos);}if(t.id==='sample-table')syncSampleImport();if(t.id==='comparison-search')refreshComparison(true);if(t.id==='history-search')refreshHistory(true);if(t.id==='compatibility-search')filterCompatibility();if(t.id==='results-search')filterResults();if(t.id===editorSearchId(runEditor()||{}))filterRunSettings();if(t.id==='version-search'||(t.id==='version-channel'||t.id==='release-channel'))filterVersions();if(['registered-sample-search','run-search','cleanup-search'].includes(t.id)){const pos=t.selectionStart,id=t.id;render();$('#'+id).focus();$('#'+id).setSelectionRange(pos,pos);}}
-function click(event){if(!event.target.closest('.workspace-tools'))$('.workspace-tools')?.removeAttribute('open');if(event.target.closest('.skip')){event.preventDefault();closeNavigation(false);$('#main').focus();$('#main').scrollIntoView({block:'start'});return;}const nav=event.target.closest('[data-nav]');if(nav){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate(nav.dataset.nav);return;}const a=event.target.closest('[data-action]');if(!a||a.id==='support-plugin')return;if(a.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}const action=a.dataset.action,id=a.dataset.id;draftInputs();U.error='';
+function click(event){
+ const local=event.target.closest('[data-action]')?.dataset.action;
+ if(local==='assistant-open'){showLucy(true);return;}
+ if(local==='lucy-close'){showLucy(false);return;}
+ if(local==='lucy-send'){sendLucyMessage();return;}
+ if(event.target.closest('#lucy-root')&&!local)return;
+ if(!event.target.closest('.workspace-tools'))$('.workspace-tools')?.removeAttribute('open');if(event.target.closest('.skip')){event.preventDefault();closeNavigation(false);$('#main').focus();$('#main').scrollIntoView({block:'start'});return;}const nav=event.target.closest('[data-nav]');if(nav){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate(nav.dataset.nav);return;}const a=event.target.closest('[data-action]');if(!a||a.id==='support-plugin')return;if(a.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}const action=a.dataset.action,id=a.dataset.id;draftInputs();U.error='';
 if(action==='cancel-ui-task'){
  const task=U.asyncTasks[id];
  if(task){
@@ -2912,8 +2948,6 @@ else if(action==='continue-aware'){if(U.awareOutputs)request('continue_aware',{i
 else if(action==='manifest'){U.manifestImport=null;modal('manifest');}
 else if(action==='preview-manifest')request('preview_manifest',{path:v('manifest-path')});
 else if(action==='import-manifest')request('import_manifest',{path:v('manifest-path'),token:U.manifestImport?.token});
-else if(action==='assistant-open'){modal('lucy');$('#lucy-message').focus();}
-else if(action==='lucy-send')sendLucyMessage();
 else if(action==='new-sample')modal('sample');
 else if(action==='import'){U.sampleImport=null;U.importText=null;U.importPage=0;setDraft('sample-import-errors',false);modal('import');}
 else if(action==='conda')modal('conda');
@@ -3202,13 +3236,16 @@ else if(action==='open-original')request('open_original',{id});
 else if(action==='download-report'&&U.report){const r=U.report;download(r.path.split('/').pop(),Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),'text/html');}
 }
 function keydown(event){
+ if(event.key==='Escape'&&event.target.closest('#lucy-root')){
+  event.preventDefault();showLucy(false);return;
+ }
  if(event.target.id==='lucy-message'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
   event.preventDefault();if(!event.repeat)sendLucyMessage();return;
  }
  if(event.key==='Enter'&&event.target.id==='basis-review-query'){
   event.preventDefault();$('.modal [data-action="basis-review-search"]')?.click();return;
  }
- if(['Enter',' '].includes(event.key)&&event.target.closest?.('[data-action="isolate-node"]')){event.preventDefault();event.target.closest('[data-action="isolate-node"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.key==='Escape'&&U.navOpen){event.preventDefault();closeNavigation();return;}if(event.key==='Escape'&&$('.workspace-tools[open]')){$('.workspace-tools').removeAttribute('open');$('.workspace-tools summary').focus();return;}if(event.key==='Tab'&&U.navOpen){const nodes=$$('.sidebar a,.sidebar button').filter(n=>n.getClientRects().length&&!n.disabled),first=nodes[0],last=nodes.at(-1),focused=parentElement.activeElement;if(event.shiftKey&&focused===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&focused===last){event.preventDefault();first.focus();}}if(event.key==='Escape'&&U.modal){event.preventDefault();closeModal();}if(event.key==='Tab'&&U.modal){const nodes=$$('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href],.modal summary,.modal [data-action="isolate-node"]').filter(n=>!n.disabled&&!n.hidden&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');const first=nodes[0],last=nodes[nodes.length-1],focused=parentElement.activeElement;if(event.shiftKey&&focused===first){last?.focus();event.preventDefault();}else if(!event.shiftKey&&focused===last){first?.focus();event.preventDefault();}}}
+ if(['Enter',' '].includes(event.key)&&event.target.closest?.('[data-action="isolate-node"]')){event.preventDefault();event.target.closest('[data-action="isolate-node"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.key==='Escape'&&U.navOpen){event.preventDefault();closeNavigation();return;}if(event.key==='Escape'&&$('.workspace-tools[open]')){$('.workspace-tools').removeAttribute('open');$('.workspace-tools summary').focus();return;}if(event.key==='Tab'&&U.navOpen){const nodes=$$('.sidebar a,.sidebar button').filter(n=>n.getClientRects().length&&!n.disabled),first=nodes[0],last=nodes.at(-1),focused=parentElement.activeElement;if(event.shiftKey&&focused===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&focused===last){event.preventDefault();first.focus();}}if(event.key==='Escape'&&U.modal){event.preventDefault();closeModal();}if(event.key==='Tab'&&U.modal){const nodes=$$('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href],.modal summary,.modal [data-action="isolate-node"],#lucy-root button:not(:disabled),#lucy-root textarea').filter(n=>!n.disabled&&!n.hidden&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');const first=nodes[0],last=nodes[nodes.length-1],focused=parentElement.activeElement;if(event.shiftKey&&focused===first){last?.focus();event.preventDefault();}else if(!event.shiftKey&&focused===last){first?.focus();event.preventDefault();}}}
 // This watcher survives component disposal and Streamlit reconnects during an update.
 function watchAppRestart(){
  const u=S.app_update;if(!u)return;
@@ -3242,6 +3279,7 @@ watchAppRestart();
 if(!U.routeInitialized){U.routeInitialized=true;readRoute();}
 let response=data.response;
 const newResponse=response&&response.id!==U.handled;
+if(newResponse&&!U.requestOrigin?.lucyTurnId)lucyFlow.observe(response);
 let completedSwap=null;
 let backgroundResponse=U.background;
 let restoreBackgroundPosition=backgroundResponse?backgroundPosition():null;
@@ -3285,21 +3323,15 @@ if(newResponse&&U.modal?.kind==='windows-maintenance'&&response.disk_maintenance
  else U.modal.details=response.disk_maintenance;
 }
 if(newResponse&&U.requestOrigin?.lucyTurnId&&response.id===U.pending){
- const turn=U.lucy.turns.find(item=>item.id===U.requestOrigin.lucyTurnId);
+ const turn=U.lucy.turns.find(item=>item.transportId===U.requestOrigin.lucyTurnId);
  if(turn){
   const reply=response.lucy_reply;
-  if(response.ok&&response.lucy_pending===turn.id){
-   U.lucy.pollId=turn.id;
+  if(response.ok&&response.lucy_pending===turn.transportId){
+   U.lucy.pollId=turn.transportId;
   }else{
    U.lucy.pollId=null;
-   if(response.ok&&reply?.text){
-    turn.reply=reply.text;turn.runId=reply.run_id;turn.status='done';U.lucy.context=reply.context||{};
-   }else{
-    turn.reply=response.message||'I couldn’t get a reply from the workspace.';turn.status='error';
-    for(const waiting of U.lucy.turns.filter(item=>item.status==='queued')){
-     waiting.reply='The previous request failed. Send this message again to continue.';waiting.status='error';
-    }
-   }
+   if(response.ok&&reply)lucyFlow.receive(turn,reply);
+   else lucyFlow.fail(turn,response.message||'I couldn’t get a reply from the workspace.');
   }
  }
  response={id:response.id,ok:true,keep_modal:true,silent_task:true};
@@ -3481,7 +3513,7 @@ if(newResponse&&U.queuedRequest){
  const queued=U.queuedRequest;U.queuedRequest=null;
  if(queued.kind!=='edit_run_settings'||!queued.payload.recalculate_swap||queued.context===asyncContext())request(queued.kind,queued.payload,false,queued.swap);
 }
-dispatchLucyMessage();
+lucyFlow.tick();
 if(!S.workspace_busy)claimDesktopNotifications();
 const dispose=()=>{clearInterval(progressTimer);window.removeEventListener('online',refreshProgress);window.removeEventListener('offline',refreshProgress);window.removeEventListener('storage',notificationStorageChanged);window.removeEventListener('message',reportFolderMessage);window.removeEventListener('resize',syncNavigation);window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('popstate',routeChanged);window.removeEventListener('hashchange',routeChanged);clearTimeout(pollTimer);clearTimeout(toastTimer);root.removeEventListener('click',click);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('keydown',keydown);};
 root._dispose=dispose;

@@ -53,7 +53,7 @@ def _budgets(message):
     return values, message
 
 
-def _intent(message, ctx, path):
+def _intent(message, ctx, path, *, classify=True):
     q = message.casefold().strip(' .!?')
     if ctx.get('await') == 'confirm' and re.fullmatch(r'(?:please )?(?:create|make|save|prepare) (?:it|the draft|that draft|the draft we discussed)', q):
         return 'confirm'
@@ -100,6 +100,8 @@ def _intent(message, ctx, path):
         return 'question'
     if ctx.get('await') or ctx.get('choices') or NUMBER.search(q) or re.fullmatch(r'(?:isolate|sample)[a-z0-9_.-]+', q):
         return 'select'
+    if not classify:
+        return 'unknown'
     # Free phrasing may request a selection or a lookup. Writes are available
     # only from the explicit draft request above.
     prompt = ('Interpret the user message as one dialogue intent. Return JSON {"intent":"..."} using '

@@ -4,6 +4,7 @@ import time
 import streamlit as st
 from streamlit.components.v2 import component
 from bactologix.store import Store, workspace, display_read
+from bactologix.ui_assets import workspace_script
 from bactologix.ui_backend import handle_request, display_busy, display_snapshot
 
 from bactologix.channels import title
@@ -40,7 +41,7 @@ def workspace_component():
     assets = Path(__file__).parent / "ui"
     brand = (assets / 'brand.svg').read_text().strip()
     return component("bactologix_workspace", html=(assets / "shell.html").read_text().replace('__BRAND_SVG__', brand),
-                     css=(assets / "styles.css").read_text(), js=(assets / "workspace.js").read_text().replace('__BRAND_SVG__', brand))
+                     css=(assets / "styles.css").read_text(), js=workspace_script(assets).replace('__BRAND_SVG__', brand))
 
 @st.cache_resource(scope="session", show_spinner=False)
 def open_workspace(home):

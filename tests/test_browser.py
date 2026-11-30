@@ -985,6 +985,7 @@ def test_sample_picker_configuration_and_report(tmp_path, worker_lease):
 
 def render_component(page, store):
     import bactologix
+    from bactologix.ui_assets import workspace_script
     from bactologix.ui_backend import snapshot
     ui = Path(bactologix.__file__).parent / 'ui'
     page.set_content('<div id="component-host"></div>')
@@ -1002,7 +1003,7 @@ def render_component(page, store):
             setTriggerValue: (trigger, value) => window.acceptanceEvents.push({trigger, value})});
         window.acceptanceRender(null);
     }''', {'html': (ui / 'shell.html').read_text(), 'css': (ui / 'styles.css').read_text(),
-           'js': (ui / 'workspace.js').read_text(), 'workspace': snapshot(store)})
+           'js': workspace_script(ui), 'workspace': snapshot(store)})
 
 
 def test_pipeline_release_picker_refresh_and_explicit_choice(tmp_path, monkeypatch):

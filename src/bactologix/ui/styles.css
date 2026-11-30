@@ -940,3 +940,23 @@ td{padding:18px 20px;line-height:1.55}
 .lucy-composer textarea{flex:1;min-width:0;max-height:30dvh;resize:vertical;padding:10px 12px;border:1px solid var(--border);border-radius:10px;color:var(--ink);background:white}
 .lucy-composer textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 @media(max-width:600px){.lucy-chat{height:calc(100dvh - 24px)}#lucy-transcript{padding:15px}.lucy-composer{padding:12px}.lucy-bubble{max-width:94%}}
+
+.lucy-open{--lucy-width:clamp(340px,31vw,490px)}
+#lucy-root{position:fixed;inset:auto 14px 14px auto;z-index:110;max-width:calc(100% - 28px)}
+#lucy-root .lucy-chat{display:flex;flex-direction:column;width:var(--lucy-width);height:min(660px,calc(100dvh - 90px));max-width:100%;border:1px solid var(--border);border-radius:14px;background:white;box-shadow:0 12px 42px #123a4430}
+#lucy-root .modal-head{flex-shrink:0}
+.is-busy #lucy-root [data-action]:not(:disabled),.is-busy [data-action="assistant-open"]:not(:disabled){pointer-events:auto;opacity:1}
+@media(min-width:1100px){
+ .lucy-open .workspace-shell{margin-right:calc(var(--lucy-width) + 22px);width:auto;min-width:0;flex:1}
+ .lucy-open .modal-shade{padding-right:calc(var(--lucy-width) + 32px)}
+}
+@media(max-width:1099px){
+ #lucy-root{inset:auto 8px 8px auto;max-width:calc(100% - 16px)}
+ #lucy-root .lucy-chat{width:min(460px,92vw);height:min(52dvh,540px)}
+}
+@media(max-width:650px){
+ #lucy-root .lucy-chat{width:calc(100vw - 16px);height:43dvh}
+ .lucy-open .workspace-shell{padding-bottom:calc(43dvh + 16px)}
+ .lucy-open .modal-shade{align-items:flex-start;padding-bottom:calc(43dvh + 18px)}
+ .lucy-open .modal-shade>.modal{max-height:calc(57dvh - 26px)}
+}

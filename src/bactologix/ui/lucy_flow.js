@@ -1,0 +1,226 @@
+// Coordinate one chat goal with the ordinary workspace UI, across host rerenders.
+// Planner replies describe a single proposed control. The browser rechecks and
+// activates it, then the next step receives the actual resulting workspace.
+function createLucyFlow({state, controls, busy, send, pendingId, activity, render,
+                         chatFocused, restoreFocus, isCurrent}) {
+ const limit = 12;
+ const current = () => state.turns.find(turn => turn.status === 'working');
+ const bounded = (value, length) => String(value ?? '').slice(0, length);
+ const nextId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
+                                  n => n.toString(16).padStart(8, '0')).join('');
+ const confirm = /^(?:yes(?:[, ]+(?:please|proceed|confirm|do it|go ahead))?|confirm(?:ed)?|go ahead|proceed|do it)[.!]?$/i;
+ const cancel = /^(?:no(?: thanks)?|cancel(?: it)?|stop|never ?mind)[.!]?$/i;
+
+ function finish(turn, text, status = 'done') {
+  turn.reply = text;
+  turn.status = status;
+  delete turn.flow;
+  if (state.open) render();
+ }
+ function fail(turn, text) {
+  finish(turn, text, 'error');
+  for (const queued of state.turns.filter(item => item.status === 'queued')) {
+   finish(queued, 'The previous request failed. Send this message again to continue.', 'error');
+  }
+ }
+
+ // The caller rebuilds this factory on every Streamlit response. Always resume
+ // via the latest instance, after native click/change listeners have returned.
+ state.controlTick = tick;
+ function wake(delay = 0) {
+  setTimeout(() => {
+   if (!isCurrent || isCurrent(state)) state.controlTick();
+  }, delay);
+ }
+
+ function plan(turn) {
+  const flow = turn.flow;
+  const snapshot = controls.capture();
+  flow.captured = snapshot;
+  turn.transportId = flow.history.length ? nextId() : turn.id;
+  flow.phase = 'planning';
+  send({message:flow.goal, context:state.context || {}, request_id:turn.transportId,
+        snapshot, history:flow.history});
+  if (state.open) render();
+ }
+
+ // Only the message as entered by the user may fill a native acknowledgement.
+ // Bind these words to what was visible when Send was pressed, before planning.
+ function prepareUserTurn(turn) {
+  const text = turn.message.trim();
+  if (/^(?:type|fill|enter|set|my)\b/i.test(text) &&
+      /\b(?:password|passphrase|otp|one.time (?:code|password)|api[ _-]?key|secret|credentials?)\b/i.test(text)) {
+   turn.message = '[Sensitive input omitted]';
+   turn.localBlock = 'Enter credentials directly in the workspace.';
+   return;
+  }
+  if (controls.humanInput && /^(?:type|set|check|uncheck)\s/i.test(text)) {
+   const snapshot = controls.capture();
+   if (snapshot.controls.some(row => row.manual || row.acknowledgement)) turn.userCapture = snapshot;
+  }
+ }
+ function start(turn) {
+  turn.status = 'working';
+  if (turn.localBlock) { finish(turn, turn.localBlock); wake(); return; }
+  const pending = state.controlConfirmation;
+  if (pending) {
+   const message = turn.message.trim();
+   if (confirm.test(message)) {
+    // A "yes" already waiting in the chat queue predates this specific preview.
+    if (state.turns.indexOf(turn) < pending.after) {
+     finish(turn, pending.prompt + ' Please confirm now.');
+     wake();
+     return;
+    }
+    state.controlConfirmation = null;
+    turn.flow = pending.flow;
+    turn.flow.approval = pending.token;
+    applyStep(turn);
+    return;
+   }
+   state.controlConfirmation = null;
+   if (cancel.test(message)) {
+    finish(turn, 'Cancelled.'); wake(); return;
+   }
+  }
+  if (turn.userCapture) {
+   const result = controls.humanInput(turn.message, turn.userCapture);
+   delete turn.userCapture;
+   if (result) {
+    if (result.sensitive) turn.message = '[Sensitive input omitted]';
+    if (result.ok) { finish(turn, result.message); wake(); }
+    else fail(turn, result.message);
+    return;
+   }
+  }
+  turn.flow = {goal:turn.message, history:[], keys:[], phase:'ready'};
+  plan(turn);
+ }
+
+ function receive(turn, reply) {
+  if (reply.context && typeof reply.context === 'object') state.context = reply.context;
+  if (!reply.control) {
+   turn.runId = reply.run_id;
+   finish(turn, reply.text || 'The workspace returned no message.');
+   return;
+  }
+  // Execution waits until the incoming native workspace snapshot is rendered
+  // and the previous transport lock has been released.
+  turn.flow.step = reply.control;
+  turn.flow.phase = 'proposed';
+ }
+
+ function applyStep(turn) {
+  const flow = turn.flow, step = flow.step, before = flow.captured;
+  const control = before.controls.find(row => row.id === step.id);
+  if (!control || !['click','set'].includes(step.op)) {
+   fail(turn, 'That control is no longer available. Ask again from the current page.'); return;
+  }
+  // Capture IDs are positional. Compare the grounded control across renders.
+  const key = JSON.stringify([control.requires_confirmation ? null : before.location,
+                              control.kind, control.label, control.target, step.op, step.value]);
+  if (flow.keys.includes(key)) {
+   finish(turn, 'I already tried ' + control.label + '. ' + flow.history.at(-1).outcome);
+   wake(); return;
+  }
+  if (flow.history.length >= limit) {
+   finish(turn, 'I reached the step limit for this request. ' + flow.history.at(-1).outcome); wake(); return;
+  }
+  const focus = !!chatFocused?.();
+  flow.phase = 'applying'; // native events can immediately rerender the workspace
+  flow.previousActivity = activity?.();
+  const result = controls.apply(step, before, flow.approval);
+  delete flow.approval;
+  if (focus) restoreFocus?.();
+  if (!result.ok) {
+   if (result.confirmation) {
+    flow.phase = 'confirming';
+    const prompt = result.message + ' Reply yes to proceed or cancel to stop.';
+    state.controlConfirmation = {flow, token:result.confirmation, prompt, after:state.turns.length};
+    finish(turn, prompt); wake(); return;
+   }
+   fail(turn, result.message || 'Bactologix could not use that control.'); return;
+  }
+  flow.keys.push(key);
+  flow.nativeId = pendingId?.();
+  flow.receipt = null;
+  flow.phase = 'observing';
+  flow.observeUntil = Date.now() + 1200;
+  turn.reply = 'Checking the result of ' + control.label + '…';
+  if (state.open) render();
+  wake();
+ }
+
+ // Observe only replies from the native action that this specific turn issued.
+ // A queued or running workflow is an accepted submission, not a finished run.
+ function observe(response) {
+  const turn = current(), flow = turn?.flow;
+  if (flow?.phase !== 'observing' || !flow.nativeId) return;
+  const task = response.async_task;
+  if (task?.request_id === flow.nativeId) {
+   if (task.status === 'running') { flow.waitingTask = true; return; }
+   flow.waitingTask = false;
+   flow.receipt = {ok:task.status === 'completed', message:task.message || task.result?.message || ''};
+  } else if (response.id === flow.nativeId) {
+   flow.receipt = {ok:response.ok !== false, message:response.message || ''};
+  }
+ }
+
+ function observed(turn) {
+  const flow = turn.flow;
+  if (flow.waitingTask) return;
+  if (flow.nativeId && !flow.receipt) {
+   fail(turn, 'Bactologix has not confirmed the result of that action. Check the workspace before trying it again.');
+   return;
+  }
+  if (flow.receipt && !flow.receipt.ok) {
+   fail(turn, flow.receipt.message || 'Bactologix could not finish that action.'); return;
+  }
+  const after = controls.capture(), before = flow.captured, step = flow.step;
+  const control = before.controls.find(item => item.id === step.id);
+  const live = after.controls.find(item => item.kind === control.kind && item.label === control.label && item.target === control.target);
+  const toast = activity?.();
+  let outcome = flow.receipt?.message || (toast && toast !== flow.previousActivity ? toast : '');
+  if (!outcome && step.op === 'set' && live &&
+      String(live.value) === String(step.value)) {
+   outcome = control.label + ' now shows ' + bounded(live.value, 200) + '.';
+  }
+  if (!outcome && (after.surface !== before.surface || after.location !== before.location)) {
+   outcome = 'Bactologix now shows ' + after.location + '.';
+  }
+  if (!outcome && flow.receipt) outcome = 'Bactologix accepted ' + control.label + '.';
+  if (!outcome && (after.text !== before.text ||
+                   JSON.stringify(after.controls) !== JSON.stringify(before.controls))) {
+   outcome = 'The controls in ' + after.location + ' changed after ' + control.label + '.';
+  }
+  if (!outcome && Date.now() < flow.observeUntil) { wake(100); return; }
+  if (!outcome) {
+   finish(turn, 'I activated ' + control.label + ', but the workspace showed no change or confirmation.');
+   wake(); return;
+  }
+  const entry = {op:step.op, id:step.id, label:bounded(control.label, 200), target:bounded(control.target, 240),
+                 location:bounded(after.location, 120), outcome:bounded(outcome, 500)};
+  if (step.op === 'set' && String(step.value).length <= 240) entry.value = step.value;
+  flow.history.push(entry);
+  delete flow.step;
+  delete flow.captured;
+  if (flow.history.length >= limit) {
+   finish(turn, 'I reached the step limit for this request. ' + entry.outcome); wake(); return;
+  }
+  plan(turn);
+ }
+
+ function tick() {
+  if (busy()) return;
+  const turn = current() || state.turns.find(item => item.status === 'queued');
+  if (!turn) return;
+  try {
+   if (turn.status === 'queued') start(turn);
+   else if (turn.flow?.phase === 'proposed') applyStep(turn);
+   else if (turn.flow?.phase === 'observing') observed(turn);
+  } catch (error) {
+   fail(turn, error.message || 'Bactologix could not finish this step.');
+  }
+ }
+ return {prepareUserTurn, tick, receive, fail, observe};
+}

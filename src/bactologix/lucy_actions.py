@@ -102,8 +102,13 @@ def handle(store, payload, make_drafts):
     answer = previous()
     if answer is None:
         try:
-            answer = reply(store, message.strip(), context, save_draft=save_draft,
-                           saved_outputs=lambda: saved_outputs(store))
+            if 'snapshot' in payload:
+                from .lucy_workspace import route
+                answer = route(message.strip(), context, payload['snapshot'], payload.get('history', []))
+            if answer is None:
+                context = {k: v for k, v in context.items() if k != 'workspace_question'}
+                answer = reply(store, message.strip(), context, save_draft=save_draft,
+                               saved_outputs=lambda: saved_outputs(store))
         except Exception:
             # A simultaneous delivery can win the atomic registration while this
             # copy stages files. The normal writer removes the losing draft.
