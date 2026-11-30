@@ -1,3 +1,7 @@
+## 0.1.0a166.dev1 — Find saved drafts and current runs in Lucy
+
+Ask about waiting drafts from any page. Choosing an isolate from a numbered shortlist completes the original current-runs lookup.
+
 ## 0.1.0a165.dev1 — Keep Lucy grounded in the selected isolate, saved draft, and results
 
 Numbered replies select from the displayed shortlist. Lucy explains settings using the draft’s recorded inputs and workflow version, previews supported HybAs edits, and saves them to the same draft. Run checks and launches use the selected run and its native readiness checks. Ask which isolates have HybAs results to find recorded outputs.

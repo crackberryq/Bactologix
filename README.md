@@ -1,4 +1,4 @@
-# Bactologix 0.1.0a165.dev1 — Experimental development
+# Bactologix 0.1.0a166.dev1 — Experimental development
 
 Open **Lucy** beside **Notifications** to work in chat. Ask “How many registered samples do I have?” for the current workspace total, or say “Add samples” to open registration. To plan a run, try “I want to assemble isolate 1.” Lucy checks the available isolates and asks which one you mean if several match. Lucy can enter field values, choose options, open dialogs and read back the resulting workspace state. Free-form requests use the local Ollama model, and direct control labels also work offline. You can enter a required Bactologix acknowledgement yourself in chat. File pickers, passwords and verification codes use the native interface.
 

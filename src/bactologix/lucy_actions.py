@@ -105,9 +105,12 @@ def handle(store, payload, make_drafts):
     answer = previous()
     if answer is None:
         try:
-            from . import lucy_results, lucy_sample_inventory, lucy_saved_draft
+            from . import lucy_results, lucy_run_lookup, lucy_sample_inventory, lucy_saved_draft
             snapshot, history = payload.get('snapshot'), payload.get('history', [])
-            answer = None if history else lucy_results.answer(store, message, context)
+            answer = None if history else lucy_run_lookup.answer(store, message, context)
+            if answer is None and not history:
+                context = {k: v for k, v in context.items() if k != 'run_lookup_choices'}
+                answer = lucy_results.answer(store, message, context)
             if answer is None:
                 answer = lucy_saved_draft.answer(store, message, context, snapshot, history)
             if answer is None:
