@@ -79,3 +79,54 @@ def test_setting_visible_folder_field_does_not_scan(workspace):
     controls = [control('path', 'Input folder', 'text')]
     reply = turn(workspace, 'Set Input folder to /tmp/example', controls)
     assert reply['control'] == {'op': 'set', 'id': 'path', 'value': '/tmp/example'}
+
+
+def test_assembly_request_replaces_unrelated_question_and_updates_plan(workspace, monkeypatch, tmp_path):
+    from bactologix.runs import register_sample
+    register_sample(workspace, 'isolate001TB', str(tmp_path), 'illumina_only')
+    monkeypatch.setattr(planner, 'next_step', lambda *a, **k: pytest.fail('Known assembly intent went to UI planner'))
+    controls = [control('r', 'Runs', 'nav')]
+    ctx = {'workspace_question': {'goal': 'Archive the earlier run', 'question': 'Which one?'}}
+    plan = turn(workspace, 'i need to run an assmble on isolate 1', controls, context=ctx)
+    assert plan['context']['planning'] and plan['context']['sample'] == 'isolate001TB'
+    assert 'workspace_question' not in plan['context'] and 'run_id' not in plan
+    changed = turn(workspace, 'change it to 8 cores', controls, context=plan['context'])
+    reviewed = turn(workspace, 'what settings would you use?', controls, context=changed['context'])
+    assert reviewed['context']['resources']['cores'] == 8
+    assert '8' in reviewed['text'] and not workspace.jobs() and not workspace.all('runs')
+
+
+def test_unmatched_intent_and_offline_model_give_distinct_replies(workspace, monkeypatch):
+    from bactologix import isolate_assistant
+    controls = [control('r', 'Runs', 'nav')]
+    monkeypatch.setattr(isolate_assistant, 'local_json', lambda *a: {'op': 'unhandled'})
+    unmatched = turn(workspace, 'Could you mind the lantern?', controls)
+    assert 'Home' in unmatched['text'] and 'control' not in unmatched
+    def disconnected(_):
+        raise ValueError('Unable to reach Ollama')
+    monkeypatch.setattr(isolate_assistant, 'local_json', disconnected)
+    offline = turn(workspace, 'Could you mind the lantern?', controls)
+    assert 'Ollama' in offline['text'] and 'control' not in offline
+
+
+
+def test_open_sample_dialog_does_not_take_the_current_assembly_answers(workspace, tmp_path):
+    from bactologix.runs import register_sample
+    from test_lucy_sample_form import form
+    controls = form()
+    for name in ('isolate001TB', 'isolate001QC'):
+        register_sample(workspace, name, str(tmp_path), 'illumina_only')
+
+    def ask(text, ctx):
+        return dispatch(workspace, 'lucy_chat', {'request_id':'test-overlap', 'message':text,
+                        'context':ctx, 'snapshot':controls})['lucy_reply']
+
+    start = ask('i need to run an assmble on isolate 1', {})
+    assert start['context']['await'] == 'isolate'
+    chosen = ask('isolate001QC', start['context'])
+    assert chosen['context']['sample'] == 'isolate001QC' and 'control' not in chosen
+    mode = ask('Illumina', dict(chosen['context'], **{'await': 'mode'}))
+    assert mode['context']['mode'] == 'illumina_only' and 'control' not in mode
+    explicit = ask('Set Sample ID to AFB02', chosen['context'])
+    assert explicit['control'] == {'op':'set', 'id':'c1', 'value':'AFB02'}
+    assert not workspace.jobs() and not workspace.all('runs')

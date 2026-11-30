@@ -102,13 +102,22 @@ def handle(store, payload, make_drafts):
     answer = previous()
     if answer is None:
         try:
-            if 'snapshot' in payload:
+            from . import lucy_sample_inventory
+            answer = lucy_sample_inventory.answer(store, message, context, payload.get('snapshot'), payload.get('history', []))
+            if answer is None and 'snapshot' in payload:
                 from .lucy_workspace import route
                 answer = route(message.strip(), context, payload['snapshot'], payload.get('history', []))
-            if answer is None:
-                context = {k: v for k, v in context.items() if k != 'workspace_question'}
+            # The planner can only return these internal capabilities. Each is
+            # resolved against the workspace; the capability itself never reaches the UI.
+            intent_hint = answer.get('capability') if isinstance(answer, dict) else None
+            if intent_hint in ('count_samples', 'add_samples'):
+                answer = lucy_sample_inventory.answer(store, message, context, payload.get('snapshot'),
+                                                      payload.get('history', []), intent_hint=intent_hint)
+            if answer is None or intent_hint == 'plan_assembly':
+                context = {k: v for k, v in context.items() if k not in ('workspace_question', 'registration_goal')}
+                kwargs = {'intent_hint': 'plan'} if intent_hint == 'plan_assembly' else {}
                 answer = reply(store, message.strip(), context, save_draft=save_draft,
-                               saved_outputs=lambda: saved_outputs(store))
+                               saved_outputs=lambda: saved_outputs(store), **kwargs)
         except Exception:
             # A simultaneous delivery can win the atomic registration while this
             # copy stages files. The normal writer removes the losing draft.

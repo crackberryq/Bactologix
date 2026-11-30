@@ -12,12 +12,17 @@ EXPLANATION = re.compile(r"^(?:please |can you |could you )*(?:tell me how|expla
 CANCEL = re.compile(r"^(?:(?:please|lucy)[, ]+)*(?:cancel(?: that| it)?|stop|never ?mind|forget it|no thanks)[.! ]*$", re.I)
 
 
-def dedicated(message, ctx):
+def dedicated(message, ctx, *, intent=None):
     """Keep known draft flows and their live records ahead of generic control planning."""
+    if intent is None:
+        intent = lucy_dialogue._intent(message, ctx, lucy_dialogue.PATH.search(message), classify=False)
+    if ctx.get('planning') and (intent == 'plan_settings' or (
+            intent == 'select' and not re.search(r'\b(?:page|tab|button|field|menu)\b', message, re.I)
+            and (lucy_dialogue._read_mode(message) or re.search(r'\b(?:cores?|threads?|ram|memory|[gm]i?b)\b', message, re.I)))):
+        return True
     if NAVIGATE.match(message):
         return False
-    intent = lucy_dialogue._intent(message, ctx, lucy_dialogue.PATH.search(message), classify=False)
-    if intent in {'recall', 'confirm', 'plan'}:
+    if intent in {'recall', 'confirm', 'plan', 'plan_settings'}:
         return True
     if intent == 'draft':
         return bool(re.search(r'\b(?:draft|assembly|hybas|basis)\b|\b(?:creat[e]?|make|prepare|save|new|set up)\s+(?:(?:me |a |an |the |another |fresh |new )+)?run\b', message, re.I))
@@ -125,22 +130,33 @@ def route(message, context, raw, history):
         return answer(f'I can help you use {page}, read the controls on screen, or save a run draft. What would you like to do?')
     names = {token.strip().casefold() for row in snapshot['controls']
              for token in (row.get('label'), row.get('scope')) if isinstance(token, str) and token.strip()}
-    fresh = FRESH.match(message) and message.strip().casefold() not in names
-    # An explicit edit of a displayed field belongs to the active form, even
-    # when its literal value is a folder path or a selected isolate's name.
-    edit = re.match(r'^(?:please |can you |could you )?(?:set|change|fill(?: in)?) (.+?) (?:to|with|as) .+', message, re.I | re.S)
-    field_edit = edit and edit[1].removeprefix('the ').casefold() in names
-    if not history and not field_edit and (not pending or fresh) and dedicated(message, ctx):
-        return None
+    from .lucy_sample_form import sample_form_step
     goal = message
     clarification = None
-    if isinstance(pending, dict) and (history or not fresh):
-        goal = str(pending.get('goal') or message)[:2000]
-        clarification = {'goal': goal, 'question': str(pending.get('question', ''))[:350],
-                         'answer': str(pending.get('answer') or message)[:2000]}
-        snapshot['clarification'] = clarification
-    step = next_step(goal, snapshot, history=history)
+    intent = lucy_dialogue._intent(message, ctx, lucy_dialogue.PATH.search(message), classify=False)
+    # A still-visible registration dialog may belong to an earlier turn.
+    # An answer to Lucy's open draft/selection question belongs to that conversation.
+    pending_selection = ctx.get('await') in {'isolate', 'source', 'mode', 'root'} or ctx.get('planning')
+    active_answer = pending_selection and dedicated(message, ctx, intent=intent)
+    step = None if not history and active_answer else sample_form_step(message, snapshot, history)
+    if step is None:
+        # An independent, recognized goal supersedes an earlier "Which row?".
+        # A literal row label or field value remains an answer to the question.
+        fresh = (FRESH.match(message) or intent in {'plan', 'plan_settings', 'draft'}) and message.strip().casefold() not in names
+        edit = re.match(r'^(?:please |can you |could you )?(?:set|change|fill(?: in)?) (.+?) (?:to|with|as) .+', message, re.I | re.S)
+        field_edit = edit and edit[1].removeprefix('the ').casefold() in names
+        if not history and not field_edit and (not pending or fresh) and dedicated(message, ctx, intent=intent):
+            return None
+        if isinstance(pending, dict) and (history or not fresh):
+            goal = str(pending.get('goal') or message)[:2000]
+            clarification = {'goal': goal, 'question': str(pending.get('question', ''))[:350],
+                             'answer': str(pending.get('answer') or message)[:2000]}
+            snapshot['clarification'] = clarification
+        step = next_step(goal, snapshot, history=history)
     op = step.get('op') if isinstance(step, dict) else None
+    if op == 'capability' and not history and not clarification and not EXPLANATION.match(message):
+        if step.get('name') in ('count_samples', 'add_samples', 'plan_assembly'):
+            return {'capability': step['name']}
     if op == 'ask' and isinstance(step.get('text'), str) and step['text'].strip():
         ctx['workspace_question'] = {'goal': goal, 'question': step['text'][:350]}
         return answer(step['text'])
@@ -161,4 +177,12 @@ def route(message, context, raw, history):
     if history:
         return answer('The last observed result was ' + history[-1]['outcome'][:500] +
                       '. I couldn’t identify another control for this request.')
-    return answer('Which workspace control or page should I use? I can work with the controls available here.')
+    if step and step.get('reason') == 'model_unavailable':
+        return answer('I couldn’t interpret that wording with the local model. Check that Ollama is running with gemma4:e2b, '
+                      'or give me a direct request such as “list my isolates”, “prepare an assembly”, or “open Runs”.')
+    if pending and clarification:
+        return answer('I couldn’t match that answer to the earlier request. Tell me the sample, run, or setting you mean.')
+    page = snapshot['location']
+    where = f' from {page}' if page else ''
+    return answer(f'I couldn’t match that request to an available action{where}. '
+                  'What would you like to find out or change?')

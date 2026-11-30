@@ -111,3 +111,43 @@ def test_polite_create_with_resources_remains_an_action(chat):
     assert 'Which isolate' in turn('Can you create a draft for isolate 8 with 8 cores?')
     assert 'run-new' in turn('the QC one')
     save.assert_called_once_with('isolate008QC', '', 'illumina_only', '', cores=8)
+
+
+def test_misspelled_assembly_on_actual_isolate_is_a_plan(chat):
+    turn, save, store = chat
+    store.all.return_value = [dict(id='AFB01', mode='ont_only'), dict(id='isolate010', mode='hybrid')]
+    result = turn('i need to run an assmble on isolate 1')
+    assert 'HybAs assembly for AFB01' in result and 'Nanopore' in result
+    assert 'CPU cores' in turn('what settings would you use?')
+    updated = turn('change it to 6 cores and 12 GiB')
+    assert 'AFB01' in updated and '6 CPU cores' in updated and '12,288 MB' in updated
+    assert '6 CPU cores' in turn('settings')
+    save.assert_not_called()
+    assert 'run-new' in turn('save it')
+    save.assert_called_once_with('AFB01', '', 'ont_only', '', cores=6, memory_mb=12288)
+
+
+def test_typo_does_not_create_or_launch_one_of_multiple_or_missing_matches(chat):
+    turn, save, store = chat
+    store.all.return_value = [{'id':sid,'mode':'hybrid'} for sid in ('isolate001TB','isolate001QC','isolate010QC')]
+    result = turn('Run an assmble on isolate 1')
+    assert 'isolate001TB' in result and 'isolate001QC' in result and 'isolate010QC' not in result
+    assert 'isolate001QC' in turn('the QC one')
+    assert 'no isolate numbered 3' in turn('run an assmebly on isolate 3')
+    save.assert_not_called()
+
+
+def test_explicit_launch_of_saved_assembly_never_becomes_preparation(chat):
+    from bactologix.lucy_dialogue import _intent
+    for text in ('launch the existing assembly run', 'run the assembly draft run-abcdef', 'run assembly for existing run run-abc123'):
+        assert _intent(text, {}, None, classify=False) == 'unsupported'
+
+
+@pytest.mark.parametrize('msg', ['put the reads from isolate008TB together for me',
+                                 'Could you put my reads together for isolate008TB?'])
+def test_semantic_assembly_hint_preserves_real_identifier_without_writing(chat, msg):
+    _, save, store = chat
+    result = reply(store, msg, {}, save_draft=save, saved_outputs=lambda:[], intent_hint='plan')
+    assert result['context']['planning'] and result['context']['sample'] == 'isolate008TB'
+    assert 'save the draft?' in result['text']
+    save.assert_not_called()

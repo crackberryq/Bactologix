@@ -1,6 +1,6 @@
-# Bactologix 0.1.0a163.dev1 — Experimental development
+# Bactologix 0.1.0a164.dev1 — Experimental development
 
-Open **Lucy** beside **Notifications** to work in chat. Ask “What can I do here?” to discover the controls on the current page, or “Open Samples, then click Add sample” to work through a task. Lucy can enter field values, choose options, open dialogs and read back the resulting workspace state. Free-form requests use the local Ollama model, and direct control labels also work offline. You can enter a required Bactologix acknowledgement yourself in chat. File pickers, passwords and verification codes use the native interface.
+Open **Lucy** beside **Notifications** to work in chat. Ask “How many registered samples do I have?” for the current workspace total, or say “Add samples” to open registration. To plan a run, try “I want to assemble isolate 1.” Lucy checks the available isolates and asks which one you mean if several match. Lucy can enter field values, choose options, open dialogs and read back the resulting workspace state. Free-form requests use the local Ollama model, and direct control labels also work offline. You can enter a required Bactologix acknowledgement yourself in chat. File pickers, passwords and verification codes use the native interface.
 
 Lucy can also save a run directly from the conversation. For example, ask “Create a HybAs draft for isolate 8.” If several isolates match, reply with the one you want. Lucy confirms with the saved run ID. Close the chat and open **Runs → Current runs** to review the draft.
 

@@ -1,6 +1,7 @@
 """Workspace dialogue for Lucy. Draft actions use IDs resolved against live workspace data."""
 from __future__ import annotations
 
+from difflib import get_close_matches
 import json
 import re
 
@@ -53,6 +54,34 @@ def _budgets(message):
     return values, message
 
 
+def _assembly_request(request):
+    """Recognize the task word in an action request without changing isolate IDs."""
+    if re.search(r'\b(?:draft|run-[\w.-]+|already saved|existing run|saved run)\b', request):
+        return False
+    task = re.match(r'(?:(run|do|start|perform|prepare|set up|carry out)\s+)?'
+                    r'(?:(?:a|an|the|new|fresh|genome|genomic|de novo)\s+)*([a-z]+)\b', request)
+    if not task:
+        return False
+    word = task[2]
+    if word == 'hybas':
+        return bool(task[1])
+    if word in {'assembled', 'assembler', 'assemblies'}:
+        return False
+    if not task[1] and re.search(r'\b(?:saved|output|the one|the first|the second)\b', request):
+        return False
+    return bool(get_close_matches(word, ('assembly', 'assemble'), n=1, cutoff=0.84))
+
+
+def _plan_settings_question(message):
+    q = message.casefold().strip(' .!?')
+    if re.search(r'\b(?:aware|kraken2?|polish(?:ing)?|medaka|racon|basecaller|swap|database|saved|previous|last)\b', q):
+        return False
+    return bool(re.fullmatch(r'(?:(?:please|the|my|your|current|default|proposed|planned|assembly|run|draft)\s+)*'
+                             r'(?:settings|options|configuration|defaults)', q) or re.search(
+        r'^(?:(?:please|can you|could you) )?(?:what|which|show|list|review|discuss|explain|recommend|tell me|'
+        r'walk me through)\b.*\b(?:settings|options|configuration|defaults)\b', q))
+
+
 def _intent(message, ctx, path, *, classify=True):
     q = message.casefold().strip(' .!?')
     if ctx.get('await') == 'confirm' and re.fullmatch(r'(?:please )?(?:create|make|save|prepare) (?:it|the draft|that draft|the draft we discussed)', q):
@@ -63,6 +92,8 @@ def _intent(message, ctx, path, *, classify=True):
         return 'cancel'
     if re.search(r"\b(?:don['’]t|do not|not to|never)\s+(?:\w+\s+){0,2}(?:creat[e]?|make|save|draft|prepare|start|set up)\b", q):
         return 'cancel'
+    if ctx.get('planning') and _plan_settings_question(q):
+        return 'plan_settings'
     if re.match(r"(?:what if|if |imagine|suppose|for example|let.s say|how (?:do|can|would|to)|what happens|explain|(?:please |can you |could you )?(?:tell me (?:how|why)|explain)|why|would it be possible)", q):
         return 'question'
     request = re.sub(r"^(?:(?:okay|ok|lucy|hey|please|then|now|and|just)[, ]+|(?:can|could|would|will) (?:you|we) |let['’]?s |i wanna |i(?: want| need| would like|['’]d like)(?: you)? (?:to )?)*", '', q)
@@ -84,7 +115,7 @@ def _intent(message, ctx, path, *, classify=True):
         return 'list'
     # Only a direct request can introduce a pending write. Questions, model output
     # and illustrative mentions of creating a draft stay on the read-only path.
-    if re.match(r'(?:assemble\b|(?:run|do|start|prepare|set up) (?:an? |the )?(?:assembly|hybas)\b)', request) and not re.search(r'\bdraft\b', request):
+    if _assembly_request(request):
         return 'plan'
     if re.match(r'(?:launch|execute|queue|delete|discard|pause|resume|run)(?:\s|$)', request):
         return 'unsupported'
@@ -158,7 +189,7 @@ def _isolate_matches(names, text, allow_model):
         return []
 
 
-def reply(store, message, context, *, save_draft, saved_outputs):
+def reply(store, message, context, *, save_draft, saved_outputs, intent_hint=None):
     if not isinstance(message, str) or not 0 < len(message.strip()) <= 2000:
         raise ValueError('Enter a message of 1 to 2,000 characters.')
     message = message.strip()
@@ -167,7 +198,23 @@ def reply(store, message, context, *, save_draft, saved_outputs):
         return dict(text=text, context=ctx, **extra)
 
     path_match = PATH.search(message)
-    intent = _intent(message, ctx, path_match)
+    intent = _intent(message, ctx, path_match, classify=intent_hint is None)
+    polite_request = re.match(r'^(?:please )?(?:can|could|would|will) (?:you|we) (?!explain|tell me|describe)', message, re.I)
+    if (intent_hint == 'plan' and (intent in {'unknown', 'select', 'unsupported', 'draft', 'confirm'} or
+                                  (intent == 'question' and polite_request)) and not re.search(
+            r"\b(?:launch|queue|resume|execute|delete|discard|don't|never|existing|already saved|run-[\w.-]+)\b", message, re.I)):
+        intent = 'plan'
+    elif intent_hint == 'plan' and intent in {'draft','confirm','select','unsupported'}:
+        return answer('Are you preparing a new HybAs assembly, or referring to an existing run?')
+    if intent == 'plan_settings':
+        budget = {**run_defaults(store, 'hybas'), **ctx.get('resources', {})}
+        sample = ctx.get('sample') if ctx.get('await') != 'isolate' else None
+        mode = {'illumina_only':'Illumina only', 'ont_only':'Nanopore only', 'hybrid':'hybrid'}.get(ctx.get('mode'))
+        reads = f'{sample} uses {mode} reads.' if mode and sample else (
+            f'We still need the read type for {sample}.' if sample else 'We still need to choose the isolate.')
+        return answer(f'{reads} The planned HybAs settings are {budget["cores"]} CPU cores and '
+                      f'{budget["memory_mb"]:,} MB of memory. You can change these here, '
+                      'or ask about a pipeline option before saving the draft.')
     if intent == 'cancel':
         for key in ('await', 'draft', 'planning', 'choices', 'mode', 'resume', 'resources'):
             ctx.pop(key, None)
@@ -231,7 +278,7 @@ def reply(store, message, context, *, save_draft, saved_outputs):
     if intent in {'draft', 'plan'}:
         if re.search(r'\b(?:and|then|also)\s+(?:please\s+)?(?:launch|start|execute|queue|run|delete|discard)\b', message, re.I):
             return answer('I can save the draft here. Ask me to create just the draft, and you can launch it from Runs when ready.')
-        tool = 'basis' if (re.search(r'\bbasis\b|saved (?:hybas )?(?:output|assembly)', message, re.I) or
+        tool = 'basis' if intent != 'plan' and (re.search(r'\bbasis\b|saved (?:hybas )?(?:output|assembly)', message, re.I) or
                            (ctx.get('kind') == 'output' and ctx.get('source') and not re.search(r'\bhybas\b', message, re.I))) else 'hybas'
         ctx.pop('resources', None)
         ctx['draft'] = tool
@@ -304,7 +351,7 @@ def reply(store, message, context, *, save_draft, saved_outputs):
         message = message.rstrip('.!?').strip()
         exact_ids = [c for c in candidates if re.search(r'(?<![\w.-])'+re.escape(c)+r'(?![\w.-])', message, re.I)]
         # Pronouns carry the selection only without an explicit replacement.
-        generic = re.sub(r"\b(the|same|that|this|selected|current|last|my|our|one|for|from|with|using|me|a|an|please|can|could|would|you|i|want|wanna|to|like|assemble|let|s|now|go|ahead|and|new|fresh|hybas|basis|run|assembly|saved|output|isolate|sample|use|draft|creat[e]?|prepare|set\s*up|save|make|build|short|long|reads?|illumina|nanopore|ont|only|hybrid)\b|[^\w]", ' ', message.casefold())
+        generic = re.sub(r"\b(it|change|set|switch|the|same|that|this|selected|current|last|my|our|one|for|from|with|using|me|a|an|please|can|could|would|you|i|want|wanna|to|like|assemble|let|s|now|go|ahead|and|new|fresh|hybas|basis|run|assembly|saved|output|isolate|sample|use|draft|creat[e]?|prepare|set\s*up|save|make|build|short|long|reads?|illumina|nanopore|ont|only|hybrid)\b|[^\w]", ' ', message.casefold())
         if exact_ids:
             matches = exact_ids
         elif previous in candidates and not generic.strip():
@@ -328,6 +375,11 @@ def reply(store, message, context, *, save_draft, saved_outputs):
         visible = matches or candidates
         ctx['choices'] = visible
         question = 'Which saved assembly should I use?' if is_output else 'Which isolate should I use?'
+        if not matches and not is_output:
+            number = NUMBER.search(message)
+            if number:
+                requested = int(next(v for v in number.groups() if v is not None))
+                question = f'I found no isolate numbered {requested} in these inputs. ' + question
         return answer(question + '\n' + _numbered([labels[c] for c in visible]))
     chosen = matches[0]
     ctx.pop('await', None)
@@ -357,7 +409,8 @@ def reply(store, message, context, *, save_draft, saved_outputs):
         platform = {'illumina_only':'Illumina', 'ont_only':'Nanopore', 'hybrid':'hybrid'}[mode]
         budget = {**run_defaults(store, 'hybas'), **ctx.get('resources', {})}
         return answer(f'I can prepare a HybAs assembly for {sample} using {platform} reads, '
-                      f'{budget["cores"]} CPU cores and {budget["memory_mb"]:,} MB of memory. Shall I save the draft?')
+                      f'{budget["cores"]} CPU cores and {budget["memory_mb"]:,} MB of memory. '
+                      'You can adjust these settings here. Shall I save the draft?')
     rid = save_draft(sample, root if not is_output else '', mode or '', chosen if is_output else '', **ctx.get('resources', {}))
     tool = 'BaSIS' if is_output else 'HybAs'
     ctx['last_run'] = rid

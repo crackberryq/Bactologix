@@ -1,3 +1,7 @@
+## 0.1.0a164.dev1 — Ask Lucy about samples and start an assembly in chat
+
+Lucy answers registered-sample counts from the current workspace, opens sample registration on request, and recognizes assembly requests such as “run an assmble on isolate 1.” These requests work with Ollama offline. Assembly setup resolves the isolate and lets you review the draft before launching.
+
 ## 0.1.0a163.dev1 — Operate Bactologix from Lucy chat
 
 Lucy can navigate workspace pages, use available controls, enter form values, read the active view and carry a request through multiple steps. The conversation stays open while the workspace responds. Actions use the same controls and validation as the desktop interface.
