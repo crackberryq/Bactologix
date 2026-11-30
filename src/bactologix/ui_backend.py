@@ -667,6 +667,9 @@ def dispatch(store, kind, p):
             return {"manifest_import": manifest_inputs.review(str(local_path(p["path"]))), "keep_modal": True}
         rows = manifest_inputs.commit(store, str(local_path(p["path"])), p.get("token"))
         return {"message": f"Imported {len(rows)} manifest samples.", "navigate": "samples"}
+    if kind in {'assistant_scan', 'assistant_match', 'assistant_open_draft'}:
+        from . import isolate_assistant
+        return isolate_assistant.handle(store, kind, p)
     if kind == "add_sample":
         register_sample(store, p["id"].strip(), str(local_path(p["path"])), p["mode"])
         return {"message": "Sample registered.", "navigate": "samples"}

@@ -1,3 +1,7 @@
+## 0.1.0a159.dev1 — Select a HybAs draft isolate by chat
+
+In Samples, open Isolate assistant, scan your input folder, and select a folder for the standard HybAs draft editor. Windows Ollama with gemma4:e2b can suggest matches for free-text requests. Review the exact folder and read mode before opening the draft.
+
 ## 0.1.0a158.dev1 — Reclaim Windows space after Ubuntu cleanup
 
 After deleting eligible files from the Ubuntu workspace, cleanup asks Ubuntu to release unused disk blocks and reports the measured change on the Windows drive when available. The Windows desktop offers offline reclamation for the registered Ubuntu virtual disk when additional space is needed.

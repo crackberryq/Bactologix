@@ -45,6 +45,10 @@ function clearWizard(){
  for(const key of Object.keys(U.drafts))if(/^(run-|revision-)/.test(key))delete U.drafts[key];
  try{sessionStorage.removeItem(wizardKey);}catch{/* No stored recovery data is available. */}
 }
+function startNewWizard(){
+ U.runBudgets={};U.budgetDefaults={};U.wizard={kind:'new-run'};U.runConfigs={};U.runConfigGroup={};U.runSettingTab={};U.runConfigTab='purpose';U.runComputeOpen=false;setDraft('run-tool',val('run-tool','hybas'));setDraft('run-setting-search','');U.runBudgetTool=val('run-tool','hybas');const budget=draftBudget(U.runBudgetTool);setDraft('run-cores',budget.cores);setDraft('run-memory',budget.memory_mb);setSwapDraft('run',budget.swap_mb||0);
+ openWizard();
+}
 function openWizard(){U.view='draft';U.modal=null;U.error='';writeRoute();render();$('#main').focus({preventScroll:true});$('.workspace-shell').scrollIntoView({block:'start'});}
 function unfinishedPipeline(){const tool=U.wizard?.kind==='edit-run'?(U.revision||runBy(U.wizard.id))?.tool:val('run-tool','hybas');return S.pipelines[tool]?.name||'pipeline';}
 function wizardBanner(){return U.wizard&&U.view!=='draft'?`<section class="draft-recovery" aria-label="Unfinished draft"><div><strong>Unfinished ${e(unfinishedPipeline())} ${U.wizard.kind==='edit-run'&&!editingCurrentDraft()?'revision':'draft'}</strong><p>${e(wizardSaveStatus())}</p></div><div class="button-row">${btn('resume-wizard','Resume editing',true)}${btn('discard-wizard','Discard edits')}</div></section>`:'';}
@@ -426,7 +430,7 @@ function overview(){
 }
 function samples(){
  const q=val('registered-sample-search').toLowerCase(),rows=S.samples.filter(s=>`${s.id} ${s.path}`.toLowerCase().includes(q));
- return heading('SAMPLES','Your isolates.','Open analysis folders, review history, or start a new run.',btn('manifest','Import HybAs manifest',false,'','file')+btn('aware-outputs','Import AWARE bundle',false,'','file')+btn('import','Import table',false,'','file')+btn('new-sample','Add sample',true,'','plus'))+
+ return heading('SAMPLES','Your isolates.','Open analysis folders, review history, or start a new run.',btn('assistant-open','Isolate assistant',false,'','folder')+btn('manifest','Import HybAs manifest',false,'','file')+btn('aware-outputs','Import AWARE bundle',false,'','file')+btn('import','Import table',false,'','file')+btn('new-sample','Add sample',true,'','plus'))+
  `<section class="card registered-samples"><div class="card-head"><div><h2>Registered samples</h2><p>${S.samples.length} folder${S.samples.length===1?'':'s'} · Original files stay in their current location.</p></div><input class="search" id="registered-sample-search" aria-label="Search registered samples" placeholder="Find a sample or folder…" value="${e(val('registered-sample-search'))}"></div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>Sample</th><th>Read mode</th><th>Isolate files</th><th>Actions</th></tr></thead><tbody>${rows.map(s=>`<tr data-sample-row="${e(s.id)}"><td><strong>${e(s.id)}</strong><span class="secondary-line">${S.runs.filter(r=>r.sample.id===s.id&&r.sample.path===s.path&&!r.archived).length} current runs</span></td><td>${e(readMode(s.mode))}</td><td><div class="sample-folder-action">${btn('open-isolate-folder','Open isolate folder',true,s.id,'folder')}</div><details class="sample-input-location"><summary>Original input location</summary><p class="path-cell">${e(s.path)}</p></details></td><td><div class="isolate-row-actions"><div class="table-actions">${btn('isolate-details','Analysis & history',false,s.id,'branch')}${btn('isolate-export','Export isolate',false,s.id,'download')}</div><div class="table-actions">${btn('sample-draft','Create draft',false,s.id,'plus')}${quiet('sample-runs','View runs',s.id)}${btn('remove-sample','Remove from sample list',false,s.id,'close')}</div></div></td></tr>`).join('')}</tbody></table></div>`:empty(S.samples.length?'No matching samples.':'Start with a sample folder.',S.samples.length?'Try a different sample ID or folder name.':'Use Add sample or import a CSV/TSV table.',S.samples.length?'':btn('new-sample','Add sample',true))}<div class="section-note">Open isolate folder opens saved analysis outputs. Analysis & history includes the original inputs. Export isolate gathers the linked files. Removing a sample also archives its inactive runs; files and reports stay on disk.</div></section>`+isolateExportHistory();
 }
 
@@ -2450,6 +2454,18 @@ if(m.kind==='download-database'){
  body=`<div class="folder-address">${field('download-parent','Download location',S.download_options[t].parent)}${btn('browse-folder','Browse',false,'download-parent','folder')}</div><p>A new subfolder will be created here. After preparation, use the downloaded location and save it for future run drafts.</p><div class="form-grid">${field('download-cores','Threads',4,'number','min="1" max="1024"')}${field('download-memory','Memory budget (MB)',16000,'number','min="1" max="10000000"')}${r.id==='busco'?field('download-lineage','BUSCO lineage',S.databases[t].lineage||'bacteria_odb10'):''}</div>${notice('What will happen','The job may first install the tool environment required by this pipeline’s database preparation rule. It then downloads '+(r.id==='kraken'?'and builds the database':'and prepares the resource')+' in a new subfolder at the location above. No sample analysis is started. Select the completed location and save it for future runs.')} ${notice(r.id==='kraken'?'Kraken2 standard database build':'Native database preparation',r.id==='kraken'?'This downloads and builds the standard database. It can need substantial disk space, RAM and time; choose resources suitable for your machine.':'The pipeline downloads and prepares this resource and any required dependencies. Follow progress or stop the job in Jobs & progress.')}`;
  foot=btn('start-database-download',r.id==='kraken'?'Download and build':'Download and prepare',true,m.id,'download');
 }
+if(m.kind==='isolate-assistant'){
+ title='Choose an isolate for HybAs';desc='Scan an input folder and select the isolate for your draft.';
+ const list=U.assistantList,chosen=U.assistantChoice;
+ body=field('assistant-root','Input folder',val('assistant-root','C:\\TB\\Final Results'))+btn('assistant-scan','Scan folder',false,'','folder',!!U.pending);
+ if(list){
+  body+='<p class="path-cell">'+e(list.root)+'</p>'+field('assistant-question','Which isolate?',val('assistant-question',''),'text','placeholder="Use number 8"')+btn('assistant-match','Find matches',false,'','search',!!U.pending);
+  body+='<div class="button-row">'+list.matches.map(n=>btn('assistant-pick',n,chosen===n,n)).join('')+'</div>';
+  if(!list.matches.length)body+='<p>No matching isolate folders.</p>';
+  if(chosen)body+='<p>Selected <strong>'+e(chosen)+'</strong></p>'+select('assistant-mode','Read mode',[['illumina_only','Illumina only'],['hybrid','Hybrid'],['ont_only','Nanopore only']],val('assistant-mode','illumina_only'));
+ }
+ foot=chosen?btn('assistant-draft','Open HybAs draft',true,'','arrow',!!U.pending):'';
+}
 if(m.kind==='sample'){title='Add a sample';desc='Register an existing folder on this machine.';body=`<div class="form-grid">${field('sample-id','Sample ID','','text','required')}${select('sample-mode','Read mode',[['hybrid','Hybrid'],['ont_only','ONT only'],['illumina_only','Illumina only']],'hybrid')}<div class="field wide">${field('sample-path','Input folder','','text','placeholder="/home/jimi/bactomics/sample01" required')}${btn('browse-folder','Browse folders',false,'sample-path','folder')}</div></div>${notice('Input layout','HybAs AWARE: raw/illumina and raw/nanopore. BaSIS AWARE: annotation/&lt;sample_id&gt;.fna, .faa and .gff, plus .gbk when required.')}`;foot=btn('save-sample','Register sample',true);}
 if(m.kind==='folders'){
  wide=true;title='Choose a folder';desc='Browse the machine running Bactologix. Files stay on disk.';
@@ -2852,6 +2868,15 @@ else if(action==='continue-aware'){if(U.awareOutputs)request('continue_aware',{i
 else if(action==='manifest'){U.manifestImport=null;modal('manifest');}
 else if(action==='preview-manifest')request('preview_manifest',{path:v('manifest-path')});
 else if(action==='import-manifest')request('import_manifest',{path:v('manifest-path'),token:U.manifestImport?.token});
+else if(action==='assistant-open'){U.assistantList=null;U.assistantChoice=null;modal('isolate-assistant');}
+else if(action==='assistant-scan'){U.assistantChoice=null;U.assistantList=null;request('assistant_scan',{root:v('assistant-root')});}
+else if(action==='assistant-match'){U.assistantChoice=null;request('assistant_match',{root:v('assistant-root'),question:v('assistant-question'),previous:U.assistantList?.root===v('assistant-root')?U.assistantList.matches:null});}
+else if(action==='assistant-pick'){U.assistantChoice=id;setDraft('assistant-mode',S.samples.find(s=>s.id===id)?.mode||'illumina_only');render();}
+else if(action==='assistant-draft'){
+ if(U.wizard){openWizard();toast('Finish or discard your existing draft before selecting another isolate.');return;}
+ if(v('assistant-root')!==U.assistantList?.root||!U.assistantList){toast('Scan the input folder again.');return;}
+ request('assistant_open_draft',{root:U.assistantList.root,name:U.assistantChoice,mode:v('assistant-mode')});
+}
 else if(action==='new-sample')modal('sample');
 else if(action==='import'){U.sampleImport=null;U.importText=null;U.importPage=0;setDraft('sample-import-errors',false);modal('import');}
 else if(action==='conda')modal('conda');
@@ -2859,8 +2884,7 @@ else if(action==='new-run'||action==='sample-draft'){
  if(U.wizard){openWizard();toast('Resumed your unfinished edits. Discard them explicitly to start again.');return;}
  if(U.view==='install'&&(U.setupTab||'guide')==='guide')setDraft('run-tool',U.setupTool||'hybas');
  if(action==='sample-draft'){for(const sample of S.samples)setDraft('run-sample-'+sample.id,sample.id===id);}
- U.runBudgets={};U.budgetDefaults={};U.wizard={kind:'new-run'};U.runConfigs={};U.runConfigGroup={};U.runSettingTab={};U.runConfigTab='purpose';U.runComputeOpen=false;setDraft('run-tool',val('run-tool','hybas'));setDraft('run-setting-search','');U.runBudgetTool=val('run-tool','hybas');const budget=draftBudget(U.runBudgetTool);setDraft('run-cores',budget.cores);setDraft('run-memory',budget.memory_mb);setSwapDraft('run',budget.swap_mb||0);
- openWizard();
+ startNewWizard();
 }
 else if(action==='choose-input-source'){U.wizard.inputSource=id;invalidateSetupAdvice();render();}
 else if(action==='select-single-outputs'||action==='clear-output-selection'){
@@ -3219,6 +3243,10 @@ if(newResponse&&!response.ok&&U.requestOrigin?.kind==='close_desktop'&&U.modal?.
 if(newResponse&&U.modal?.kind==='windows-maintenance'&&response.disk_maintenance){
  if(response.disk_maintenance.requested)U.modal.requested=true;
  else U.modal.details=response.disk_maintenance;
+}
+if(newResponse&&U.modal?.kind==='isolate-assistant'){
+ if(response.assistant_list){U.assistantList=response.assistant_list;U.assistantChoice=null;setDraft('assistant-root',response.assistant_list.root);}
+ if(response.assistant_selected&&!U.wizard){for(const sample of S.samples)setDraft('run-sample-'+sample.id,sample.id===response.assistant_selected);setDraft('run-tool','hybas');startNewWizard();}
 }
 if(newResponse&&response.desktop_closing&&U.modal?.kind==='close-desktop')U.modal.acknowledged=true;
 if(newResponse){if(!response.ok&&U.requestOrigin?.kind==='import_samples'){U.sampleImport=null;U.importText=null;}U.handled=response.id;U.pending=null;U.error=response.ok?(response.silent_task?U.error:''):response.message;if(response.resource_defaults_saved){for(const tool of response.resource_defaults_saved){const saved=S.resource_defaults[tool];setDraft('compute-cores-'+tool,saved.cores);setDraft('compute-memory-'+tool,saved.memory_mb);setDraft('compute-gpu-'+tool,saved.gpu_mode||(tool==='micpscope'?'cpu':'native'));setDefaultSwapDraft(tool,saved.swap_mb||0);resetDefaultAutoSwap(tool,saved.auto_swap);if(!defaultsDirty(defaultEditor(tool)))delete U.defaultEditors?.[tool];}}if(response.aware_outputs)U.awareOutputs=response.aware_outputs;if(response.manifest_import)U.manifestImport=response.manifest_import;if(response.config){const c=response.config;U.drafts['yaml-'+c.tool]=c.text;U.fields[c.tool]=c.fields;const el=$('#yaml-'+c.tool);if(el)el.value=c.text;}if(response.browser){U.browser=response.browser;setDraft('folder-path',response.browser.path);}if(response.database_scan){const scan=response.database_scan,t=scan.tool,state=dbState(t);state.scan=scan;for(const r of S.databases[t].rows){const key=dbPath(t,r.id),preferred=scan.candidates[r.id]?.find(c=>c.preferred);if(preferred&&!state.resets[r.id]&&val(key,r.path)===r.path){setDraft(key,preferred.path);setDraft('dbcand-'+t+'-'+r.id,preferred.path);}}}

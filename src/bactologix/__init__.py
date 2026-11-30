@@ -1,2 +1,2 @@
 """Bactologix local application."""
-__version__ = "0.1.0a158.dev1"
+__version__ = "0.1.0a159.dev1"
