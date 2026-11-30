@@ -18,10 +18,10 @@ def folders(store, root):
             re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}', row['name'])]
 
 
-def ask_model(names, question):
+def ask_model(names, question, subject='folder names'):
     payload = json.dumps(dict(model='gemma4:e2b', stream=False, think=False, keep_alive=0,
         options={'temperature': 0, 'num_ctx': 4096}, format='json',
-        prompt='Suggest matching folder names from this JSON. Return {"names":[]} for no match. '
+        prompt=f'Suggest matching {subject} from this JSON. Return {{"names":[]}} for no match. '
                'Include every plausible match. ' + json.dumps({'folders': names, 'request': question})))
     endpoint = 'http://127.0.0.1:11434/api/generate'
     ps = shutil.which('powershell.exe')
@@ -75,3 +75,38 @@ def handle(store, kind, p):
     else:
         matches = names
     return {'assistant_list': {'root': root, 'names': names, 'matches': matches}, 'keep_modal': True}
+
+
+def saved_matches(rows, question):
+    """Resolve common isolate/AWARE requests and keep every matching source."""
+    if not isinstance(question, str) or not question.strip() or len(question) > 400:
+        raise ValueError('Describe the saved assembly in up to 400 characters.')
+    if not isinstance(rows, list) or len(rows) > 150:
+        raise ValueError('Choose an isolate first to narrow the saved assemblies.')
+    options = {}
+    for row in rows:
+        if not all(isinstance(row.get(k), str) and len(row[k]) <= 1000 for k in ('id', 'sample', 'description', 'label')):
+            raise ValueError('Refresh the saved outputs and try again.')
+        options[row['id']] = row
+    q = question.lower().strip()
+    number = re.search(r'\b(?:isolate|sample|number)\s*#?\s*(\d+)\b', q)
+    exact = {r['sample'] for r in rows if re.search(r'(?<!\w)' + re.escape(r['sample']) + r'(?!\w)', q, re.I)}
+    if exact:
+        options = {k:r for k,r in options.items() if r['sample'] in exact}
+    elif number:
+        options = {k:r for k,r in options.items() if any(int(v)==int(number[1]) for v in re.findall(r'\d+', r['sample']))}
+    if re.search(r'\baware\b', q):
+        off = bool(re.search(r'\b(?:no|without|non|disabled)\W+aware\b|\baware\W+(?:off|disabled)\b', q))
+        pattern = r'^AWARE\+? off\b' if off else r'^AWARE(?:\+ (?:taxonomy|auto|split)| on)\b'
+        options = {k:r for k,r in options.items() if re.search(pattern,r['description'],re.I)}
+    # Common requests preserve all versions. Other qualifiers go to the local model.
+    rest = q
+    for name in exact:
+        rest = rest.replace(name.lower(), ' ')
+    rest = re.sub(r'\b(?:use|the|for|isolate|sample|number|assembly|assemblies|aware|without|with|no|non|on|off|disabled|from|please|of|a|an|basis|draft|make|create|prepare|saved|run|me|show|outputs?|hybas|\d+)\b|[^\w]', ' ', rest)
+    if not rest.strip() or not options:
+        return list(options)
+    labels = {f"{i}. {r['sample']} | {r['label']}": key for i,(key,r) in enumerate(options.items(),1)}
+    if sum(map(len,labels)) > 9500:
+        raise ValueError('Narrow the search to one isolate before asking Gemma.')
+    return [labels[label] for label in ask_model(list(labels), question, 'saved assembly descriptions')]

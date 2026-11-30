@@ -23,3 +23,21 @@ def test_scan_match_and_open(tmp_path, monkeypatch):
     assert row['assistant_selected'] == names[0]
     assert store.get('samples', names[0])['path'] == str(root / names[0])
     assert not store.all('runs')
+
+
+def test_saved_output_selection_preserves_versions(monkeypatch):
+    def row(key, sample, description):
+        return dict(id=key, sample=sample, description=description, label=description)
+    rows = [row('a','isolate008TB','AWARE+ auto · Medaka'),
+            row('b','isolate008TB','AWARE on (legacy) · Racon'),
+            row('c','isolate008TB','AWARE off · Racon'),
+            row('d','isolate018TB','AWARE+ split · Medaka'),
+            row('e','isolate008TB','AWARE setting unrecorded')]
+    assert assistant.saved_matches(rows, 'Use the AWARE assembly for isolate 8') == ['a','b']
+    assert assistant.saved_matches(rows, 'isolate008TB without AWARE') == ['c']
+    assert assistant.saved_matches(rows, 'isolate 7') == []
+    def suggest(labels, question, subject):
+        assert len(labels) == 2
+        return [s for s in labels if 'Medaka' in s]
+    monkeypatch.setattr(assistant, 'ask_model', suggest)
+    assert assistant.saved_matches(rows, 'isolate 8 with AWARE and Medaka') == ['a']

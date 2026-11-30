@@ -667,6 +667,9 @@ def dispatch(store, kind, p):
             return {"manifest_import": manifest_inputs.review(str(local_path(p["path"]))), "keep_modal": True}
         rows = manifest_inputs.commit(store, str(local_path(p["path"])), p.get("token"))
         return {"message": f"Imported {len(rows)} manifest samples.", "navigate": "samples"}
+    if kind == 'assistant_saved_matches':
+        from .isolate_assistant import saved_matches
+        return {'assistant_output_matches': saved_matches(p.get('rows'), p.get('question')), 'keep_modal': True}
     if kind in {'assistant_scan', 'assistant_match', 'assistant_open_draft'}:
         from . import isolate_assistant
         return isolate_assistant.handle(store, kind, p)

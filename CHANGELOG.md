@@ -1,3 +1,7 @@
+## 0.1.0a160.dev1 — Select a saved HybAs assembly for BaSIS
+
+In Samples → Isolate assistant, choose saved assemblies by isolate, AWARE configuration, polishing and date. Review the source before opening the normal BaSIS draft editor.
+
 ## 0.1.0a159.dev1 — Select a HybAs draft isolate by chat
 
 In Samples, open Isolate assistant, scan your input folder, and select a folder for the standard HybAs draft editor. Windows Ollama with gemma4:e2b can suggest matches for free-text requests. Review the exact folder and read mode before opening the draft.

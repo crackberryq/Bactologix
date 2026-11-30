@@ -45,8 +45,8 @@ function clearWizard(){
  for(const key of Object.keys(U.drafts))if(/^(run-|revision-)/.test(key))delete U.drafts[key];
  try{sessionStorage.removeItem(wizardKey);}catch{/* No stored recovery data is available. */}
 }
-function startNewWizard(){
- U.runBudgets={};U.budgetDefaults={};U.wizard={kind:'new-run'};U.runConfigs={};U.runConfigGroup={};U.runSettingTab={};U.runConfigTab='purpose';U.runComputeOpen=false;setDraft('run-tool',val('run-tool','hybas'));setDraft('run-setting-search','');U.runBudgetTool=val('run-tool','hybas');const budget=draftBudget(U.runBudgetTool);setDraft('run-cores',budget.cores);setDraft('run-memory',budget.memory_mb);setSwapDraft('run',budget.swap_mb||0);
+function startNewWizard(wizardOptions={}){
+ U.runBudgets={};U.budgetDefaults={};U.wizard={kind:'new-run',...wizardOptions};U.runConfigs={};U.runConfigGroup={};U.runSettingTab={};U.runConfigTab='purpose';U.runComputeOpen=false;setDraft('run-tool',val('run-tool','hybas'));setDraft('run-setting-search','');U.runBudgetTool=val('run-tool','hybas');const budget=draftBudget(U.runBudgetTool);setDraft('run-cores',budget.cores);setDraft('run-memory',budget.memory_mb);setSwapDraft('run',budget.swap_mb||0);
  openWizard();
 }
 function openWizard(){U.view='draft';U.modal=null;U.error='';writeRoute();render();$('#main').focus({preventScroll:true});$('.workspace-shell').scrollIntoView({block:'start'});}
@@ -2454,10 +2454,20 @@ if(m.kind==='download-database'){
  body=`<div class="folder-address">${field('download-parent','Download location',S.download_options[t].parent)}${btn('browse-folder','Browse',false,'download-parent','folder')}</div><p>A new subfolder will be created here. After preparation, use the downloaded location and save it for future run drafts.</p><div class="form-grid">${field('download-cores','Threads',4,'number','min="1" max="1024"')}${field('download-memory','Memory budget (MB)',16000,'number','min="1" max="10000000"')}${r.id==='busco'?field('download-lineage','BUSCO lineage',S.databases[t].lineage||'bacteria_odb10'):''}</div>${notice('What will happen','The job may first install the tool environment required by this pipeline’s database preparation rule. It then downloads '+(r.id==='kraken'?'and builds the database':'and prepares the resource')+' in a new subfolder at the location above. No sample analysis is started. Select the completed location and save it for future runs.')} ${notice(r.id==='kraken'?'Kraken2 standard database build':'Native database preparation',r.id==='kraken'?'This downloads and builds the standard database. It can need substantial disk space, RAM and time; choose resources suitable for your machine.':'The pipeline downloads and prepares this resource and any required dependencies. Follow progress or stop the job in Jobs & progress.')}`;
  foot=btn('start-database-download',r.id==='kraken'?'Download and build':'Download and prepare',true,m.id,'download');
 }
+if(m.kind==='assistant-outputs'){
+ title='Choose a HybAs assembly for BaSIS';
+ const all=compatibleOutputs('basis'), visible=all.filter(r=>!U.outputMatches||U.outputMatches.includes(r.id));
+ desc='Completed HybAs runs with the annotation files BaSIS needs.';
+ body=all.length?field('assembly-question','Which assembly?',val('assembly-question'),'text','placeholder="Use the AWARE assembly for isolate 8"')+btn('assistant-output-match','Find matches',false,'','search',!!U.pending)+btn('assistant-output-all','Show all'):'<p>No eligible saved assemblies in this workspace.</p>';
+ if(all.length&&!visible.length)body+='<p>No matching assembly. Choose Show all to review other runs.</p>';
+ body+=visible.map(r=>'<div class="sample-choice">'+btn('assistant-output-pick',r.sample.id+' · '+outputChoiceLabel(r,all.filter(x=>x.sample.id===r.sample.id)),false,r.id,'file',!!U.pending)+'</div>').join('');
+ foot=visible.some(r=>r.id===U.selectedAssembly)?btn('assistant-open-basis','Open BaSIS draft',true):'';
+ if(foot)body+='<p>Selected assembly · '+e(outputRunLabel(visible.find(r=>r.id===U.selectedAssembly)))+'</p>';
+}
 if(m.kind==='isolate-assistant'){
  title='Choose an isolate for HybAs';desc='Scan an input folder and select the isolate for your draft.';
  const list=U.assistantList,chosen=U.assistantChoice;
- body=field('assistant-root','Input folder',val('assistant-root','C:\\TB\\Final Results'))+btn('assistant-scan','Scan folder',false,'','folder',!!U.pending);
+ body=btn('assistant-saved','Use a saved HybAs assembly for BaSIS',false,'','branch')+field('assistant-root','Input folder',val('assistant-root','C:\\TB\\Final Results'))+btn('assistant-scan','Scan folder',false,'','folder',!!U.pending);
  if(list){
   body+='<p class="path-cell">'+e(list.root)+'</p>'+field('assistant-question','Which isolate?',val('assistant-question',''),'text','placeholder="Use number 8"')+btn('assistant-match','Find matches',false,'','search',!!U.pending);
   body+='<div class="button-row">'+list.matches.map(n=>btn('assistant-pick',n,chosen===n,n)).join('')+'</div>';
@@ -2868,6 +2878,19 @@ else if(action==='continue-aware'){if(U.awareOutputs)request('continue_aware',{i
 else if(action==='manifest'){U.manifestImport=null;modal('manifest');}
 else if(action==='preview-manifest')request('preview_manifest',{path:v('manifest-path')});
 else if(action==='import-manifest')request('import_manifest',{path:v('manifest-path'),token:U.manifestImport?.token});
+else if(action==='assistant-saved'){U.outputMatches=null;U.selectedAssembly=null;setDraft('assembly-question','');modal('assistant-outputs');}
+else if(action==='assistant-output-all'){U.outputMatches=null;U.selectedAssembly=null;render();}
+else if(action==='assistant-output-match'){
+ U.selectedAssembly=null;
+ const rows=compatibleOutputs('basis').map(r=>({id:r.id,sample:r.sample.id,description:r.output_input_description,label:outputRunLabel(r)}));
+ request('assistant_saved_matches',{rows,question:v('assembly-question')});
+}
+else if(action==='assistant-output-pick'){U.selectedAssembly=id;render();}
+else if(action==='assistant-open-basis'){
+ if(U.wizard){openWizard();toast('Finish or discard your existing draft first.');return;}
+ if(!compatibleOutputs('basis').some(r=>r.id===U.selectedAssembly)){toast('That output is no longer available.');return;}
+ setDraft('run-tool','basis');setDraft('run-output-filter','');startNewWizard({inputSource:'outputs',outputSelections:{basis:[U.selectedAssembly]}});
+}
 else if(action==='assistant-open'){U.assistantList=null;U.assistantChoice=null;modal('isolate-assistant');}
 else if(action==='assistant-scan'){U.assistantChoice=null;U.assistantList=null;request('assistant_scan',{root:v('assistant-root')});}
 else if(action==='assistant-match'){U.assistantChoice=null;request('assistant_match',{root:v('assistant-root'),question:v('assistant-question'),previous:U.assistantList?.root===v('assistant-root')?U.assistantList.matches:null});}
@@ -3244,6 +3267,7 @@ if(newResponse&&U.modal?.kind==='windows-maintenance'&&response.disk_maintenance
  if(response.disk_maintenance.requested)U.modal.requested=true;
  else U.modal.details=response.disk_maintenance;
 }
+if(newResponse&&U.modal?.kind==='assistant-outputs'&&response.assistant_output_matches){U.outputMatches=response.assistant_output_matches;U.selectedAssembly=null;}
 if(newResponse&&U.modal?.kind==='isolate-assistant'){
  if(response.assistant_list){U.assistantList=response.assistant_list;U.assistantChoice=null;setDraft('assistant-root',response.assistant_list.root);}
  if(response.assistant_selected&&!U.wizard){for(const sample of S.samples)setDraft('run-sample-'+sample.id,sample.id===response.assistant_selected);setDraft('run-tool','hybas');startNewWizard();}
