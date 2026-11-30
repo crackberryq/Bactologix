@@ -18,11 +18,10 @@ def folders(store, root):
             re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}', row['name'])]
 
 
-def ask_model(names, question, subject='folder names'):
+def local_json(prompt):
     payload = json.dumps(dict(model='gemma4:e2b', stream=False, think=False, keep_alive=0,
         options={'temperature': 0, 'num_ctx': 4096}, format='json',
-        prompt=f'Suggest matching {subject} from this JSON. Return {{"names":[]}} for no match. '
-               'Include every plausible match. ' + json.dumps({'folders': names, 'request': question})))
+        prompt=prompt))
     endpoint = 'http://127.0.0.1:11434/api/generate'
     ps = shutil.which('powershell.exe')
     try:
@@ -35,11 +34,20 @@ def ask_model(names, question, subject='folder names'):
         else:
             with urlopen(Request(endpoint, payload.encode(), {'Content-Type': 'application/json'}), timeout=90) as response:
                 result = response.read(1000000)
-        suggested = json.loads(json.loads(result)['response'])['names']
+        return json.loads(json.loads(result)['response'])
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError) as exc:
+        raise ValueError('The local Ollama model could not answer.') from exc
+
+
+def ask_model(names, question, subject='folder names'):
+    prompt = (f'Suggest matching {subject} from this JSON. Return {{"names":[]}} for no match. '
+              'Include every plausible match. ' + json.dumps({'folders': names, 'request': question}))
+    try:
+        suggested = local_json(prompt)['names']
         if not isinstance(suggested, list):
             raise ValueError()
         return [name for name in names if name in suggested]
-    except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError) as exc:
+    except (ValueError, KeyError, TypeError) as exc:
         raise ValueError('Gemma could not answer. Choose a scanned folder or check that Windows Ollama is running.') from exc
 
 
@@ -103,7 +111,7 @@ def saved_matches(rows, question):
     rest = q
     for name in exact:
         rest = rest.replace(name.lower(), ' ')
-    rest = re.sub(r'\b(?:use|the|for|isolate|sample|number|assembly|assemblies|aware|without|with|no|non|on|off|disabled|from|please|of|a|an|basis|draft|make|create|prepare|saved|run|me|show|outputs?|hybas|\d+)\b|[^\w]', ' ', rest)
+    rest = re.sub(r'\b(?:use|the|one|my|all|find|select|choose|please|for|isolate|sample|number|assembly|assemblies|aware|without|with|no|non|on|off|disabled|from|please|of|a|an|basis|draft|make|create|prepare|saved|run|me|show|outputs?|hybas|\d+)\b|[^\w]', ' ', rest)
     if not rest.strip() or not options:
         return list(options)
     labels = {f"{i}. {r['sample']} | {r['label']}": key for i,(key,r) in enumerate(options.items(),1)}

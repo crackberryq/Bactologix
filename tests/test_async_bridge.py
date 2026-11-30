@@ -50,3 +50,34 @@ def test_poll_snapshot_is_display_cache_not_a_fresh_authorization(tmp_path, monk
     assert ui_backend.snapshot(store, cached=True) == initial
     assert {'factory_reset_preview', 'database_redownload_preview', 'recommend_swap'} <= async_tasks.ACTIONS
     assert 'factory_reset_execute' not in async_tasks.ACTIONS
+
+
+def test_lucy_turn_finishes_after_close_and_is_private_to_its_session(tmp_path, monkeypatch):
+    store, session = Store(tmp_path / 'workspace'), {}
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    def save(store, kind, payload):
+        calls.append((kind, payload['request_id']))
+        entered.set()
+        assert release.wait(5)
+        return {'lucy_reply': {'text': 'Draft saved', 'context': {}, 'run_id': 'run-123'},
+                'keep_modal': True}
+
+    monkeypatch.setattr(ui_backend, 'dispatch', save)
+    def request(kind, delivery, turn, owner):
+        return ui_backend.handle_request(store, {'id': delivery, 'kind': kind,
+            'payload': {'request_id': turn, 'message': 'Create my draft'}}, owner)
+
+    try:
+        assert request('lucy_chat', 'submit', 'one', session)['lucy_pending'] == 'one'
+        assert entered.wait(1)
+        assert request('lucy_chat', 'retry', 'one', session)['lucy_pending'] == 'one'
+        assert not request('lucy_poll', 'foreign', 'one', {})['ok']
+        assert request('lucy_poll', 'checking', 'one', session)['lucy_pending'] == 'one'
+    finally:
+        release.set()
+    session['lucy-turn']['future'].result(timeout=2)
+    reply = request('lucy_poll', 'reopened', 'one', session)
+    assert reply['lucy_reply']['run_id'] == 'run-123'
+    assert calls == [('lucy_chat', 'one')]

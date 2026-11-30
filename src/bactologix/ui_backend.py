@@ -341,6 +341,55 @@ def _basis_item_action(store, kind, p):
     return response
 
 
+def _create_run_drafts(store, p, *, receipt=None, folder_sample=None):
+    """Save the same validated drafts for the wizard and the conversation."""
+    receipt_arg = {"receipt": receipt} if receipt else {}
+    tool = _tool(p)
+    defaults = hardware.run_defaults(store, tool)
+    cores, memory = int(p.get("cores", defaults['cores'])), int(p.get("memory_mb", defaults['memory_mb']))
+    if not 1 <= cores <= 512 or not 512 <= memory <= 2000000:
+        raise ValueError("CPU or memory budget is outside the supported range")
+    sources = []
+    if 'source_run_ids' in p:
+        if p.get('ids'):
+            raise ValueError('Select registered isolates or saved outputs for this batch.')
+        sources = [_item(store, "runs", rid) for rid in _ids({'ids': p['source_run_ids']})]
+        samples = [run['sample'] for run in sources]
+    elif folder_sample:
+        samples = [folder_sample]
+        receipt_arg['register_input'] = True
+    else:
+        samples = [_item(store, "samples", sid) for sid in _ids(p)]
+    text = run_config.defaults(store, tool)
+    if "config" in p:
+        config = p["config"]
+        if not isinstance(config, dict) or config.get("tool") != tool or not isinstance(config.get("text"), str):
+            raise ValueError("The run configuration belongs to another pipeline. Review its settings again.")
+        text = run_config.compile_config(tool, config["text"], config.get("changes"))
+        run_config.validate(tool, text)
+    auto_swap = hardware.automatic_swap_setting(tool, p.get('auto_swap', defaults['auto_swap'] and 'swap_mb' not in p))
+    if auto_swap or 'swap_mb' in p:
+        text = compute_memory.with_swap(text, 0 if auto_swap else p['swap_mb'])
+    compute_memory.policy({'memory_mb': memory}, parse_config(text))
+    destinations = {}
+    if p.get('auto_delivery') is True:
+        from .result_delivery import destination
+        choices = p.get('delivery_folders') or {}
+        for sample in samples:
+            destinations[sample['id']] = str(destination(store, choices.get(sample['id'])))
+    if sources:
+        made = output_inputs.create_drafts(store, tool, sources, text, cores, memory, destinations, **receipt_arg)
+    else:
+        made = []
+        for sample in samples:
+            try:
+                made.append(create_run(store, tool, sample, text, cores, memory, **receipt_arg, **({'auto_swap': True} if auto_swap else {}),
+                                       **({'delivery_folder': destinations[sample['id']]} if destinations else {})))
+            except Exception as exc:
+                raise ValueError(f"Created {len(made)} draft(s). {sample['id']}: {exc}") from exc
+    return made
+
+
 def dispatch(store, kind, p):
     """Only named UI commands are allowed. Browser-supplied objects are not trusted."""
     if not isinstance(p, dict):
@@ -667,6 +716,9 @@ def dispatch(store, kind, p):
             return {"manifest_import": manifest_inputs.review(str(local_path(p["path"]))), "keep_modal": True}
         rows = manifest_inputs.commit(store, str(local_path(p["path"])), p.get("token"))
         return {"message": f"Imported {len(rows)} manifest samples.", "navigate": "samples"}
+    if kind == 'lucy_chat':
+        from . import lucy_actions
+        return lucy_actions.handle(store, p, _create_run_drafts)
     if kind == 'assistant_saved_matches':
         from .isolate_assistant import saved_matches
         return {'assistant_output_matches': saved_matches(p.get('rows'), p.get('question')), 'keep_modal': True}
@@ -800,48 +852,9 @@ def dispatch(store, kind, p):
                 return {'navigate': 'sequences', 'message': 'Sequence removed. Runs and results are available in their original locations.'}
         return {'navigate': 'sequences', 'message': 'Sequence saved.' if kind == 'save_sequence' else 'Sequence updated.'}
     if kind == "create_runs":
-        tool = _tool(p)
-        defaults = hardware.run_defaults(store, tool)
-        cores, memory = int(p.get("cores", defaults['cores'])), int(p.get("memory_mb", defaults['memory_mb']))
-        if not 1 <= cores <= 512 or not 512 <= memory <= 2000000:
-            raise ValueError("CPU or memory budget is outside the supported range")
-        sources = []
-        if 'source_run_ids' in p:
-            if p.get('ids'):
-                raise ValueError('Select registered isolates or saved outputs for this batch.')
-            sources = [_item(store, "runs", rid) for rid in _ids({'ids': p['source_run_ids']})]
-            samples = [run['sample'] for run in sources]
-        else:
-            samples = [_item(store, "samples", sid) for sid in _ids(p)]
-        text = run_config.defaults(store, tool)
-        if "config" in p:
-            config = p["config"]
-            if not isinstance(config, dict) or config.get("tool") != tool or not isinstance(config.get("text"), str):
-                raise ValueError("The run configuration belongs to another pipeline. Review its settings again.")
-            text = run_config.compile_config(tool, config["text"], config.get("changes"))
-            run_config.validate(tool, text)
-        auto_swap = hardware.automatic_swap_setting(tool, p.get('auto_swap', defaults['auto_swap'] and 'swap_mb' not in p))
-        if auto_swap or 'swap_mb' in p:
-            text = compute_memory.with_swap(text, 0 if auto_swap else p['swap_mb'])
-        compute_memory.policy({'memory_mb': memory}, parse_config(text))
-        destinations = {}
-        if p.get('auto_delivery') is True:
-            from .result_delivery import destination
-            choices = p.get('delivery_folders') or {}
-            for sample in samples:
-                destinations[sample['id']] = str(destination(store, choices.get(sample['id'])))
-        if sources:
-            made = output_inputs.create_drafts(store, tool, sources, text, cores, memory, destinations)
-        else:
-            made = []
-            for sample in samples:
-                try:
-                    made.append(create_run(store, tool, sample, text, cores, memory, **({'auto_swap': True} if auto_swap else {}),
-                                           **({'delivery_folder': destinations[sample['id']]} if destinations else {})))
-                except Exception as exc:
-                    raise ValueError(f"Created {len(made)} draft(s). {sample['id']}: {exc}") from exc
+        made = _create_run_drafts(store, p)
         response = {"message": f"Created {len(made)} independent drafts with this run configuration.", "navigate": "runs"}
-        if sources and len(made) > 1:
+        if "source_run_ids" in p and len(made) > 1:
             response['created_output_draft_ids'] = [draft['id'] for draft in made]
         if len(made) == 1:
             response.update(_run_detail(store, made[0], just_created=True))
@@ -1148,10 +1161,13 @@ def handle_request(store, request, session):
         kind, payload = request.get('kind'), request.get('payload', {})
         if not isinstance(payload, dict):
             raise ValueError('Invalid action payload')
-        if kind not in {'refresh', 'recheck_job_ownership', 'cancel_job', 'close_desktop'} and desktop.workspace_reconnecting(store):
+        if kind not in {'refresh', 'recheck_job_ownership', 'cancel_job', 'close_desktop', 'lucy_poll'} and desktop.workspace_reconnecting(store):
             raise ValueError('Reconnecting to workspace. Try again when desktop control returns.')
         owner = session.setdefault('ui-task-owner', uuid.uuid4().hex)
-        if kind in async_tasks.ACTIONS:
+        if kind in {'lucy_chat', 'lucy_poll'}:
+            from . import lucy_tasks
+            value = lucy_tasks.handle(store, session, kind, payload, dispatch)
+        elif kind in async_tasks.ACTIONS:
             value = {'async_task': async_tasks.submit(store, owner, request['id'], kind, payload), 'keep_modal': True}
         elif kind in {'poll_ui_task', 'cancel_ui_task'}:
             action = async_tasks.poll if kind == 'poll_ui_task' else async_tasks.cancel

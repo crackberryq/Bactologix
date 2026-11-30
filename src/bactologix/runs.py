@@ -68,25 +68,35 @@ def absolute_path(value):
     return path
 
 
-@mutation
-def register_sample(store, sid, path, mode="hybrid"):
+def sample_record(sid, path, mode):
     valid_id(sid)
     folder = absolute_path(path)
     if not folder.is_dir():
         raise ValueError("Sample folder does not exist: " + str(folder))
     if mode not in {"hybrid", "ont_only", "illumina_only"}:
         raise ValueError("Unsupported read mode")
+    return {'id': sid, 'path': str(folder), 'mode': mode, 'created': now()}
+
+
+def register_sample_record(db, sample):
+    row = db.execute("SELECT body FROM items WHERE kind='samples' AND id=? COLLATE NOCASE",
+                     (sample['id'],)).fetchone()
+    if row:
+        existing = json.loads(row[0])
+        if existing['path'] == sample['path'] and existing['mode'] == sample['mode']:
+            return existing
+        raise ValueError('That sample ID is already registered with different inputs')
+    db.execute("INSERT INTO items(kind,id,body) VALUES ('samples',?,?)",
+               (sample['id'], json.dumps(sample)))
+    return sample
+
+
+@mutation
+def register_sample(store, sid, path, mode="hybrid"):
+    sample = sample_record(sid, path, mode)
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        matches = [json.loads(row[0]) for row in db.execute("SELECT body FROM items WHERE kind='samples'")]
-        matches = [s for s in matches if s['id'].casefold() == sid.casefold()]
-        if matches:
-            if matches[0]['path'] == str(folder) and matches[0]['mode'] == mode:
-                return matches[0]
-            raise ValueError('That sample ID is already registered with different inputs')
-        row = {'id': sid, 'path': str(folder), 'mode': mode, 'created': now()}
-        db.execute("INSERT INTO items(kind,id,body) VALUES ('samples',?,?)", (sid, json.dumps(row)))
-    return row
+        return register_sample_record(db, sample)
 
 
 @mutation
@@ -572,7 +582,7 @@ def freeze_config(cfg, tool, folder, frozen_manifest, cores, memory_mb):
 
 
 @mutation
-def create_run(store, tool, sample, config_text, cores=4, memory_mb=16000, parent=None, label=None, installation=None, expected_inputs=None, register=True, *, auto_swap=False, delivery_folder=None, sequence_step=None):
+def create_run(store, tool, sample, config_text, cores=4, memory_mb=16000, parent=None, label=None, installation=None, expected_inputs=None, register=True, *, auto_swap=False, delivery_folder=None, sequence_step=None, receipt=None, register_input=False):
     spec = PIPELINES[tool]
     install_id = installation or store.get("settings", "active-" + tool)
     installed = store.get("installs", install_id)
@@ -652,7 +662,10 @@ def create_run(store, tool, sample, config_text, cores=4, memory_mb=16000, paren
             run["frozen_manifest"] = frozen_manifest
         (folder / "bactologix-run.json").write_text(json.dumps(run, indent=2) + "\n")
         if register:
-            store.register_run(run)
+            if receipt or register_input:
+                store.register_runs([run], receipt=receipt, sample=sample if register_input else None)
+            else:
+                store.register_run(run)
         return run
     except BaseException:
         shutil.rmtree(folder)

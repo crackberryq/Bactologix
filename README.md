@@ -1,4 +1,6 @@
-# Bactologix 0.1.0a161.dev1 — Experimental development
+# Bactologix 0.1.0a162.dev1 — Experimental development
+
+Open **Lucy** beside **Notifications** to work in chat. For example, ask “Create a HybAs draft for isolate 8.” If several isolates match, reply with the one you want. Lucy confirms with the saved run ID. Close the chat and open **Runs → Current runs** to review the draft.
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 

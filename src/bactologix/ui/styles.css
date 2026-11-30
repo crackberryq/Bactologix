@@ -924,3 +924,19 @@ td{padding:18px 20px;line-height:1.55}
 @media(max-width:600px) {
  .review-item-list>li { align-items: flex-start; flex-direction: column; gap: 6px; }
 }
+
+/* The conversation retains its own scroll position while workspace data refreshes. */
+.lucy-chat{width:min(700px,100%);height:min(690px,calc(100dvh - 48px));overflow:hidden}
+.lucy-chat .modal-head{align-items:center}
+#lucy-transcript{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 26px;display:flex;flex-direction:column;align-items:flex-start;gap:15px}
+.lucy-bubble{flex:none;max-width:min(92%,62ch);padding:11px 15px;background:#f2f6f4;border-radius:4px 16px 16px;overflow-wrap:anywhere}
+.lucy-bubble strong{font-size:12px;color:var(--teal)}
+.lucy-bubble p{margin:3px 0 0;white-space:pre-wrap}
+.lucy-bubble .btn{margin-top:10px}
+.lucy-bubble.lucy-user{align-self:flex-end;border-radius:16px 4px 16px 16px;background:#e6f3ef}
+.lucy-bubble[data-status="queued"] p,.lucy-bubble[data-status="working"] p{color:var(--muted)}
+.lucy-bubble[data-status="error"]{border-inline-start:3px solid var(--red)}
+.lucy-composer{display:flex;align-items:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--border)}
+.lucy-composer textarea{flex:1;min-width:0;max-height:30dvh;resize:vertical;padding:10px 12px;border:1px solid var(--border);border-radius:10px;color:var(--ink);background:white}
+.lucy-composer textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+@media(max-width:600px){.lucy-chat{height:calc(100dvh - 24px)}#lucy-transcript{padding:15px}.lucy-composer{padding:12px}.lucy-bubble{max-width:94%}}

@@ -105,7 +105,8 @@ def on_action():
         if bar is not None:
             draft_progress_slot.empty()
 
-workspace_state = display_snapshot(store, cached=bool(st.session_state.get('ui-response', {}).get('async_task')))
+response = st.session_state.get('ui-response') or {}
+workspace_state = display_snapshot(store, cached=bool(response.get('async_task') or response.get('lucy_pending')))
 if workspace_state is None:
     wait_for_workspace()
 workspace_component()(key="workspace-ui", data={"workspace": workspace_state, "response": st.session_state.get("ui-response")},

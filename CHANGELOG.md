@@ -1,3 +1,7 @@
+## 0.1.0a162.dev1 — Create a run draft in Lucy chat
+
+Ask Lucy to create a HybAs draft for an isolate or a BaSIS draft from a saved HybAs output. Lucy asks for missing details in the conversation and shows the saved run ID when creation finishes. You can discuss the read mode and set CPU cores and memory before saving. You can keep typing or close Lucy while she works. Find the saved draft in Runs.
+
 ## 0.1.0a161.dev1 — Lucy workspace assistant
 
 - Open Lucy beside Notifications from any workspace page. The assistant keeps the last selected isolate during the session and includes the saved HybAs assembly chooser for BaSIS.

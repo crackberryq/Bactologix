@@ -11,6 +11,8 @@ const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
 const U=root._workspaceState ||= {view:'overview',modal:null,drafts:{},selected:[],tool:'hybas',filter:'',handled:null,pending:null,fields:{}};
 const S=data.workspace;
+if(U.lucy?.workspace!==S.workspace)U.lucy={workspace:S.workspace,turns:[],context:{},composer:''};
+
 U.asyncTasks ||= {};
 const asyncActions=new Set(['basis_catalog_doi','basis_deep_inventory','scan_databases','check_database','edit_run_settings','factory_reset_preview','database_redownload_preview','recommend_swap','inspect_storage','inspect_storage_cleanup','scan_storage','preview_storage_cleanup']);
 const storageActions=new Set(['inspect_storage','inspect_storage_cleanup','scan_storage','preview_storage_cleanup']);
@@ -147,6 +149,7 @@ function request(kind,payload={},background=false,swap=null){
  if(U.pending){if(!background&&U.background){U.queuedRequest={kind,payload:structuredClone(payload),swap,context:asyncContext()};renderBusy();}return;}
  if(['poll_ui_task','cancel_ui_task'].includes(kind))U.pendingTaskToken=payload.token;
  U.background=background||observation;U.requestOrigin={kind,view:U.view,runId:U.runId,...(swap?{swap}:{})};
+ if(kind==='lucy_chat'||kind==='lucy_poll')U.requestOrigin.lucyTurnId=payload.request_id;
  if(payload.sequence_edit&&kind==='run_config_editor'){U.requestOrigin.sequenceEdit=payload.sequence_edit;U.requestOrigin.applyStep=payload.apply_step;}
  if(kind==='apply_followup_options')U.requestOrigin.followup={id:U.modal?.id,epoch:U.asyncEpoch,text:payload.text};
  if(kind==='recheck_job_ownership')U.requestOrigin.jobId=payload.id;
@@ -2086,10 +2089,14 @@ if(U.view==='configure'&&!U.modal&&!U.pending&&!U.queuedRequest&&!U.error){const
 function schedulePoll(){
  clearTimeout(pollTimer);if(U.pending||U.queuedRequest)return;
  if(S.workspace_busy){pollTimer=setTimeout(()=>request('refresh',{},true),2000);return;}
+ const task=Object.values(U.asyncTasks).find(task=>task.token);
+ if(U.lucy.pollId&&(!task||U.requestOrigin?.kind!=='lucy_poll')){
+  const request_id=U.lucy.pollId;
+  pollTimer=setTimeout(()=>request('lucy_poll',{request_id},true),1000);return;
+ }
  const activeJobs=S.jobs.some(j=>['queued','running'].includes(j.status));
  const activeSequence=U.view==='sequences'&&!U.sequenceOpen&&(S.sequences||[]).some(p=>['active','stopping'].includes(p.state));
- const task=Object.values(U.asyncTasks).find(task=>task.token);
- if(task&&(!activeJobs||Date.now()-(U.lastWorkspacePoll||0)<4000)){
+ if(task&&(U.lucy.pollId||!activeJobs||Date.now()-(U.lastWorkspacePoll||0)<4000)){
   pollTimer=setTimeout(()=>request(task.cancelled||!asyncCurrent(task)?'cancel_ui_task':'poll_ui_task',{token:task.token},true),600);return;
  }
  if(!activeJobs&&!activeSequence&&!S.notifications)return;
@@ -2252,7 +2259,53 @@ function supportPanel(){
 
 function identificationMatches(){const d=U.identification;return !!d&&val('identification-mode',d.mode)===d.mode&&(d.mode==='aware'||String(val('identification-taxid',d.taxid)).trim()===d.taxid);}
 function syncIdentification(){for(const b of $$('[data-action="save-identification"],[data-action="continue-identification"]'))b.disabled=!U.identification?.valid||!identificationMatches();}
+function dispatchLucyMessage(){
+ if(U.pending||U.queuedRequest||U.lucy.pollId||S.workspace_busy)return;
+ const turn=U.lucy.turns.find(item=>item.status==='queued');
+ if(!turn)return;
+ turn.status='working';
+ request('lucy_chat',{message:turn.message,request_id:turn.id,context:U.lucy.context},true);
+ if(U.modal?.kind==='lucy')renderLucy();
+}
+function sendLucyMessage(){
+ const composer=$('#lucy-message'),message=composer.value.trim();
+ if(!message)return;
+ const id=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+ U.lucy.turns.push({id,message,status:'queued'});
+ composer.value='';U.lucy.composer='';
+ dispatchLucyMessage();renderLucy();composer.focus();
+ const log=$('#lucy-transcript');log.scrollTop=log.scrollHeight;
+}
+function renderLucy(){
+ let log=$('#lucy-transcript');
+ if(!log||log.dataset.workspace!==S.workspace){
+  $('#modal-root').innerHTML=`<div class="modal-shade"><section class="modal lucy-chat" data-modal-kind="lucy" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+   <div class="modal-head"><h2 id="modal-title">Lucy</h2><button class="icon-btn" data-action="close" aria-label="Close Lucy">${icon('close')}</button></div>
+   <div id="lucy-transcript" role="log" aria-label="Conversation with Lucy" aria-live="polite" aria-relevant="additions text">
+    <div class="lucy-bubble"><strong>Lucy</strong><p>Which isolate would you like to work with? I can list your isolates, create a HybAs draft, or use a saved HybAs assembly for BaSIS.</p></div>
+   </div>
+   <div class="lucy-composer"><textarea id="lucy-message" rows="2" maxlength="2000" aria-label="Message Lucy" placeholder="Message Lucy…"></textarea>${btn('lucy-send','Send',true,'','arrow')}</div>
+  </section></div>`;
+  $('#lucy-message').value=U.lucy.composer;
+  $('.app-shell').setAttribute('inert','');log=$('#lucy-transcript');log.dataset.workspace=S.workspace;
+ }
+ const follow=log.scrollHeight-log.scrollTop-log.clientHeight<32;
+ for(const turn of U.lucy.turns){
+  let bubble=$('#lucy-turn-'+turn.id);
+  if(!bubble){
+   log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble lucy-user"><strong>You</strong><p>${e(turn.message)}</p></div><div class="lucy-bubble" id="lucy-turn-${turn.id}"><strong>Lucy</strong><div class="lucy-answer"></div></div>`);
+   bubble=$('#lucy-turn-'+turn.id);
+  }
+  if(bubble.dataset.status===turn.status)continue;
+  bubble.dataset.status=turn.status;
+  const text=turn.reply||(turn.status==='queued'?'Waiting to send…':'Working…');
+  bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+(turn.runId?btn('run-detail','Open saved draft',false,turn.runId,'arrow'):'');
+ }
+ $('[data-action="lucy-send"]').disabled=!$('#lucy-message').value.trim();
+ if(follow)log.scrollTop=log.scrollHeight;
+}
 function renderModal(){const m=U.modal;if(!m){$('#modal-root').innerHTML='';$('.app-shell').removeAttribute('inert');return;}
+if(m.kind==='lucy'){renderLucy();return;}
 let title='',desc='',body='',foot='',wide=false;
 if(m.kind==='basis-review-list'){
  wide=true;title='Reference item reviews';desc='Combine catalog records and reviews from different researchers.';
@@ -2453,28 +2506,6 @@ if(m.kind==='download-database'){
  const t=U.resourceTool||'hybas',r=S.databases[t].rows.find(x=>x.id===m.id);title=(r.id==='kraken'?'Download and build ':'Download and prepare ')+r.name;desc='Choose a location and review the preparation steps.';
  body=`<div class="folder-address">${field('download-parent','Download location',S.download_options[t].parent)}${btn('browse-folder','Browse',false,'download-parent','folder')}</div><p>A new subfolder will be created here. After preparation, use the downloaded location and save it for future run drafts.</p><div class="form-grid">${field('download-cores','Threads',4,'number','min="1" max="1024"')}${field('download-memory','Memory budget (MB)',16000,'number','min="1" max="10000000"')}${r.id==='busco'?field('download-lineage','BUSCO lineage',S.databases[t].lineage||'bacteria_odb10'):''}</div>${notice('What will happen','The job may first install the tool environment required by this pipeline’s database preparation rule. It then downloads '+(r.id==='kraken'?'and builds the database':'and prepares the resource')+' in a new subfolder at the location above. No sample analysis is started. Select the completed location and save it for future runs.')} ${notice(r.id==='kraken'?'Kraken2 standard database build':'Native database preparation',r.id==='kraken'?'This downloads and builds the standard database. It can need substantial disk space, RAM and time; choose resources suitable for your machine.':'The pipeline downloads and prepares this resource and any required dependencies. Follow progress or stop the job in Jobs & progress.')}`;
  foot=btn('start-database-download',r.id==='kraken'?'Download and build':'Download and prepare',true,m.id,'download');
-}
-if(m.kind==='assistant-outputs'){
- title='Lucy · Saved assemblies';
- const all=compatibleOutputs('basis'), visible=all.filter(r=>!U.outputMatches||U.outputMatches.includes(r.id));
- desc='Completed HybAs runs with the annotation files BaSIS needs.';
- body=all.length?field('assembly-question','Which assembly?',val('assembly-question'),'text','placeholder="Use the AWARE assembly for isolate 8"')+btn('assistant-output-match','Find matches',false,'','search',!!U.pending)+btn('assistant-output-all','Show all'):'<p>No eligible saved assemblies in this workspace.</p>';
- if(all.length&&!visible.length)body+='<p>No matching assembly. Choose Show all to review other runs.</p>';
- body+=visible.map(r=>'<div class="sample-choice">'+btn('assistant-output-pick',r.sample.id+' · '+outputChoiceLabel(r,all.filter(x=>x.sample.id===r.sample.id)),false,r.id,'file',!!U.pending)+'</div>').join('');
- foot=visible.some(r=>r.id===U.selectedAssembly)?btn('assistant-open-basis','Open BaSIS draft',true):'';
- if(foot)body+='<p>Selected assembly · '+e(outputRunLabel(visible.find(r=>r.id===U.selectedAssembly)))+'</p>';
-}
-if(m.kind==='isolate-assistant'){
- title='Lucy';desc='Scan an input folder and select the isolate for your draft.';
- const list=U.assistantList,chosen=U.assistantChoice;
- body=(U.lastAssistantIsolate?'<p>Last selected isolate <strong>'+e(U.lastAssistantIsolate)+'</strong></p>':'')+btn('assistant-saved','Use a saved HybAs assembly for BaSIS',false,'','branch')+field('assistant-root','Input folder',val('assistant-root','C:\\TB\\Final Results'))+btn('assistant-scan','Scan folder',false,'','folder',!!U.pending);
- if(list){
-  body+='<p class="path-cell">'+e(list.root)+'</p>'+field('assistant-question','Which isolate?',val('assistant-question',''),'text','placeholder="Use number 8"')+btn('assistant-match','Find matches',false,'','search',!!U.pending);
-  body+='<div class="button-row">'+list.matches.map(n=>btn('assistant-pick',n,chosen===n,n)).join('')+'</div>';
-  if(!list.matches.length)body+='<p>No matching isolate folders.</p>';
-  if(chosen)body+='<p>Selected <strong>'+e(chosen)+'</strong></p>'+select('assistant-mode','Read mode',[['illumina_only','Illumina only'],['hybrid','Hybrid'],['ont_only','Nanopore only']],val('assistant-mode','illumina_only'));
- }
- foot=chosen?btn('assistant-draft','Open HybAs draft',true,'','arrow',!!U.pending):'';
 }
 if(m.kind==='sample'){title='Add a sample';desc='Register an existing folder on this machine.';body=`<div class="form-grid">${field('sample-id','Sample ID','','text','required')}${select('sample-mode','Read mode',[['hybrid','Hybrid'],['ont_only','ONT only'],['illumina_only','Illumina only']],'hybrid')}<div class="field wide">${field('sample-path','Input folder','','text','placeholder="/home/jimi/bactomics/sample01" required')}${btn('browse-folder','Browse folders',false,'sample-path','folder')}</div></div>${notice('Input layout','HybAs AWARE: raw/illumina and raw/nanopore. BaSIS AWARE: annotation/&lt;sample_id&gt;.fna, .faa and .gff, plus .gbk when required.')}`;foot=btn('save-sample','Register sample',true);}
 if(m.kind==='folders'){
@@ -2729,6 +2760,9 @@ if(t.id==='yaml-upload'||t.id==='sample-upload'){
 }
 function onChange(event){if(event.target.id==='reference-upload'){const f=event.target.files[0];if(f){if(f.size>2000000){U.error='Specification exceeds 2 MB';render();return;}f.text().then(text=>{setDraft('reference-spec',text);render();});}return;}const result=change(event);persistWizard();return result;}
 function onInput(event){
+ if(event.target.id==='lucy-message'){
+  U.lucy.composer=event.target.value;$('[data-action="lucy-send"]').disabled=!event.target.value.trim();return;
+ }
  if(event.target.closest('.review-item-form')){
   const save=$('.modal [data-action="basis-review-save"]');if(save)save.disabled=!reviewFormReady();
  }
@@ -2878,28 +2912,8 @@ else if(action==='continue-aware'){if(U.awareOutputs)request('continue_aware',{i
 else if(action==='manifest'){U.manifestImport=null;modal('manifest');}
 else if(action==='preview-manifest')request('preview_manifest',{path:v('manifest-path')});
 else if(action==='import-manifest')request('import_manifest',{path:v('manifest-path'),token:U.manifestImport?.token});
-else if(action==='assistant-saved'){U.outputMatches=null;U.selectedAssembly=null;setDraft('assembly-question','');modal('assistant-outputs');}
-else if(action==='assistant-output-all'){U.outputMatches=null;U.selectedAssembly=null;render();}
-else if(action==='assistant-output-match'){
- U.selectedAssembly=null;
- const rows=compatibleOutputs('basis').map(r=>({id:r.id,sample:r.sample.id,description:r.output_input_description,label:outputRunLabel(r)}));
- request('assistant_saved_matches',{rows,question:v('assembly-question')});
-}
-else if(action==='assistant-output-pick'){U.selectedAssembly=id;render();}
-else if(action==='assistant-open-basis'){
- if(U.wizard){openWizard();toast('Finish or discard your existing draft first.');return;}
- if(!compatibleOutputs('basis').some(r=>r.id===U.selectedAssembly)){toast('That output is no longer available.');return;}
- setDraft('run-tool','basis');setDraft('run-output-filter','');startNewWizard({inputSource:'outputs',outputSelections:{basis:[U.selectedAssembly]}});
-}
-else if(action==='assistant-open'){if(U.assistantList)setDraft('assistant-root',U.assistantList.root);modal('isolate-assistant');}
-else if(action==='assistant-scan'){U.assistantChoice=null;U.assistantList=null;request('assistant_scan',{root:v('assistant-root')});}
-else if(action==='assistant-match'){U.assistantChoice=null;request('assistant_match',{root:v('assistant-root'),question:v('assistant-question'),previous:U.assistantList?.root===v('assistant-root')?U.assistantList.matches:null});}
-else if(action==='assistant-pick'){U.assistantChoice=id;U.lastAssistantIsolate=id;setDraft('assistant-mode',S.samples.find(s=>s.id===id)?.mode||'illumina_only');render();}
-else if(action==='assistant-draft'){
- if(U.wizard){openWizard();toast('Finish or discard your existing draft before selecting another isolate.');return;}
- if(v('assistant-root')!==U.assistantList?.root||!U.assistantList){toast('Scan the input folder again.');return;}
- request('assistant_open_draft',{root:U.assistantList.root,name:U.assistantChoice,mode:v('assistant-mode')});
-}
+else if(action==='assistant-open'){modal('lucy');$('#lucy-message').focus();}
+else if(action==='lucy-send')sendLucyMessage();
 else if(action==='new-sample')modal('sample');
 else if(action==='import'){U.sampleImport=null;U.importText=null;U.importPage=0;setDraft('sample-import-errors',false);modal('import');}
 else if(action==='conda')modal('conda');
@@ -3188,6 +3202,9 @@ else if(action==='open-original')request('open_original',{id});
 else if(action==='download-report'&&U.report){const r=U.report;download(r.path.split('/').pop(),Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),'text/html');}
 }
 function keydown(event){
+ if(event.target.id==='lucy-message'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
+  event.preventDefault();if(!event.repeat)sendLucyMessage();return;
+ }
  if(event.key==='Enter'&&event.target.id==='basis-review-query'){
   event.preventDefault();$('.modal [data-action="basis-review-search"]')?.click();return;
  }
@@ -3267,10 +3284,25 @@ if(newResponse&&U.modal?.kind==='windows-maintenance'&&response.disk_maintenance
  if(response.disk_maintenance.requested)U.modal.requested=true;
  else U.modal.details=response.disk_maintenance;
 }
-if(newResponse&&U.modal?.kind==='assistant-outputs'&&response.assistant_output_matches){U.outputMatches=response.assistant_output_matches;U.selectedAssembly=null;}
-if(newResponse&&U.modal?.kind==='isolate-assistant'){
- if(response.assistant_list){U.assistantList=response.assistant_list;U.assistantChoice=null;setDraft('assistant-root',response.assistant_list.root);}
- if(response.assistant_selected&&!U.wizard){for(const sample of S.samples)setDraft('run-sample-'+sample.id,sample.id===response.assistant_selected);setDraft('run-tool','hybas');startNewWizard();}
+if(newResponse&&U.requestOrigin?.lucyTurnId&&response.id===U.pending){
+ const turn=U.lucy.turns.find(item=>item.id===U.requestOrigin.lucyTurnId);
+ if(turn){
+  const reply=response.lucy_reply;
+  if(response.ok&&response.lucy_pending===turn.id){
+   U.lucy.pollId=turn.id;
+  }else{
+   U.lucy.pollId=null;
+   if(response.ok&&reply?.text){
+    turn.reply=reply.text;turn.runId=reply.run_id;turn.status='done';U.lucy.context=reply.context||{};
+   }else{
+    turn.reply=response.message||'I couldn’t get a reply from the workspace.';turn.status='error';
+    for(const waiting of U.lucy.turns.filter(item=>item.status==='queued')){
+     waiting.reply='The previous request failed. Send this message again to continue.';waiting.status='error';
+    }
+   }
+  }
+ }
+ response={id:response.id,ok:true,keep_modal:true,silent_task:true};
 }
 if(newResponse&&response.desktop_closing&&U.modal?.kind==='close-desktop')U.modal.acknowledged=true;
 if(newResponse){if(!response.ok&&U.requestOrigin?.kind==='import_samples'){U.sampleImport=null;U.importText=null;}U.handled=response.id;U.pending=null;U.error=response.ok?(response.silent_task?U.error:''):response.message;if(response.resource_defaults_saved){for(const tool of response.resource_defaults_saved){const saved=S.resource_defaults[tool];setDraft('compute-cores-'+tool,saved.cores);setDraft('compute-memory-'+tool,saved.memory_mb);setDraft('compute-gpu-'+tool,saved.gpu_mode||(tool==='micpscope'?'cpu':'native'));setDefaultSwapDraft(tool,saved.swap_mb||0);resetDefaultAutoSwap(tool,saved.auto_swap);if(!defaultsDirty(defaultEditor(tool)))delete U.defaultEditors?.[tool];}}if(response.aware_outputs)U.awareOutputs=response.aware_outputs;if(response.manifest_import)U.manifestImport=response.manifest_import;if(response.config){const c=response.config;U.drafts['yaml-'+c.tool]=c.text;U.fields[c.tool]=c.fields;const el=$('#yaml-'+c.tool);if(el)el.value=c.text;}if(response.browser){U.browser=response.browser;setDraft('folder-path',response.browser.path);}if(response.database_scan){const scan=response.database_scan,t=scan.tool,state=dbState(t);state.scan=scan;for(const r of S.databases[t].rows){const key=dbPath(t,r.id),preferred=scan.candidates[r.id]?.find(c=>c.preferred);if(preferred&&!state.resets[r.id]&&val(key,r.path)===r.path){setDraft(key,preferred.path);setDraft('dbcand-'+t+'-'+r.id,preferred.path);}}}
@@ -3449,6 +3481,7 @@ if(newResponse&&U.queuedRequest){
  const queued=U.queuedRequest;U.queuedRequest=null;
  if(queued.kind!=='edit_run_settings'||!queued.payload.recalculate_swap||queued.context===asyncContext())request(queued.kind,queued.payload,false,queued.swap);
 }
+dispatchLucyMessage();
 if(!S.workspace_busy)claimDesktopNotifications();
 const dispose=()=>{clearInterval(progressTimer);window.removeEventListener('online',refreshProgress);window.removeEventListener('offline',refreshProgress);window.removeEventListener('storage',notificationStorageChanged);window.removeEventListener('message',reportFolderMessage);window.removeEventListener('resize',syncNavigation);window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('popstate',routeChanged);window.removeEventListener('hashchange',routeChanged);clearTimeout(pollTimer);clearTimeout(toastTimer);root.removeEventListener('click',click);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('keydown',keydown);};
 root._dispose=dispose;

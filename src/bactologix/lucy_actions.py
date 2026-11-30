@@ -1,0 +1,113 @@
+"""Execute Lucy's two draft commands through the workspace's normal draft writer."""
+import hashlib
+import json
+import re
+
+from . import output_inputs
+from .isolate_assistant import folders
+from .local import local_path
+from .runs import parse_config, run_status, sample_record, valid_id
+
+
+def saved_outputs(store):
+    jobs = store.jobs()
+    archived = {entry['id'] for entry in store.all('run_visibility') if entry.get('archived')}
+    rows = []
+    for run in store.all('runs'):
+        if run['tool'] != 'hybas' or run['id'] in archived:
+            continue
+        if 'basis' not in output_inputs.targets(run, run_status(run, jobs, False), False):
+            continue
+        description = output_inputs.description(run, parse_config(run['config']))
+        label = ' · '.join(filter(None, (run.get('label'), run['sample'].get('mode'),
+                                         description, run.get('created'))))
+        rows.append(dict(id=run['id'], sample=run['sample']['id'], description=description, label=label))
+    return rows
+
+
+def handle(store, payload, make_drafts):
+    from .lucy_dialogue import reply
+    message, context, request_id = (payload.get(k) for k in ('message', 'context', 'request_id'))
+    if not isinstance(message, str) or not message.strip() or len(message) > 2000:
+        raise ValueError('Enter a message of up to 2,000 characters.')
+    if not isinstance(request_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', request_id):
+        raise ValueError('Send the message again with a new message ID.')
+    if not isinstance(context, dict):
+        raise ValueError('Invalid conversation context.')
+    encoded = json.dumps([message, context], sort_keys=True, allow_nan=False).encode()
+    if len(encoded) > 140000:
+        raise ValueError('The conversation context is too large. Start a new selection.')
+    signature = hashlib.sha256(encoded).hexdigest()
+
+    def previous():
+        record = store.get('lucy_draft_receipts', request_id)
+        if record is None:
+            return None
+        if record['signature'] != signature:
+            raise ValueError('That message ID was already used for a different request.')
+        # This also covers a desktop restart after saving and before acknowledgement.
+        rid, sid = record['run_id'], record['sample']
+        run = store.get('runs', rid)
+        restored = dict(context, sample=sid, last_run=rid)
+        for key in ('planning', 'resources', 'await', 'draft', 'mode', 'resume'):
+            restored.pop(key, None)
+        if record['tool'] == 'basis' and run:
+            restored.update(source=run['parent'], choices=[run['parent']], kind='output')
+        else:
+            restored.pop('source', None)
+            restored.update(choices=[sid], kind='isolate')
+        if not run:
+            return {'text': f'This request created {rid} for {sid}. That draft has since been removed.',
+                    'context': restored}
+        return {'text': f'This request already created {rid} for {sid}. You can find it in Runs.',
+                'context': restored, 'run_id': rid}
+
+    def save_draft(sample_id, root, mode, source_run_id, *, cores=None, memory_mb=None):
+        valid_id(sample_id)
+        folder_sample = None
+        if source_run_id:
+            source = store.get('runs', source_run_id)
+            if not source or source['sample']['id'] != sample_id:
+                raise ValueError('That saved HybAs assembly is no longer available for this isolate.')
+            params = {'tool': 'basis', 'source_run_ids': [source_run_id]}
+        else:
+            if root:
+                directory = local_path(root)
+                if sample_id not in folders(store, str(directory)):
+                    raise ValueError('That isolate folder changed. Scan the folder again.')
+                folder_sample = sample_record(sample_id, str(directory / sample_id), mode)
+                # Preserve richer metadata, including manifests, when a scanned
+                # folder already belongs to a registered isolate.
+                existing = next((row for row in store.all('samples')
+                                 if row['id'].casefold() == sample_id.casefold()), None)
+                if existing:
+                    if existing['path'] != folder_sample['path'] or existing['mode'] != mode:
+                        raise ValueError('That sample ID is already registered with different inputs')
+                    sample_id = existing['id']
+                    folder_sample = None
+            else:
+                sample = store.get('samples', sample_id)
+                if not sample:
+                    raise ValueError('That isolate is no longer registered. Select an isolate again.')
+                if mode and mode != sample.get('mode'):
+                    raise ValueError(f"{sample_id} is registered with read mode {sample.get('mode')}.")
+            params = {'tool': 'hybas', 'ids': [sample_id]}
+        if cores is not None:
+            params['cores'] = cores
+        if memory_mb is not None:
+            params['memory_mb'] = memory_mb
+        drafts = make_drafts(store, params, receipt=(request_id, signature), folder_sample=folder_sample)
+        return drafts[0]['id']
+
+    answer = previous()
+    if answer is None:
+        try:
+            answer = reply(store, message.strip(), context, save_draft=save_draft,
+                           saved_outputs=lambda: saved_outputs(store))
+        except Exception:
+            # A simultaneous delivery can win the atomic registration while this
+            # copy stages files. The normal writer removes the losing draft.
+            answer = previous()
+            if answer is None:
+                raise
+    return {'lucy_reply': answer, 'keep_modal': True}
