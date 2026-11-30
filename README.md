@@ -1,8 +1,12 @@
-# Bactologix 0.1.0a168.dev1 — Experimental development
+# Bactologix 0.1.0a169.dev1 — Experimental development
 
 Open **Lucy** beside **Notifications**. The chat opens in the center of the Bactologix window with the same rounded corners and shadow as the workspace. Close it and reopen it to return to the conversation. Ask “How many registered samples do I have?” for the current workspace total, or say “Add samples” to open registration. To plan a run, try “I want to assemble isolate 1.” Lucy checks the available isolates and asks which one you mean if several match. Lucy can enter field values, choose options, open dialogs and read back the resulting workspace state. Free-form requests use the local Ollama model, and direct control labels also work offline. You can enter a required Bactologix acknowledgement yourself in chat. File pickers, passwords and verification codes use the native interface.
 
 Lucy can also save a run directly from the conversation. For example, ask “Create a HybAs draft for isolate 8.” If several isolates match, reply with the one you want. Lucy confirms with the saved run ID. Reply with a number to choose from the list Lucy just showed. Ask “What settings do you recommend for this draft?” to review its saved configuration. After previewing an edit, “save draft” updates the same run. “List the isolates with HybAs results” looks up result files associated with saved runs and registered isolate folders.
+
+From any page, ask “Check my results” to see which saved outputs Lucy can find. Ask “Any assembly results ready?” for final assemblies, or “Isolate 13 results” to look up one isolate. Follow with “reports” to see the saved reports for that isolate. These lookups work with Ollama offline.
+
+To use several installed pipelines on the same samples, ask “Can we build a pipeline?” Give Lucy the steps in order and the registered samples to include. Review the sequence in chat before saving its draft.
 
 For a saved result, try “What is the GC content of isolate 1?” or “Which AMR gene names did BaSIS report for isolate 1?” A follow-up such as “What did PathogenFinder score it?” uses the selected run. “Email the results for this run” prepares a message with the run’s reports. “Check resources” reads current capacity and job observations. For run management, try “Archive this run” or “Delete this run.” Lucy uses the workspace’s review and confirmation controls.
 

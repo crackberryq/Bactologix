@@ -76,16 +76,21 @@ class _ZipIndex:
         return data
 
 
-def _archive_matches(path, sequence=False):
-    prefix = 'hybas/' if sequence else ''
+def _archive_files(path):
     try:
         with results._file(path) as handle, ZipFile(_ZipIndex(handle)) as archive:
-            return any(entry.filename in {prefix + p for p in ASSEMBLIES} and entry.file_size > 0
-                       for entry in archive.infolist())
+            return {entry.filename for entry in archive.infolist() if entry.file_size > 0 and not entry.is_dir()
+                    and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG) and not entry.flag_bits & 1}
     except FileNotFoundError:
-        return False
+        return set()
     except (OSError, ValueError, BadZipFile, EOFError, NotImplementedError):
         return None
+
+
+def _archive_matches(path, sequence=False):
+    prefix = 'hybas/' if sequence else ''
+    names = _archive_files(path)
+    return None if names is None else any(prefix + rel in names for rel in ASSEMBLIES)
 
 
 def _inspect():
@@ -131,12 +136,13 @@ def _legacy_summary(root, sample, file):
     return None, False
 
 
-def _folder_copies(root, sample, directory):
+def _folder_copies(root, sample, directory, tools=('hybas',)):
     folder = root / 'Bactologix Results'
     state = directory(folder)
     if state != 'available':
         return [], state == 'unavailable'
-    pattern = re.compile(re.escape(sample) + r'-hybas-run-[0-9a-f]{12}-[0-9a-f]{12}\.zip')
+    tools_pattern = '|'.join(map(re.escape, tools))
+    pattern = re.compile(re.escape(sample) + rf'-(?:{tools_pattern})' + r'-run-[0-9a-f]{12}-[0-9a-f]{12}\.zip')
     paths = []
     try:
         with os.scandir(folder) as entries:
@@ -148,6 +154,30 @@ def _folder_copies(root, sample, directory):
     except OSError:
         return paths, True
     return paths, False
+
+
+def _deliveries(store, run_id=None):
+    # Select only the delivery fields. Sequence records can also contain every
+    # stage's configuration, which is unnecessary for a read-only lookup.
+    receipts = """SELECT id, json_extract(body, '$.path') AS path FROM items
+                  WHERE kind='result_deliveries' AND json_extract(body, '$.state')='saved'"""
+    sequences = """SELECT member.value AS id, json_extract(row.value, '$.delivery') AS path
+                   FROM items AS plan, json_each(plan.body, '$.rows') AS row,
+                        json_each(row.value, '$.runs') AS member
+                   WHERE plan.kind='sequences' AND json_type(row.value, '$.delivery')='text'"""
+    args = ()
+    if run_id is not None:
+        receipts += ' AND id=?'
+        sequences += ' AND member.value=?'
+        args = (run_id,)
+    deliveries = defaultdict(list)
+    with store.connect() as db:
+        for query, sequence in ((receipts, False), (sequences, True)):
+            for row in db.execute(query, args):
+                path = _path(row['path'])
+                if path:
+                    deliveries[row['id']].append((path, sequence))
+    return deliveries
 
 
 def answer(store, message, context, *, inferred=False):
@@ -212,22 +242,7 @@ def answer(store, message, context, *, inferred=False):
                 unresolved.add(source)
         return None
 
-    # Receipts use the run ID as the SQLite key and omit it from the body.
-    # Sequence deliveries include several pipelines under separate ZIP prefixes.
-    deliveries = defaultdict(list)
-    if category != 'report':
-        with store.connect() as db:
-            for row in db.execute("SELECT id,body FROM items WHERE kind='result_deliveries'"):
-                receipt = json.loads(row['body'])
-                path = _path(receipt.get('path'))
-                if receipt.get('state') == 'saved' and path:
-                    deliveries[row['id']].append((path, False))
-        for plan in store.all('sequences'):
-            for row in plan.get('rows', []):
-                path = _path(row.get('delivery'))
-                if path:
-                    for rid in row.get('runs', []):
-                        deliveries[rid].append((path, True))
+    deliveries = _deliveries(store) if category != 'report' else defaultdict(list)
 
     checked = 0
     for run in store.all('runs'):

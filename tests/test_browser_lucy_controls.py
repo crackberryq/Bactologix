@@ -373,6 +373,98 @@ def test_lucy_catalogue_in_chat(installed, tmp_path, monkeypatch):
         browser.close()
 
 
+@pytest.mark.parametrize('start_page', ['Home', 'Activity'])
+def test_lucy_finds_saved_results_and_keeps_report_scope(installed, tmp_path, monkeypatch, start_page):
+    from playwright.sync_api import expect, sync_playwright
+    from bactologix import isolate_assistant
+    from bactologix.runs import create_run, template
+
+    model_calls = []
+
+    def offline(prompt):
+        model_calls.append(prompt)
+        raise ValueError('Local model offline')
+
+    monkeypatch.setattr(isolate_assistant, 'local_json', offline)
+    monkeypatch.setenv('BACTOLOGIX_UPDATE_CHECKS', '0')
+    workspace, _ = installed
+    draft_only, report_only, selected = 'isolate1_illumina_Only', 'isolate012TB', 'isolate013TB'
+    for sid in (draft_only, report_only, selected):
+        folder = tmp_path / sid
+        reads = folder / 'raw' / 'illumina'
+        reads.mkdir(parents=True)
+        for mate in ('R1', 'R2'):
+            (reads / f'{sid}_{mate}.fastq').write_text('@fixture\nA\n+\nI\n')
+        register_sample(workspace, sid, str(folder), 'illumina_only')
+
+    def run_for(sid, **changes):
+        run = create_run(workspace, 'hybas', workspace.get('samples', sid), template('hybas'))
+        run.update(changes)
+        workspace.put('runs', run['id'], run)
+        return run
+
+    drafts = [run_for(draft_only), run_for(draft_only, dry_run_ok=True)]
+    report_root = Path(run_for(report_only, completed=True)['output'])
+    selected_root = Path(run_for(selected, completed=True)['output'])
+    products = {report_root / 'reports/hybas/report.html': '<h1>Report fixture 12</h1>',
+                selected_root / 'reports/hybas/report.html': '<h1>Report fixture 13</h1>',
+                selected_root / 'work/final/assembly.final.fasta': '>fixture\nA\n'}
+    for path, content in products.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    records = {kind: workspace.all(kind) for kind in ('runs', 'samples', 'reports', 'run_visibility', 'sequences')}
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True,
+            executable_path=os.environ.get('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page = browser.new_page(viewport={'width': 1440, 'height': 1000})
+        page.route('https://workspace.test/**', lambda route: route.fulfill(body='<html></html>'))
+        page.goto('https://workspace.test/')
+        render_component(page, workspace)
+        if start_page != 'Home':
+            page.get_by_role('link', name=start_page, exact=True).click()
+        expect(page.locator('#crumb')).to_have_text(start_page)
+        page.get_by_role('button', name='Open Lucy assistant').click()
+        chat = page.get_by_role('dialog', name='Lucy', exact=True)
+        say = workspace_turns(page, workspace, chat, chat.get_by_role('textbox', name='Message Lucy'))
+
+        def ask(text):
+            reply, actions = say(text)
+            assert not actions, (text, actions)
+            return reply
+
+        assert 'catalogue' in ask('Show the command catalogue').lower()
+        saved = ask('check my drafts')
+        assert '2 saved drafts' in saved and all(d['id'] in saved for d in drafts), saved
+        for text in ('check my results', 'do i have any assembly rsults ready?', 'results'):
+            result = ask(text)
+            assert selected in result and draft_only not in result, result
+            if 'assembly' in text:
+                assert report_only not in result and 'assembl' in result.lower(), result
+            else:
+                assert report_only in result, result
+        scoped = ask('isolate 13 results')
+        assert selected in scoped and report_only not in scoped and re.search('assembl|report', scoped, re.I), scoped
+        acknowledged = ask('yes')
+        assert acknowledged and 'interpret' not in acknowledged.lower(), acknowledged
+        for text in ('any re[ortd', 'reports'):
+            scoped = ask(text)
+            assert selected in scoped and report_only not in scoped and 'report' in scoped.lower(), scoped
+            assert 'final assembly' not in scoped.lower(), scoped
+        pivot = ask('anyway')
+        assert re.search('what.*next|what.*work on', pivot, re.I), pivot
+        for text in ('can we build  pipeline', 'pipeline sequnce'):
+            builder = ask(text)
+            assert 'order' in builder.lower() and 'HybAs' in builder and 'BaSIS' in builder, builder
+        samples = ask('HybAs then BaSIS')
+        assert re.search('which (?:registered )?(?:isolates?|samples?)', samples, re.I), samples
+        expect(page.locator('#crumb')).to_have_text(start_page)
+        assert not model_calls and not workspace.jobs()
+        assert {kind: workspace.all(kind) for kind in records} == records
+        assert {path: path.read_text() for path in products} == products
+        browser.close()
+
+
 @pytest.mark.parametrize(('width', 'height'), [(1440, 900), (1024, 700), (390, 844), (740, 380)])
 def test_lucy_centers_without_reflow_and_shares_workspace_trim(tmp_path, monkeypatch, width, height):
     from playwright.sync_api import expect, sync_playwright

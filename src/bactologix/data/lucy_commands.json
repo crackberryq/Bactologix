@@ -538,6 +538,53 @@
       ]
     },
     {
+      "id": "workspace_results",
+      "title": "Find saved results, reports or final assemblies",
+      "description": "Ask which outputs are available across the workspace or for a named isolate. Ask for reports or final assemblies to narrow the lookup. These questions work from any page with Ollama offline.",
+      "domain": "Results",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_result_queries.py:answer",
+      "inputs": [
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "description": "Category of saved output to look for.",
+          "enum": [
+            "results",
+            "reports",
+            "assemblies"
+          ]
+        },
+        {
+          "name": "sample",
+          "type": "string",
+          "required": false,
+          "description": "Registered name or isolate number. Choose from the displayed list when several match."
+        }
+      ],
+      "context": [
+        "Workspace records and accessible saved outputs.",
+        "After a result lookup for one isolate, a follow-up such as “reports” refers to that isolate."
+      ],
+      "effects": "Reads saved outputs and remembers the scope of the lookup.",
+      "confirmation": "No confirmation required.",
+      "verification": "Checks for saved products in the requested category. A draft or a run status alone does not establish that a result exists.",
+      "examples": [
+        "Check my results",
+        "Do I have any assembly results ready?",
+        "Isolate 13 results",
+        "Reports"
+      ],
+      "tests": [
+        "tests/test_browser_lucy_controls.py::test_lucy_finds_saved_results_and_keeps_report_scope"
+      ],
+      "native_refs": [
+        "page:reports"
+      ]
+    },
+    {
       "id": "hybas_results",
       "title": "Find existing HybAs results",
       "description": "List isolates with discoverable HybAs products and show their locations. Filters can narrow the list to known final assemblies, reports, registered isolates, visibility or supported run states.",
@@ -1460,7 +1507,7 @@
     {
       "id": "save_pipeline_sequence",
       "title": "Build and save an ordered pipeline sequence",
-      "description": "Build a sequence for one or more registered samples, collect the supported pipeline steps in order, and save the reviewed draft.",
+      "description": "Ask to build a pipeline to begin setup in chat. Saying “pipeline sequence” opens the conversation or returns to the current setup step. Choose installed pipeline steps in order, add registered samples, then review and save the draft.",
       "domain": "Sequences",
       "operation": "create",
       "route": null,
@@ -1493,12 +1540,16 @@
       "verification": "Checks the saved sequence ID and exact reviewed content. A request to start uses the saved sequence’s own native control.",
       "examples": [
         "Create a pipeline sequence",
+        "Can we build a pipeline?",
+        "Pipeline sequence",
         "HybAs then BaSIS",
         "Create a pipeline sequence for all registered samples"
       ],
       "tests": [
         "tests/test_lucy_sequences.py::test_sequence_saves_ordered_steps_and_starts_reviewed_native_target",
-        "tests/test_lucy_sequences.py::test_sequence_collects_stages_and_strict_sample_identity"
+        "tests/test_lucy_sequences.py::test_sequence_collects_stages_and_strict_sample_identity",
+        "tests/test_lucy_sequences.py::test_sequence_topic_resumes_current_step",
+        "tests/test_lucy_sequences.py::test_sequence_informal_create_offline"
       ],
       "native_refs": [
         "page:sequences",

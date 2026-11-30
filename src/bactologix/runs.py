@@ -895,11 +895,16 @@ def execute_workflow(ctx):
         ctx.completed_delivery_run = run["id"]
 
 
-def report_candidates(store, run):
+def report_candidates(store, run, *, followup_owners=None):
+    def followup_owner(rid):
+        if followup_owners is None:
+            return store.get("followup_output_owner", rid)
+        return followup_owners.get(rid)
+
     if run["tool"] == "micpscope":
         return [("GeneScope report", "micpscope/report.html")]
     if run.get("run_type") == "followup":
-        owned = store.get("followup_output_owner", run["parent"]) == run["id"]
+        owned = followup_owner(run["parent"]) == run["id"]
         entries = [("Follow-up report", "safety/deepsafe-report/report.html")] if owned else []
     else:
         entries = [("MultiQC", "reports/multiqc/multiqc_report.html")]
@@ -909,7 +914,7 @@ def report_candidates(store, run):
             entries.insert(0, ("Identification review", "reports/identification/report.html"))
         if run["tool"] == "hybas" and (Path(run["output"]) / "reports/hybas/report.html").is_file():
             entries.insert(0, ("HybAs AWARE report", "reports/hybas/report.html"))
-        if run["tool"] == "basis" and not store.get("followup_output_owner", run["id"]):
+        if run["tool"] == "basis" and not followup_owner(run["id"]):
             entries.append(("Follow-up report", "safety/deepsafe-report/report.html"))
     if run["tool"] == "hybas" and run.get("run_type") != "followup":
         entries.append(("AWARE outputs", "reports/aware/report.html"))

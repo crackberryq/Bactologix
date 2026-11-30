@@ -1,3 +1,9 @@
+## 0.1.0a169.dev1 — Find saved results and build a pipeline sequence in chat
+
+Ask Lucy “Check my results,” “Any assembly results ready?” or simply “Reports.” Lucy checks the workspace for saved outputs even when Ollama is offline. “Isolate 13 results” looks up that isolate’s outputs. If several isolates match, choosing a numbered option completes the lookup. A follow-up such as “reports” keeps the selected isolate.
+
+Ask “Can we build a pipeline?” to begin choosing installed pipeline steps and registered samples. “Pipeline sequence” returns to the current setup step. Lucy shows the draft for review before saving. Say “anyway” to drop a pending chat request while keeping saved workspace records.
+
 ## 0.1.0a168.dev1 — Use Lucy across the workspace and ask about saved results
 
 Lucy’s catalogue now explains the native controls, backend requests, pages, dialogs, fields and dynamic actions in this build. Search by task or browse by type or area. Each entry identifies its source and how it can be used.

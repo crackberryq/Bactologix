@@ -7,12 +7,23 @@ from . import sequences
 from .lucy_dialogue import _isolate_matches, _position
 
 
-CREATE = re.compile(r'^(?:(?:please|lucy|now)[, ]+|(?:can|could|would) you |i (?:want|need|would like) to )*'
-                    r'(?:create|build|prepare|set up|make|start|run|new)\s+(?:(?:me|a|an|the|new)\s+)*'
+REQUEST_PREFIX = re.compile(r"^(?:(?:please|lucy|now|anyway)[, ]+|(?:can|could|would|shall) (?:we|you|i) |"
+                            r"let['’]?s |(?:help me|help us) |i (?:want to|need to|would like to|wanna) )*")
+CREATE = re.compile(r'^(?:create|build|prepare|set up|make|start|run|new)\s+(?:(?:me|a|an|the|new)\s+)*'
                     r'(?:pipeline(?: sequence)?|sequence|workflow chain)\b', re.I)
+TRANSITION = re.compile(r'(?:ok(?:ay)?[, ]+)?anyways?[.!?, ]*', re.I)
+# Accept a missing letter or a transposition in the standalone topic. Sample IDs,
+# pipeline stages and references to saved sequences keep their exact spelling.
+SEQUENCE_WORD = 'sequence'
+SEQUENCE_SPELLINGS = {SEQUENCE_WORD} | {
+    SEQUENCE_WORD[:i] + SEQUENCE_WORD[i+1:] for i in range(len(SEQUENCE_WORD))
+} | {
+    SEQUENCE_WORD[:i] + SEQUENCE_WORD[i:i+2][::-1] + SEQUENCE_WORD[i+2:] for i in range(len(SEQUENCE_WORD)-1)
+}
 STAGE = re.compile(r'\b(hybas|basis|genescope|micpscope)\b', re.I)
 START = re.compile(r'\b(?:start|launch|execute|run)\s+(?:(?:this|the|my|that|saved)\s+)*(?:it|sequence|pipeline)\b', re.I)
-LAUNCH = re.compile(r'^(?:please\s+)?(?:run|start|launch|execute)\s+(?:it|(?:this |the |my |that |saved )*(?:sequence|pipeline)|sequence-[\w-]+)[.! ]*$', re.I)
+LAUNCH = re.compile(r'(?:run|start|launch|execute) (?:(?P<it>it)|(?P<id>sequence-[a-z0-9-]+)|'
+                    r'(?P<ref>(?:(?:this|the|my|that|saved) )*)(?:pipeline sequence|sequence|pipeline))[.!? ]*')
 YES = re.compile(r'^(?:yes|yes please|confirm|save(?: it| draft| the sequence)?|go ahead|save and (?:start|run) it)[.! ]*$', re.I)
 CANCEL = re.compile(r'^(?:no|cancel(?: it| sequence)?|stop|never ?mind)[.! ]*$', re.I)
 GENERAL = re.compile(r'^(?:what|why|how|show|list|open|archive|delete|validate|which|check environments|do all three)\b', re.I)
@@ -40,7 +51,9 @@ def _sample_input(text, awaiting_samples):
 def _start(store, sid, ctx, snapshot, history):
     saved = store.get('sequences', sid)
     if not saved:
+        ctx.pop('sequence_start_goal', None)
         return {'text': 'I could not find that saved pipeline sequence.', 'context': ctx}
+    ctx.update(last_sequence=sid, last_subject='sequence')
     steps = ' → '.join(sequences.TOOLS[t] for t in saved['steps'])
     observed = any(isinstance(item, dict) and item.get('native_action') == 'sequence-start'
                    and item.get('sequence_id') == sid for item in history)
@@ -71,19 +84,34 @@ def answer(store, message, context, snapshot, history, request_id):
         all(isinstance(pending.get(key, []), list) and len(pending.get(key, [])) <= 500 and
             all(isinstance(v, str) for v in pending[key]) for key in ('samples','pending','options') if key in pending) and
         isinstance(pending.get('samples'), list))
-    create = CREATE.match(message)
     last = ctx.get('last_sequence')
-    explicit = re.search(r'\b(sequence-[a-z0-9-]+)\b', message, re.I)
     if history:
         if last and ctx.get('sequence_start_goal') == message:
             return _start(store, last, ctx, snapshot, history)
         return None
-    if not create and not building:
-        if LAUNCH.fullmatch(message.strip()) and (explicit or isinstance(last, str)):
-            if re.search(r'\bit\b', message, re.I) and ctx.get('last_subject') != 'sequence':
-                return None
+    words = ' '.join(message.strip().casefold().split())
+    # A topic break discards the unanswered question while retaining the actual
+    # records that Lucy can refer back to. A later "yes" cannot approve an old goal.
+    if TRANSITION.fullmatch(words):
+        remembered = {k: v for k, v in ctx.items() if k in
+                      ('sample', 'last_selection', 'last_run', 'last_sequence', 'last_cleanup', 'source', 'root')}
+        return {'text': 'What would you like to work on next?', 'context': remembered,
+                **({'cancel_run_review': True} if ctx.get('run_management') else {})}
+    topic = words.strip(' .!?').split()
+    named_topic = len(topic) == 2 and topic[0] == 'pipeline' and topic[1] in SEQUENCE_SPELLINGS
+    instruction = REQUEST_PREFIX.sub('', words, count=1)
+    launch = LAUNCH.fullmatch(instruction)
+    if launch and (launch['id'] or not building):
+        if launch['it'] and (ctx.get('last_subject') != 'sequence' or not isinstance(last, str)):
+            return None
+        if launch['id'] or isinstance(last, str):
+            ctx.pop('sequence_builder', None)
             ctx['sequence_start_goal'] = message
-            return _start(store, explicit[1] if explicit else last, ctx, snapshot, [])
+            return _start(store, launch['id'] or last, ctx, snapshot, [])
+        if launch['ref']:
+            return {'text': 'Which saved sequence should I start? Give its sequence ID.', 'context': ctx}
+    create = (CREATE.match(instruction) and not (building and launch)) or (named_topic and not building)
+    if not create and not building:
         return None
     if create and re.search(r'\b(?:plugin|software|from scratch|snakefile|dockerfile|new tool|source code)\b', message, re.I):
         return {'text':'Pipeline sequences use installed Bactologix pipelines. A new software pipeline requires an adapter and installation. Which installed steps would you like to combine?', 'context':ctx}
@@ -99,6 +127,15 @@ def answer(store, message, context, snapshot, history, request_id):
     ctx['sequence_builder'] = state
     def say(text):
         return {'text': text, 'context': ctx}
+    if named_topic or (building and launch):
+        if launch:
+            state['start'] = True
+        if state.get('options'):
+            choices = '\n'.join(f'{i}. {name}' for i, name in enumerate(state['options'], 1))
+            return say('Which sample did you mean?\n' + choices)
+        # Redisplay the current step without interpreting the topic as a sample
+        # name, a new set of stages, or an answer to the save prompt.
+        message = ''
     if not create and state.get('await') == 'save' and YES.fullmatch(message.strip()):
         sample_ids, steps = state.get('samples'), state.get('steps')
         if not isinstance(sample_ids, list) or not isinstance(steps, list) or not isinstance(state.get('request'), str):
@@ -119,7 +156,7 @@ def answer(store, message, context, snapshot, history, request_id):
         return say(f'Saved sequence draft {sid} for {", ".join(sample_ids)}. You can open it in Pipeline sequences or say “run this sequence”.')
     if re.search(r"\b(?:don['’]?t|do not|without|never|no) (?:run(?:ning)?|start(?:ing)?|launch(?:ing)?)\b", message, re.I):
         state['start'] = False
-    elif START.search(message) or (create and re.match(r'^(?:run|start)\b', message, re.I)):
+    elif START.search(message) or (create and re.match(r'^(?:run|start)\b', instruction)):
         state['start'] = True
     if re.search(r'\b(?:no pilot|without (?:a )?pilot|all (?:at once|without review))\b', message, re.I):
         state['pilot'] = False

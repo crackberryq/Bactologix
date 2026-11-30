@@ -79,3 +79,68 @@ def test_sequence_explicit_sample_and_stage_order_and_cancelled_launch(tmp_path)
     control(store,sid,'delete')
     retry = chat(store, 'yes', reply['context'])
     assert 'has since been removed' in retry['text'] and not store.all('sequences')
+
+
+@pytest.mark.parametrize('request_text', [
+    'can we build  pipeline', "let’s make a new pipeline", 'could you help me set up a pipeline?',
+    'pipeline sequnce', 'pipeline seqeunce',
+])
+def test_sequence_informal_create_offline(tmp_path, monkeypatch, request_text):
+    store = Store(tmp_path/'workspace')
+    monkeypatch.setattr('bactologix.isolate_assistant.local_json',
+                        lambda *_: pytest.fail('Starting a sequence should work offline.'))
+    reply = chat(store, request_text)
+    assert 'Which pipelines should run, and in what order?' in reply['text']
+    assert reply['context']['sequence_builder']['await'] == 'steps'
+    assert 'control' not in reply and not store.all('sequences') and not store.jobs()
+
+
+def test_sequence_topic_resumes_current_step(tmp_path, monkeypatch):
+    store = Store(tmp_path/'workspace')
+    fixture(store, tmp_path)
+    monkeypatch.setattr('bactologix.isolate_assistant.local_json',
+                        lambda *_: pytest.fail('Resuming a sequence should work offline.'))
+    first = chat(store, 'can we build  pipeline', request='first')
+    again = chat(store, 'pipeline sequnce', first['context'], request='next')
+    assert first['context']['sequence_builder'] == again['context']['sequence_builder']
+    samples = chat(store, 'HybAs then BaSIS', again['context'])
+    assert chat(store, 'pipeline sequence', samples['context'])['text'] == samples['text']
+    which = chat(store, 'isolate 1, S02', samples['context'])
+    repeat = chat(store, 'pipeline sequence', which['context'])
+    assert '1. S01-A' in repeat['text'] and '2. S01-B' in repeat['text']
+    preview = chat(store, '2', repeat['context'])
+    reviewed = chat(store, 'pipeline sequence', preview['context'])
+    assert 'HybAs → BaSIS for S01-B, S02' in reviewed['text']
+    assert reviewed['text'] == preview['text'] and not store.all('sequences') and not store.jobs()
+    # A topic break after a save offer cannot approve it or give a later turn a stale confirmation.
+    transition = chat(store, 'anyway', {**reviewed['context'], 'sample':'S02', 'last_run':'run-old',
+                                       'await':'confirm', 'draft':'hybas', 'run_management':{'action':'delete'}})
+    assert transition['context'] == {'sample':'S02', 'last_run':'run-old'}
+    assert transition['text'] == 'What would you like to work on next?' and transition['cancel_run_review']
+    assert 'control' not in transition and not store.all('sequences') and not store.jobs()
+
+
+def test_launch_shorthand_binds_exact_saved_sequence_across_native_review(tmp_path):
+    store = Store(tmp_path/'workspace')
+    fixture(store, tmp_path)
+    first = sequences.save_inputs(store, [{'sample':'S02'}], ['hybas'], True)['id']
+    second = sequences.save_inputs(store, [{'sample':'S01-A'}], ['hybas'], True)['id']
+    context = {'last_sequence':first, 'last_subject':'sequence'}
+    nav = {'id':'nav', 'label':'Pipeline sequences', 'nav':True, 'native_page':'sequences'}
+    start = [{'id':sid, 'native_action':'sequence-start', 'sequence_id':sid, 'requires_confirmation':True}
+             for sid in (first, second)]
+    for request, expected in [('run the sequence', first), ('can we run the sequence?', first),
+                              ('help me run the sequence', first), ('run '+second, second)]:
+        reply = chat(store, request, context, controls=[nav])
+        assert reply['control']['id'] == 'nav' and reply['context']['last_sequence'] == expected
+        review = chat(store, request, reply['context'], controls=start,
+                      history=[{'label':'Pipeline sequences', 'outcome':'Opened sequences'}])
+        assert review['control']['id'] == expected and 'sequence_builder' not in review['context']
+    for article in ('a', 'a new'):
+        preview = chat(store, f'Can we run {article} sequence with HybAs for S02?', context)
+        assert preview['context']['sequence_builder']['start'] and 'Save this sequence draft?' in preview['text']
+        again = chat(store, 'run the sequence', preview['context'])
+        assert 'Save this sequence draft?' in again['text'] and 'control' not in again
+    missing = chat(store, 'run sequence-missing', context, controls=start)
+    assert 'could not find' in missing['text'] and 'control' not in missing
+    assert len(store.all('sequences')) == 2 and not store.jobs()

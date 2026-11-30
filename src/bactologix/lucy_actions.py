@@ -105,7 +105,7 @@ def handle(store, payload, make_drafts):
     answer = previous()
     if answer is None:
         try:
-            from . import lucy_results, lucy_run_lookup, lucy_run_management, lucy_sample_inventory, lucy_saved_draft
+            from . import lucy_result_queries, lucy_results, lucy_run_lookup, lucy_run_management, lucy_sample_inventory, lucy_saved_draft
             snapshot, history = payload.get('snapshot'), payload.get('history', [])
             if not history:
                 from .lucy_catalog import chat
@@ -115,6 +115,15 @@ def handle(store, payload, make_drafts):
                     answer = lucy_report_values.answer(store, message, context, snapshot)
                     if answer is None and 'report_choices' in context:
                         context = {k: v for k, v in context.items() if k != 'report_choices'}
+            inventory_answer = None
+            if answer is None and not history:
+                inventory_answer = lucy_result_queries.answer(store, message, context, snapshot)
+                answer = inventory_answer
+            if inventory_answer is None and lucy_result_queries.STATE in context:
+                # A different conversational goal supersedes the result selection.
+                context = lucy_result_queries.end_lookup(context)
+                if answer is not None:
+                    answer = {**answer, 'context': lucy_result_queries.end_lookup(answer['context'])}
             if answer is None:
                 from . import lucy_sequences
                 answer = lucy_sequences.answer(store, message, context, snapshot, history, request_id)
