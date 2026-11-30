@@ -430,7 +430,7 @@ function overview(){
 }
 function samples(){
  const q=val('registered-sample-search').toLowerCase(),rows=S.samples.filter(s=>`${s.id} ${s.path}`.toLowerCase().includes(q));
- return heading('SAMPLES','Your isolates.','Open analysis folders, review history, or start a new run.',btn('assistant-open','Isolate assistant',false,'','folder')+btn('manifest','Import HybAs manifest',false,'','file')+btn('aware-outputs','Import AWARE bundle',false,'','file')+btn('import','Import table',false,'','file')+btn('new-sample','Add sample',true,'','plus'))+
+ return heading('SAMPLES','Your isolates.','Open analysis folders, review history, or start a new run.',btn('manifest','Import HybAs manifest',false,'','file')+btn('aware-outputs','Import AWARE bundle',false,'','file')+btn('import','Import table',false,'','file')+btn('new-sample','Add sample',true,'','plus'))+
  `<section class="card registered-samples"><div class="card-head"><div><h2>Registered samples</h2><p>${S.samples.length} folder${S.samples.length===1?'':'s'} · Original files stay in their current location.</p></div><input class="search" id="registered-sample-search" aria-label="Search registered samples" placeholder="Find a sample or folder…" value="${e(val('registered-sample-search'))}"></div>${rows.length?`<div class="table-wrap"><table><thead><tr><th>Sample</th><th>Read mode</th><th>Isolate files</th><th>Actions</th></tr></thead><tbody>${rows.map(s=>`<tr data-sample-row="${e(s.id)}"><td><strong>${e(s.id)}</strong><span class="secondary-line">${S.runs.filter(r=>r.sample.id===s.id&&r.sample.path===s.path&&!r.archived).length} current runs</span></td><td>${e(readMode(s.mode))}</td><td><div class="sample-folder-action">${btn('open-isolate-folder','Open isolate folder',true,s.id,'folder')}</div><details class="sample-input-location"><summary>Original input location</summary><p class="path-cell">${e(s.path)}</p></details></td><td><div class="isolate-row-actions"><div class="table-actions">${btn('isolate-details','Analysis & history',false,s.id,'branch')}${btn('isolate-export','Export isolate',false,s.id,'download')}</div><div class="table-actions">${btn('sample-draft','Create draft',false,s.id,'plus')}${quiet('sample-runs','View runs',s.id)}${btn('remove-sample','Remove from sample list',false,s.id,'close')}</div></div></td></tr>`).join('')}</tbody></table></div>`:empty(S.samples.length?'No matching samples.':'Start with a sample folder.',S.samples.length?'Try a different sample ID or folder name.':'Use Add sample or import a CSV/TSV table.',S.samples.length?'':btn('new-sample','Add sample',true))}<div class="section-note">Open isolate folder opens saved analysis outputs. Analysis & history includes the original inputs. Export isolate gathers the linked files. Removing a sample also archives its inactive runs; files and reports stay on disk.</div></section>`+isolateExportHistory();
 }
 
@@ -2455,7 +2455,7 @@ if(m.kind==='download-database'){
  foot=btn('start-database-download',r.id==='kraken'?'Download and build':'Download and prepare',true,m.id,'download');
 }
 if(m.kind==='assistant-outputs'){
- title='Choose a HybAs assembly for BaSIS';
+ title='Lucy · Saved assemblies';
  const all=compatibleOutputs('basis'), visible=all.filter(r=>!U.outputMatches||U.outputMatches.includes(r.id));
  desc='Completed HybAs runs with the annotation files BaSIS needs.';
  body=all.length?field('assembly-question','Which assembly?',val('assembly-question'),'text','placeholder="Use the AWARE assembly for isolate 8"')+btn('assistant-output-match','Find matches',false,'','search',!!U.pending)+btn('assistant-output-all','Show all'):'<p>No eligible saved assemblies in this workspace.</p>';
@@ -2465,9 +2465,9 @@ if(m.kind==='assistant-outputs'){
  if(foot)body+='<p>Selected assembly · '+e(outputRunLabel(visible.find(r=>r.id===U.selectedAssembly)))+'</p>';
 }
 if(m.kind==='isolate-assistant'){
- title='Choose an isolate for HybAs';desc='Scan an input folder and select the isolate for your draft.';
+ title='Lucy';desc='Scan an input folder and select the isolate for your draft.';
  const list=U.assistantList,chosen=U.assistantChoice;
- body=btn('assistant-saved','Use a saved HybAs assembly for BaSIS',false,'','branch')+field('assistant-root','Input folder',val('assistant-root','C:\\TB\\Final Results'))+btn('assistant-scan','Scan folder',false,'','folder',!!U.pending);
+ body=(U.lastAssistantIsolate?'<p>Last selected isolate <strong>'+e(U.lastAssistantIsolate)+'</strong></p>':'')+btn('assistant-saved','Use a saved HybAs assembly for BaSIS',false,'','branch')+field('assistant-root','Input folder',val('assistant-root','C:\\TB\\Final Results'))+btn('assistant-scan','Scan folder',false,'','folder',!!U.pending);
  if(list){
   body+='<p class="path-cell">'+e(list.root)+'</p>'+field('assistant-question','Which isolate?',val('assistant-question',''),'text','placeholder="Use number 8"')+btn('assistant-match','Find matches',false,'','search',!!U.pending);
   body+='<div class="button-row">'+list.matches.map(n=>btn('assistant-pick',n,chosen===n,n)).join('')+'</div>';
@@ -2891,10 +2891,10 @@ else if(action==='assistant-open-basis'){
  if(!compatibleOutputs('basis').some(r=>r.id===U.selectedAssembly)){toast('That output is no longer available.');return;}
  setDraft('run-tool','basis');setDraft('run-output-filter','');startNewWizard({inputSource:'outputs',outputSelections:{basis:[U.selectedAssembly]}});
 }
-else if(action==='assistant-open'){U.assistantList=null;U.assistantChoice=null;modal('isolate-assistant');}
+else if(action==='assistant-open'){if(U.assistantList)setDraft('assistant-root',U.assistantList.root);modal('isolate-assistant');}
 else if(action==='assistant-scan'){U.assistantChoice=null;U.assistantList=null;request('assistant_scan',{root:v('assistant-root')});}
 else if(action==='assistant-match'){U.assistantChoice=null;request('assistant_match',{root:v('assistant-root'),question:v('assistant-question'),previous:U.assistantList?.root===v('assistant-root')?U.assistantList.matches:null});}
-else if(action==='assistant-pick'){U.assistantChoice=id;setDraft('assistant-mode',S.samples.find(s=>s.id===id)?.mode||'illumina_only');render();}
+else if(action==='assistant-pick'){U.assistantChoice=id;U.lastAssistantIsolate=id;setDraft('assistant-mode',S.samples.find(s=>s.id===id)?.mode||'illumina_only');render();}
 else if(action==='assistant-draft'){
  if(U.wizard){openWizard();toast('Finish or discard your existing draft before selecting another isolate.');return;}
  if(v('assistant-root')!==U.assistantList?.root||!U.assistantList){toast('Scan the input folder again.');return;}
