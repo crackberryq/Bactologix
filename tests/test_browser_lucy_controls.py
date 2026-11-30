@@ -306,3 +306,116 @@ def test_lucy_follows_one_draft_from_advice_through_validation(installed, tmp_pa
         assert workspace.get('runs', old['id']) == old
         expect(chat).to_be_visible()
         browser.close()
+
+
+def test_lucy_catalogue_in_chat(installed, tmp_path, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+    from bactologix import isolate_assistant
+
+    def offline(_prompt):
+        raise ValueError('Ollama is unavailable')
+
+    monkeypatch.setattr(isolate_assistant, 'local_json', offline)
+    monkeypatch.setenv('BACTOLOGIX_UPDATE_CHECKS', '0')
+    workspace, _ = installed
+    sample_id = 'isolate007QC'
+    folder = tmp_path / sample_id
+    reads = folder / 'raw' / 'illumina'
+    reads.mkdir(parents=True)
+    for mate in ('R1', 'R2'):
+        (reads / f'{sample_id}_{mate}.fastq').write_text('@fixture\nA\n+\nI\n')
+    register_sample(workspace, sample_id, str(folder), 'illumina_only')
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True,
+            executable_path=os.environ.get('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page = browser.new_page(viewport={'width': 1440, 'height': 1000})
+        page.route('https://workspace.test/**', lambda route: route.fulfill(body='<html></html>'))
+        page.goto('https://workspace.test/')
+        render_component(page, workspace)
+        page.get_by_role('button', name='Open Lucy assistant').click()
+        chat = page.get_by_role('dialog', name='Lucy', exact=True)
+        say = workspace_turns(page, workspace, chat, chat.get_by_role('textbox', name='Message Lucy'))
+        saved, _ = say(f'Create a HybAs draft for {sample_id}')
+        draft, = workspace.all('runs')
+        assert draft['id'] in saved
+
+        overview, _ = say('Show the command catalogue')
+        assert 'catalogue' in overview.lower() and 'draft' in overview.lower(), overview
+        help_text, _ = say('What can you do?')
+        assert 'catalogue' in help_text.lower(), help_text
+        say('Go to Activity')
+        expect(page.locator('#crumb')).to_contain_text('Activity')
+        drafts, _ = say('Search the catalogue for drafts')
+        assert 'draft' in drafts.lower() and 'command' in drafts.lower(), drafts
+        detail, _ = say('Explain command catalogue_help')
+        assert 'catalogue_help' in detail and 'Search the catalogue for drafts' in detail, detail
+        guarded, _ = say('Explain command acknowledge_control')
+        assert 'acknowledge_control' in guarded and re.search(r'manual|human|user', guarded, re.I), guarded
+        native, _ = say('Explain command ui:new-sample')
+        assert 'ui:new-sample' in native and 'native ui action' in native.lower(), native
+        unknown, _ = say('Search the catalogue for zzzzz')
+        assert 'no catalogue entries match' in unknown.lower(), unknown
+        status, _ = say('What is the status of my last draft?')
+        assert draft['id'] in status, status
+        expect(page.locator('#crumb')).to_contain_text('Activity')
+        assert workspace.get('runs', draft['id']) == draft
+        assert len(workspace.all('runs')) == len(workspace.all('samples')) == 1
+        assert not workspace.jobs()
+        browser.close()
+
+
+@pytest.mark.parametrize(('width', 'height'), [(1440, 900), (1024, 700), (390, 844), (740, 380)])
+def test_lucy_centers_without_reflow_and_shares_workspace_trim(tmp_path, monkeypatch, width, height):
+    from playwright.sync_api import expect, sync_playwright
+
+    monkeypatch.setenv('BACTOLOGIX_UPDATE_CHECKS', '0')
+    store = Store(tmp_path / 'workspace')
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True,
+            executable_path=os.environ.get('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page = browser.new_page(viewport={'width': width, 'height': height})
+        render_component(page, store)
+        panel = page.get_by_role('dialog', name='Lucy', exact=True)
+        launcher = page.get_by_role('button', name='Open Lucy assistant')
+        shell = page.locator('.workspace-shell')
+        original = shell.bounding_box()
+        launcher.click()
+        bounds = panel.bounding_box()
+        assert bounds['x'] == pytest.approx((width - bounds['width']) / 2, abs=1)
+        assert bounds['y'] == pytest.approx((height - bounds['height']) / 2, abs=1)
+        assert min(bounds['x'], bounds['y']) >= 8
+        assert shell.bounding_box() == original
+        composer = panel.get_by_role('textbox', name='Message Lucy')
+        expect(composer).to_be_focused()
+        say = workspace_turns(page, store, panel, composer)
+        say('Show the command catalogue')
+        reply, _ = say('Explain command catalogue_help')
+        transcript = panel.get_by_role('log')
+        assert transcript.evaluate('e => e.scrollHeight > e.clientHeight && e.scrollTop > 0')
+        expect(composer).to_be_in_viewport(ratio=1)
+        expect(panel.get_by_role('button', name='Close Lucy')).to_be_in_viewport(ratio=1)
+        assert panel.bounding_box() == bounds
+        composer.fill('An unfinished question')
+        panel.get_by_role('button', name='Close Lucy').click()
+        expect(panel).to_have_count(0)
+        expect(launcher).to_be_focused()
+        assert shell.bounding_box() == original
+
+        page.locator('.top-actions [data-action="notifications"]').click()
+        native = page.get_by_role('dialog', name='Notifications', exact=True)
+        original_dialog = native.bounding_box()
+        launcher.click()
+        expect(composer).to_have_value('An unfinished question')
+        assert transcript.locator('.lucy-bubble[data-status]').last.inner_text() == reply
+        assert panel.bounding_box() == bounds
+        assert native.bounding_box() == original_dialog
+        trim = 'e => [getComputedStyle(e).borderRadius, getComputedStyle(e).boxShadow]'
+        assert panel.evaluate(trim) == native.evaluate(trim)
+        assert panel.evaluate('e => getComputedStyle(e).borderTopColor') == page.locator(
+            '.card').first.evaluate('e => getComputedStyle(e).borderTopColor')
+        composer.press('Escape')
+        expect(panel).to_have_count(0)
+        expect(native).to_be_visible()
+        expect(launcher).to_be_focused()
+        browser.close()

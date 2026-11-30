@@ -107,7 +107,11 @@ def handle(store, payload, make_drafts):
         try:
             from . import lucy_results, lucy_run_lookup, lucy_sample_inventory, lucy_saved_draft
             snapshot, history = payload.get('snapshot'), payload.get('history', [])
-            answer = None if history else lucy_run_lookup.answer(store, message, context)
+            if not history:
+                from .lucy_catalog import chat
+                answer = chat(message, context)
+                if answer is None:
+                    answer = lucy_run_lookup.answer(store, message, context)
             if answer is None and not history:
                 context = {k: v for k, v in context.items() if k != 'run_lookup_choices'}
                 answer = lucy_results.answer(store, message, context)
@@ -121,6 +125,8 @@ def handle(store, payload, make_drafts):
             # The planner can only return these internal capabilities. Each is
             # resolved against the workspace; the capability itself never reaches the UI.
             intent_hint = answer.get('capability') if isinstance(answer, dict) else None
+            if intent_hint == 'list_drafts':
+                answer = lucy_run_lookup.answer(store, message, context, inferred_drafts=True)
             if intent_hint == 'hybas_results':
                 answer = lucy_results.answer(store, message, context, inferred=True)
             if intent_hint == 'draft_settings':

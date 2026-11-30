@@ -88,6 +88,7 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   const row={kind,label,target:targetOf(node,area),
    disabled:!!(node.matches(':disabled,[readonly]')||node.closest('[aria-disabled="true"],[aria-busy="true"],.is-busy')),
    requires_confirmation:consequence(node,kind)};
+  if(node.dataset.action)row.native_action=node.dataset.action;
   if (manual) row.manual=true;
   if (manual==='acknowledgement')row.acknowledgement=true;
   if (node.dataset.nav) row.nav=true;

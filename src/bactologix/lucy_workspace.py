@@ -110,7 +110,8 @@ def _checked_control(step, controls):
 
 
 def route(message, context, raw, history):
-    from .lucy_control_planner import next_step
+    from . import isolate_assistant, lucy_catalog
+    from .lucy_control_planner import _may_route_capability, next_step
     if not isinstance(history, list) or not all(isinstance(item, dict) and isinstance(item.get('outcome'), str) for item in history):
         raise ValueError('The last workspace step has no observed outcome. Send a fresh request.')
     ctx = dict(context)
@@ -126,7 +127,7 @@ def route(message, context, raw, history):
     snapshot = _snapshot(raw)
     snapshot['conversation'] = {'has_draft': bool(ctx.get('last_run') or ctx.get('planning')),
                                 'draft_is_saved': bool(ctx.get('last_run') and not ctx.get('planning')),
-                                'previous_lookup': ctx.get('last_lookup') if ctx.get('last_lookup') in {'registered_samples', 'hybas_results'} else None}
+                                'previous_lookup': ctx.get('last_lookup') if ctx.get('last_lookup') in ('registered_samples', 'hybas_results', 'saved_runs') else None}
     if not history and not pending and re.fullmatch(
             r'(?:hi|hello|hey)(?: lucy)?|help|what can you do|thanks|thank you', message.strip(' .!?'), re.I):
         page = snapshot['location'] or 'this workspace'
@@ -157,9 +158,10 @@ def route(message, context, raw, history):
             snapshot['clarification'] = clarification
         step = next_step(goal, snapshot, history=history)
     op = step.get('op') if isinstance(step, dict) else None
-    if op == 'capability' and not history and not clarification and not EXPLANATION.match(message):
-        if step.get('name') in ('count_samples', 'add_samples', 'plan_assembly', 'draft_settings', 'hybas_results'):
-            return {'capability': step['name']}
+    if (op == 'capability' and not history and not clarification and _may_route_capability(message)
+            and not EXPLANATION.match(message) and set(step) == {'op', 'name'}
+            and isinstance(step.get('name'), str) and lucy_catalog.dispatchable(step['name'], snapshot['conversation'])):
+        return {'capability': step['name']}
     if op == 'ask' and isinstance(step.get('text'), str) and step['text'].strip():
         ctx['workspace_question'] = {'goal': goal, 'question': step['text'][:350]}
         return answer(step['text'])
@@ -181,8 +183,10 @@ def route(message, context, raw, history):
         return answer('The last observed result was ' + history[-1]['outcome'][:500] +
                       '. I couldn’t identify another control for this request.')
     if step and step.get('reason') == 'model_unavailable':
-        return answer('I couldn’t interpret that wording with the local model. Check that Ollama is running with gemma4:e2b, '
-                      'or give me a direct request such as “list my isolates”, “prepare an assembly”, or “open Runs”.')
+        settings = isolate_assistant.model_settings()
+        detail = settings.unavailable_reason or f'Check that Ollama is running with {settings.model} installed.'
+        return answer(f'I couldn’t interpret that wording with the local model. {detail} '
+                      'You can also ask for a workspace action such as “list my isolates” or “open Runs”.')
     if pending and clarification:
         return answer('I couldn’t match that answer to the earlier request. Tell me the sample, run, or setting you mean.')
     page = snapshot['location']

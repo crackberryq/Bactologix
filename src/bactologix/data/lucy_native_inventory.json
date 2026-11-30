@@ -1,0 +1,7548 @@
+{
+  "schema_version": 1,
+  "source_digests": {
+    "src/bactologix/async_tasks.py": "d54b0f68935018fd88ffb121b3ffac56d1e683b27bd606c345f35d65a7d91d19",
+    "src/bactologix/isolate_actions.py": "f082aaa4915a2e1e1210a9716eb2dc48edaa848f6735c668e2cbdf04cf1ff56a",
+    "src/bactologix/ui/lucy_controls.js": "ca4fb9fb6cc7b64c1cd3ace6f01040d91378b91fe5a65ccfff35289d916acdb7",
+    "src/bactologix/ui/lucy_flow.js": "cbb3b7c7316cbc6f4b5f2202263486445cfb8dfc736d338d463bb7ec32e564b5",
+    "src/bactologix/ui/shell.html": "9e4b1b93e67fe24a9e4e5cac3a41257a1bc010e7de4e813d1819158fb0ba6029",
+    "src/bactologix/ui/workspace.js": "a361135296028c8830dceea6c21f4bfbc688cefa775d89b7fb5a8ab878362f06",
+    "src/bactologix/ui_backend.py": "335d2f67ac5174499fd3015979607f21a14fdc818ef387573ce0fada30f3381c"
+  },
+  "coverage": [
+    "Build-time discovery only. A listed entry does not authorize an operation or assert availability in this workspace.",
+    "Backend commands are positive native dispatch comparisons and delegated action sets. Payload fields are observed literal reads in branches/shared handlers, not required fields or an exhaustive validation schema.",
+    "UI actions include named handler branches and literal rendered buttons or data-action attributes. Labels come from native source. Backend requests are possible direct calls in the native branch; indirect callbacks and runtime-only expressions have no verified target here.",
+    "Runtime-matched action prefixes are separate families. Dynamic sites identify expressions that need the current rendered UI. Data-bound fields, modal variants, and native form state require live inspection.",
+    "Paths and line numbers refer to UTF-8 source files identified by SHA-256 with LF line endings. Runtime permissions, validation, confirmation and execution stay with the native app."
+  ],
+  "backend_commands": [
+    {
+      "id": "add_sample",
+      "payload_fields": [
+        "id",
+        "mode",
+        "path"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:728",
+        "src/bactologix/ui_backend.py:729"
+      ]
+    },
+    {
+      "id": "apply_followup_options",
+      "payload_fields": [
+        "enabled",
+        "text"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:576",
+        "src/bactologix/ui_backend.py:577"
+      ]
+    },
+    {
+      "id": "apply_resource_preset",
+      "payload_fields": [
+        "hardware_id",
+        "preset",
+        "revisions",
+        "tools"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:489",
+        "src/bactologix/ui_backend.py:490"
+      ]
+    },
+    {
+      "id": "apply_run_databases",
+      "payload_fields": [
+        "ids",
+        "selections",
+        "signature"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:964",
+        "src/bactologix/ui_backend.py:965"
+      ]
+    },
+    {
+      "id": "apply_setup_advice",
+      "sources": [
+        "src/bactologix/ui_backend.py:803",
+        "src/bactologix/ui_backend.py:805"
+      ]
+    },
+    {
+      "id": "apply_vfdb_repair",
+      "payload_fields": [
+        "id",
+        "signature"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:796",
+        "src/bactologix/ui_backend.py:798"
+      ]
+    },
+    {
+      "id": "archive_runs",
+      "payload_fields": [
+        "ids"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:266",
+        "src/bactologix/ui_backend.py:737"
+      ]
+    },
+    {
+      "id": "assistant_match",
+      "sources": [
+        "src/bactologix/ui_backend.py:725"
+      ]
+    },
+    {
+      "id": "assistant_open_draft",
+      "sources": [
+        "src/bactologix/ui_backend.py:725"
+      ]
+    },
+    {
+      "id": "assistant_saved_matches",
+      "payload_fields": [
+        "question",
+        "rows"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:722",
+        "src/bactologix/ui_backend.py:724"
+      ]
+    },
+    {
+      "id": "assistant_scan",
+      "sources": [
+        "src/bactologix/ui_backend.py:725"
+      ]
+    },
+    {
+      "id": "basis_catalog_doi",
+      "payload_fields": [
+        "doi"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:589",
+        "src/bactologix/ui_backend.py:590"
+      ]
+    },
+    {
+      "id": "basis_catalog_extension",
+      "payload_fields": [
+        "additions",
+        "base_identity",
+        "id",
+        "license",
+        "replace_registry",
+        "reviewer",
+        "version"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:593",
+        "src/bactologix/ui_backend.py:594",
+        "src/bactologix/ui_backend.py:595",
+        "src/bactologix/ui_backend.py:596"
+      ]
+    },
+    {
+      "id": "basis_catalog_job",
+      "payload_fields": [
+        "action",
+        "id",
+        "spec"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:602",
+        "src/bactologix/ui_backend.py:603",
+        "src/bactologix/ui_backend.py:606"
+      ]
+    },
+    {
+      "id": "basis_catalog_template",
+      "sources": [
+        "src/bactologix/ui_backend.py:591"
+      ]
+    },
+    {
+      "id": "basis_deep_inventory",
+      "payload_fields": [
+        "catalog_id",
+        "deep",
+        "installation",
+        "resource_receipts",
+        "resources_directory",
+        "scope"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:578",
+        "src/bactologix/ui_backend.py:579",
+        "src/bactologix/ui_backend.py:583",
+        "src/bactologix/ui_backend.py:584",
+        "src/bactologix/ui_backend.py:585"
+      ]
+    },
+    {
+      "id": "basis_item_collect",
+      "payload_fields": [
+        "catalog_id",
+        "document",
+        "item_key",
+        "limit",
+        "offset",
+        "query"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:304",
+        "src/bactologix/ui_backend.py:328",
+        "src/bactologix/ui_backend.py:329",
+        "src/bactologix/ui_backend.py:331",
+        "src/bactologix/ui_backend.py:333",
+        "src/bactologix/ui_backend.py:339",
+        "src/bactologix/ui_backend.py:340",
+        "src/bactologix/ui_backend.py:586"
+      ]
+    },
+    {
+      "id": "basis_item_export",
+      "payload_fields": [
+        "item_key",
+        "limit",
+        "offset",
+        "part",
+        "query"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:304",
+        "src/bactologix/ui_backend.py:306",
+        "src/bactologix/ui_backend.py:307",
+        "src/bactologix/ui_backend.py:339",
+        "src/bactologix/ui_backend.py:340",
+        "src/bactologix/ui_backend.py:586"
+      ]
+    },
+    {
+      "id": "basis_item_get",
+      "payload_fields": [
+        "item_key",
+        "limit",
+        "offset",
+        "query"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:304",
+        "src/bactologix/ui_backend.py:312",
+        "src/bactologix/ui_backend.py:339",
+        "src/bactologix/ui_backend.py:340",
+        "src/bactologix/ui_backend.py:586"
+      ]
+    },
+    {
+      "id": "basis_item_import",
+      "payload_fields": [
+        "document",
+        "item_key",
+        "limit",
+        "offset",
+        "query"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:304",
+        "src/bactologix/ui_backend.py:328",
+        "src/bactologix/ui_backend.py:333",
+        "src/bactologix/ui_backend.py:339",
+        "src/bactologix/ui_backend.py:340",
+        "src/bactologix/ui_backend.py:586"
+      ]
+    },
+    {
+      "id": "basis_item_list",
+      "payload_fields": [
+        "item_key",
+        "limit",
+        "offset",
+        "query"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:304",
+        "src/bactologix/ui_backend.py:339",
+        "src/bactologix/ui_backend.py:340",
+        "src/bactologix/ui_backend.py:586"
+      ]
+    },
+    {
+      "id": "basis_item_record",
+      "payload_fields": [
+        "item_key",
+        "limit",
+        "notes",
+        "offset",
+        "part",
+        "query",
+        "recorded_by",
+        "reviewed_on",
+        "reviewer",
+        "scope"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:304",
+        "src/bactologix/ui_backend.py:315",
+        "src/bactologix/ui_backend.py:316",
+        "src/bactologix/ui_backend.py:323",
+        "src/bactologix/ui_backend.py:324",
+        "src/bactologix/ui_backend.py:325",
+        "src/bactologix/ui_backend.py:327",
+        "src/bactologix/ui_backend.py:339",
+        "src/bactologix/ui_backend.py:340",
+        "src/bactologix/ui_backend.py:586"
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "sources": [
+        "src/bactologix/ui_backend.py:681"
+      ]
+    },
+    {
+      "id": "browse_folders",
+      "payload_fields": [
+        "nearest",
+        "offset",
+        "path",
+        "query",
+        "show_hidden"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:508",
+        "src/bactologix/ui_backend.py:509",
+        "src/bactologix/ui_backend.py:510",
+        "src/bactologix/ui_backend.py:514",
+        "src/bactologix/ui_backend.py:515"
+      ]
+    },
+    {
+      "id": "build_reference_database",
+      "payload_fields": [
+        "cores",
+        "id",
+        "memory_mb",
+        "spec"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:610",
+        "src/bactologix/ui_backend.py:611",
+        "src/bactologix/ui_backend.py:613"
+      ]
+    },
+    {
+      "id": "cancel_job",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1083",
+        "src/bactologix/ui_backend.py:1086",
+        "src/bactologix/ui_backend.py:1090",
+        "src/bactologix/ui_backend.py:1094",
+        "src/bactologix/ui_backend.py:1096",
+        "src/bactologix/ui_backend.py:1105"
+      ]
+    },
+    {
+      "id": "cancel_ui_task",
+      "payload_fields": [
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1181",
+        "src/bactologix/ui_backend.py:1183"
+      ]
+    },
+    {
+      "id": "check_database",
+      "payload_fields": [
+        "id",
+        "path",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:645",
+        "src/bactologix/ui_backend.py:647"
+      ]
+    },
+    {
+      "id": "check_install",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:699",
+        "src/bactologix/ui_backend.py:700"
+      ]
+    },
+    {
+      "id": "check_notification_updates",
+      "sources": [
+        "src/bactologix/ui_backend.py:424"
+      ]
+    },
+    {
+      "id": "check_workstation",
+      "payload_fields": [
+        "installation"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:459",
+        "src/bactologix/ui_backend.py:460"
+      ]
+    },
+    {
+      "id": "claim_desktop_notifications",
+      "sources": [
+        "src/bactologix/ui_backend.py:424",
+        "src/bactologix/ui_backend.py:432"
+      ]
+    },
+    {
+      "id": "clear_job_history",
+      "sources": [
+        "src/bactologix/ui_backend.py:420"
+      ]
+    },
+    {
+      "id": "clear_notifications",
+      "sources": [
+        "src/bactologix/ui_backend.py:424",
+        "src/bactologix/ui_backend.py:428"
+      ]
+    },
+    {
+      "id": "clone",
+      "sources": [
+        "src/bactologix/ui_backend.py:1020"
+      ]
+    },
+    {
+      "id": "close_desktop",
+      "sources": [
+        "src/bactologix/ui_backend.py:404"
+      ]
+    },
+    {
+      "id": "compare_saved_runs",
+      "payload_fields": [
+        "ids"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:865",
+        "src/bactologix/ui_backend.py:866"
+      ]
+    },
+    {
+      "id": "connect_installation",
+      "payload_fields": [
+        "commit",
+        "controller",
+        "path",
+        "rule_cache",
+        "runner_mode",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:659",
+        "src/bactologix/ui_backend.py:661",
+        "src/bactologix/ui_backend.py:662",
+        "src/bactologix/ui_backend.py:666",
+        "src/bactologix/ui_backend.py:668",
+        "src/bactologix/ui_backend.py:671",
+        "src/bactologix/ui_backend.py:672"
+      ]
+    },
+    {
+      "id": "continue_aware",
+      "payload_fields": [
+        "id",
+        "path",
+        "selected",
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:979",
+        "src/bactologix/ui_backend.py:981",
+        "src/bactologix/ui_backend.py:983",
+        "src/bactologix/ui_backend.py:987",
+        "src/bactologix/ui_backend.py:988",
+        "src/bactologix/ui_backend.py:991"
+      ]
+    },
+    {
+      "id": "continue_identification",
+      "payload_fields": [
+        "id",
+        "mode",
+        "signature",
+        "taxid"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1000",
+        "src/bactologix/ui_backend.py:994",
+        "src/bactologix/ui_backend.py:996",
+        "src/bactologix/ui_backend.py:999"
+      ]
+    },
+    {
+      "id": "control_sequence",
+      "payload_fields": [
+        "action",
+        "id",
+        "revision"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:835",
+        "src/bactologix/ui_backend.py:847",
+        "src/bactologix/ui_backend.py:848"
+      ]
+    },
+    {
+      "id": "copy_run_results",
+      "payload_fields": [
+        "folder",
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:946",
+        "src/bactologix/ui_backend.py:948",
+        "src/bactologix/ui_backend.py:951"
+      ]
+    },
+    {
+      "id": "copy_sequence_results",
+      "payload_fields": [
+        "folder",
+        "id",
+        "sample",
+        "source"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:824",
+        "src/bactologix/ui_backend.py:826",
+        "src/bactologix/ui_backend.py:827",
+        "src/bactologix/ui_backend.py:828",
+        "src/bactologix/ui_backend.py:830",
+        "src/bactologix/ui_backend.py:833"
+      ]
+    },
+    {
+      "id": "create_followup",
+      "payload_fields": [
+        "catalog_id",
+        "enabled",
+        "id",
+        "reviewed",
+        "scope",
+        "source_id",
+        "text"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1022",
+        "src/bactologix/ui_backend.py:1023",
+        "src/bactologix/ui_backend.py:1024"
+      ]
+    },
+    {
+      "id": "create_runs",
+      "payload_fields": [
+        "auto_delivery",
+        "auto_swap",
+        "config",
+        "cores",
+        "delivery_folders",
+        "ids",
+        "memory_mb",
+        "source_run_ids",
+        "swap_mb",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:266",
+        "src/bactologix/ui_backend.py:349",
+        "src/bactologix/ui_backend.py:353",
+        "src/bactologix/ui_backend.py:354",
+        "src/bactologix/ui_backend.py:356",
+        "src/bactologix/ui_backend.py:364",
+        "src/bactologix/ui_backend.py:365",
+        "src/bactologix/ui_backend.py:370",
+        "src/bactologix/ui_backend.py:371",
+        "src/bactologix/ui_backend.py:372",
+        "src/bactologix/ui_backend.py:375",
+        "src/bactologix/ui_backend.py:377",
+        "src/bactologix/ui_backend.py:854",
+        "src/bactologix/ui_backend.py:857"
+      ]
+    },
+    {
+      "id": "database_redownload_preview",
+      "payload_fields": [
+        "id",
+        "lineage",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:534",
+        "src/bactologix/ui_backend.py:536"
+      ]
+    },
+    {
+      "id": "database_redownload_request",
+      "payload_fields": [
+        "choice",
+        "cores",
+        "id",
+        "lineage",
+        "memory_mb",
+        "parent",
+        "signature",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:538",
+        "src/bactologix/ui_backend.py:540",
+        "src/bactologix/ui_backend.py:541"
+      ]
+    },
+    {
+      "id": "default_config_editor",
+      "payload_fields": [
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:750"
+      ]
+    },
+    {
+      "id": "detect_hardware",
+      "sources": [
+        "src/bactologix/ui_backend.py:482"
+      ]
+    },
+    {
+      "id": "discover_environments",
+      "sources": [
+        "src/bactologix/ui_backend.py:653"
+      ]
+    },
+    {
+      "id": "discover_installations",
+      "payload_fields": [
+        "root",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:655",
+        "src/bactologix/ui_backend.py:656"
+      ]
+    },
+    {
+      "id": "download_comparison",
+      "payload_fields": [
+        "ids"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:865",
+        "src/bactologix/ui_backend.py:866"
+      ]
+    },
+    {
+      "id": "download_compatibility",
+      "sources": [
+        "src/bactologix/ui_backend.py:870"
+      ]
+    },
+    {
+      "id": "download_database",
+      "payload_fields": [
+        "cores",
+        "id",
+        "lineage",
+        "memory_mb",
+        "parent",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:617",
+        "src/bactologix/ui_backend.py:618",
+        "src/bactologix/ui_backend.py:619"
+      ]
+    },
+    {
+      "id": "download_isolate_history",
+      "payload_fields": [
+        "format",
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/isolate_actions.py:10",
+        "src/bactologix/isolate_actions.py:166",
+        "src/bactologix/isolate_actions.py:167",
+        "src/bactologix/isolate_actions.py:171",
+        "src/bactologix/ui_backend.py:446"
+      ]
+    },
+    {
+      "id": "download_log",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1118",
+        "src/bactologix/ui_backend.py:1119",
+        "src/bactologix/ui_backend.py:1123"
+      ]
+    },
+    {
+      "id": "download_methods",
+      "payload_fields": [
+        "format",
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:959",
+        "src/bactologix/ui_backend.py:960"
+      ]
+    },
+    {
+      "id": "download_metrics",
+      "payload_fields": [
+        "format",
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1116",
+        "src/bactologix/ui_backend.py:1117"
+      ]
+    },
+    {
+      "id": "download_result",
+      "payload_fields": [
+        "format",
+        "id",
+        "report_id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:935",
+        "src/bactologix/ui_backend.py:936"
+      ]
+    },
+    {
+      "id": "download_storage",
+      "sources": [
+        "src/bactologix/ui_backend.py:902"
+      ]
+    },
+    {
+      "id": "download_support",
+      "payload_fields": [
+        "format",
+        "reviewed",
+        "text"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1114",
+        "src/bactologix/ui_backend.py:1115"
+      ]
+    },
+    {
+      "id": "download_workstation",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:469",
+        "src/bactologix/ui_backend.py:470"
+      ]
+    },
+    {
+      "id": "edit_run_settings",
+      "payload_fields": [
+        "id",
+        "recalculate_swap",
+        "variant"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:781",
+        "src/bactologix/ui_backend.py:782",
+        "src/bactologix/ui_backend.py:783",
+        "src/bactologix/ui_backend.py:785",
+        "src/bactologix/ui_backend.py:787"
+      ]
+    },
+    {
+      "id": "edit_sequence_isolates",
+      "payload_fields": [
+        "action",
+        "folders",
+        "id",
+        "isolates",
+        "revision"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:835",
+        "src/bactologix/ui_backend.py:844",
+        "src/bactologix/ui_backend.py:845",
+        "src/bactologix/ui_backend.py:847",
+        "src/bactologix/ui_backend.py:848"
+      ]
+    },
+    {
+      "id": "edit_setting",
+      "payload_fields": [
+        "field",
+        "text",
+        "tool",
+        "value"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:752",
+        "src/bactologix/ui_backend.py:754",
+        "src/bactologix/ui_backend.py:756",
+        "src/bactologix/ui_backend.py:758",
+        "src/bactologix/ui_backend.py:762"
+      ]
+    },
+    {
+      "id": "email_results",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:954",
+        "src/bactologix/ui_backend.py:956"
+      ]
+    },
+    {
+      "id": "execute_storage_cleanup",
+      "payload_fields": [
+        "acknowledged",
+        "confirmation",
+        "plan_id",
+        "signature"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:894",
+        "src/bactologix/ui_backend.py:895",
+        "src/bactologix/ui_backend.py:896"
+      ]
+    },
+    {
+      "id": "factory_reset_execute",
+      "payload_fields": [
+        "acknowledged",
+        "confirmation",
+        "database_confirmation",
+        "plan_id",
+        "signature"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:529",
+        "src/bactologix/ui_backend.py:531",
+        "src/bactologix/ui_backend.py:532"
+      ]
+    },
+    {
+      "id": "factory_reset_preview",
+      "payload_fields": [
+        "delete_databases"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:525",
+        "src/bactologix/ui_backend.py:527"
+      ]
+    },
+    {
+      "id": "handoff",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1042",
+        "src/bactologix/ui_backend.py:1043"
+      ]
+    },
+    {
+      "id": "import_aware",
+      "payload_fields": [
+        "id",
+        "path",
+        "selected",
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:979",
+        "src/bactologix/ui_backend.py:981",
+        "src/bactologix/ui_backend.py:983",
+        "src/bactologix/ui_backend.py:991"
+      ]
+    },
+    {
+      "id": "import_manifest",
+      "payload_fields": [
+        "path",
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:713",
+        "src/bactologix/ui_backend.py:717"
+      ]
+    },
+    {
+      "id": "import_samples",
+      "payload_fields": [
+        "text",
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:744",
+        "src/bactologix/ui_backend.py:745",
+        "src/bactologix/ui_backend.py:748"
+      ]
+    },
+    {
+      "id": "inspect_cleanup_outcome",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:877",
+        "src/bactologix/ui_backend.py:878",
+        "src/bactologix/ui_backend.py:882",
+        "src/bactologix/ui_backend.py:883"
+      ]
+    },
+    {
+      "id": "inspect_compatibility",
+      "sources": [
+        "src/bactologix/ui_backend.py:868"
+      ]
+    },
+    {
+      "id": "inspect_config",
+      "payload_fields": [
+        "text",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:752",
+        "src/bactologix/ui_backend.py:754"
+      ]
+    },
+    {
+      "id": "inspect_disk_maintenance",
+      "sources": [
+        "src/bactologix/ui_backend.py:397"
+      ]
+    },
+    {
+      "id": "inspect_identification",
+      "payload_fields": [
+        "id",
+        "mode",
+        "query",
+        "signature",
+        "taxid"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:994",
+        "src/bactologix/ui_backend.py:996",
+        "src/bactologix/ui_backend.py:997",
+        "src/bactologix/ui_backend.py:998",
+        "src/bactologix/ui_backend.py:999"
+      ]
+    },
+    {
+      "id": "inspect_installation",
+      "payload_fields": [
+        "path",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:657",
+        "src/bactologix/ui_backend.py:658"
+      ]
+    },
+    {
+      "id": "inspect_methods",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:957",
+        "src/bactologix/ui_backend.py:958"
+      ]
+    },
+    {
+      "id": "inspect_output_files",
+      "payload_fields": [
+        "id",
+        "page",
+        "relative",
+        "snapshot"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:906",
+        "src/bactologix/ui_backend.py:908",
+        "src/bactologix/ui_backend.py:909",
+        "src/bactologix/ui_backend.py:910",
+        "src/bactologix/ui_backend.py:912"
+      ]
+    },
+    {
+      "id": "inspect_results",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1189",
+        "src/bactologix/ui_backend.py:904",
+        "src/bactologix/ui_backend.py:905"
+      ]
+    },
+    {
+      "id": "inspect_run",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1189",
+        "src/bactologix/ui_backend.py:863",
+        "src/bactologix/ui_backend.py:864"
+      ]
+    },
+    {
+      "id": "inspect_setup_advice",
+      "sources": [
+        "src/bactologix/ui_backend.py:803"
+      ]
+    },
+    {
+      "id": "inspect_storage",
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:873"
+      ]
+    },
+    {
+      "id": "inspect_storage_cleanup",
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:875"
+      ]
+    },
+    {
+      "id": "inspect_storage_cleanup_receipt",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:885",
+        "src/bactologix/ui_backend.py:886"
+      ]
+    },
+    {
+      "id": "inspect_workflow_lock",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:972",
+        "src/bactologix/ui_backend.py:974"
+      ]
+    },
+    {
+      "id": "inspect_workstation",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1189",
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
+      ]
+    },
+    {
+      "id": "install",
+      "payload_fields": [
+        "commit",
+        "tool",
+        "version_id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:692",
+        "src/bactologix/ui_backend.py:694"
+      ]
+    },
+    {
+      "id": "isolate_details",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/isolate_actions.py:10",
+        "src/bactologix/isolate_actions.py:117",
+        "src/bactologix/isolate_actions.py:118",
+        "src/bactologix/isolate_actions.py:119",
+        "src/bactologix/ui_backend.py:446"
+      ]
+    },
+    {
+      "id": "isolate_export_receipt",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/isolate_actions.py:10",
+        "src/bactologix/isolate_actions.py:154",
+        "src/bactologix/isolate_actions.py:155",
+        "src/bactologix/isolate_actions.py:157",
+        "src/bactologix/ui_backend.py:1189",
+        "src/bactologix/ui_backend.py:446"
+      ]
+    },
+    {
+      "id": "job_log",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1118",
+        "src/bactologix/ui_backend.py:1119",
+        "src/bactologix/ui_backend.py:1189"
+      ]
+    },
+    {
+      "id": "job_metrics",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1107",
+        "src/bactologix/ui_backend.py:1108",
+        "src/bactologix/ui_backend.py:1189"
+      ]
+    },
+    {
+      "id": "load_databases",
+      "payload_fields": [
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:643"
+      ]
+    },
+    {
+      "id": "lucy_chat",
+      "sources": [
+        "src/bactologix/ui_backend.py:1176",
+        "src/bactologix/ui_backend.py:719"
+      ]
+    },
+    {
+      "id": "lucy_poll",
+      "sources": [
+        "src/bactologix/ui_backend.py:1176"
+      ]
+    },
+    {
+      "id": "manage_environments",
+      "payload_fields": [
+        "action",
+        "id",
+        "selected"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:561",
+        "src/bactologix/ui_backend.py:562",
+        "src/bactologix/ui_backend.py:564"
+      ]
+    },
+    {
+      "id": "mark_notifications_read",
+      "sources": [
+        "src/bactologix/ui_backend.py:424",
+        "src/bactologix/ui_backend.py:426"
+      ]
+    },
+    {
+      "id": "micp_handoff",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1038",
+        "src/bactologix/ui_backend.py:1040"
+      ]
+    },
+    {
+      "id": "observe_workstation",
+      "payload_fields": [
+        "confirmed",
+        "id",
+        "key"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:465",
+        "src/bactologix/ui_backend.py:466"
+      ]
+    },
+    {
+      "id": "open_isolate_export",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/isolate_actions.py:10",
+        "src/bactologix/isolate_actions.py:159",
+        "src/bactologix/isolate_actions.py:160",
+        "src/bactologix/ui_backend.py:446"
+      ]
+    },
+    {
+      "id": "open_isolate_folder",
+      "payload_fields": [
+        "id",
+        "kind",
+        "run_id"
+      ],
+      "sources": [
+        "src/bactologix/isolate_actions.py:10",
+        "src/bactologix/isolate_actions.py:120",
+        "src/bactologix/isolate_actions.py:121",
+        "src/bactologix/isolate_actions.py:122",
+        "src/bactologix/isolate_actions.py:124",
+        "src/bactologix/isolate_actions.py:130",
+        "src/bactologix/isolate_actions.py:131",
+        "src/bactologix/ui_backend.py:446"
+      ]
+    },
+    {
+      "id": "open_original",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1142",
+        "src/bactologix/ui_backend.py:1143",
+        "src/bactologix/ui_backend.py:1145"
+      ]
+    },
+    {
+      "id": "open_output_folder",
+      "payload_fields": [
+        "id",
+        "relative",
+        "snapshot"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:906",
+        "src/bactologix/ui_backend.py:912"
+      ]
+    },
+    {
+      "id": "open_report",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1142",
+        "src/bactologix/ui_backend.py:1143"
+      ]
+    },
+    {
+      "id": "open_report_folder",
+      "payload_fields": [
+        "id",
+        "run_id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:915",
+        "src/bactologix/ui_backend.py:917",
+        "src/bactologix/ui_backend.py:918",
+        "src/bactologix/ui_backend.py:919",
+        "src/bactologix/ui_backend.py:923"
+      ]
+    },
+    {
+      "id": "open_result_report",
+      "payload_fields": [
+        "id",
+        "report_id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:926",
+        "src/bactologix/ui_backend.py:927",
+        "src/bactologix/ui_backend.py:928"
+      ]
+    },
+    {
+      "id": "open_support",
+      "payload_fields": [
+        "handoff"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:937",
+        "src/bactologix/ui_backend.py:944"
+      ]
+    },
+    {
+      "id": "poll_ui_task",
+      "payload_fields": [
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1181",
+        "src/bactologix/ui_backend.py:1183",
+        "src/bactologix/ui_backend.py:1184"
+      ]
+    },
+    {
+      "id": "preview_aware",
+      "payload_fields": [
+        "id",
+        "path",
+        "selected",
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:979",
+        "src/bactologix/ui_backend.py:981",
+        "src/bactologix/ui_backend.py:983",
+        "src/bactologix/ui_backend.py:984",
+        "src/bactologix/ui_backend.py:991"
+      ]
+    },
+    {
+      "id": "preview_isolate_export",
+      "payload_fields": [
+        "destination",
+        "destination_kind",
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/isolate_actions.py:10",
+        "src/bactologix/isolate_actions.py:144",
+        "src/bactologix/isolate_actions.py:145",
+        "src/bactologix/isolate_actions.py:148",
+        "src/bactologix/ui_backend.py:446"
+      ]
+    },
+    {
+      "id": "preview_manifest",
+      "payload_fields": [
+        "path",
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:713",
+        "src/bactologix/ui_backend.py:715",
+        "src/bactologix/ui_backend.py:716",
+        "src/bactologix/ui_backend.py:717"
+      ]
+    },
+    {
+      "id": "preview_report_refresh",
+      "payload_fields": [
+        "id",
+        "target"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:471",
+        "src/bactologix/ui_backend.py:473"
+      ]
+    },
+    {
+      "id": "preview_result_delivery",
+      "payload_fields": [
+        "folder",
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:946",
+        "src/bactologix/ui_backend.py:948",
+        "src/bactologix/ui_backend.py:949",
+        "src/bactologix/ui_backend.py:951"
+      ]
+    },
+    {
+      "id": "preview_run_databases",
+      "payload_fields": [
+        "ids"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:962",
+        "src/bactologix/ui_backend.py:963"
+      ]
+    },
+    {
+      "id": "preview_samples",
+      "payload_fields": [
+        "text"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:742",
+        "src/bactologix/ui_backend.py:743"
+      ]
+    },
+    {
+      "id": "preview_storage_cleanup",
+      "payload_fields": [
+        "scope",
+        "targets"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:887",
+        "src/bactologix/ui_backend.py:889",
+        "src/bactologix/ui_backend.py:892"
+      ]
+    },
+    {
+      "id": "preview_uninstall",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:572",
+        "src/bactologix/ui_backend.py:573"
+      ]
+    },
+    {
+      "id": "preview_vfdb_repair",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:793",
+        "src/bactologix/ui_backend.py:795"
+      ]
+    },
+    {
+      "id": "queue_control",
+      "payload_fields": [
+        "action",
+        "id",
+        "revision"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1055",
+        "src/bactologix/ui_backend.py:1056",
+        "src/bactologix/ui_backend.py:1057",
+        "src/bactologix/ui_backend.py:1068"
+      ]
+    },
+    {
+      "id": "recheck_job_ownership",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:409",
+        "src/bactologix/ui_backend.py:410",
+        "src/bactologix/ui_backend.py:414"
+      ]
+    },
+    {
+      "id": "recommend_swap",
+      "payload_fields": [
+        "config",
+        "kraken_path",
+        "memory_mb",
+        "run_id",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:544",
+        "src/bactologix/ui_backend.py:546",
+        "src/bactologix/ui_backend.py:547",
+        "src/bactologix/ui_backend.py:548",
+        "src/bactologix/ui_backend.py:549",
+        "src/bactologix/ui_backend.py:559",
+        "src/bactologix/ui_backend.py:560"
+      ]
+    },
+    {
+      "id": "recover_jobs",
+      "sources": [
+        "src/bactologix/ui_backend.py:1069"
+      ]
+    },
+    {
+      "id": "refresh",
+      "sources": [
+        "src/bactologix/ui_backend.py:480"
+      ]
+    },
+    {
+      "id": "refresh_app_releases",
+      "sources": [
+        "src/bactologix/ui_backend.py:491"
+      ]
+    },
+    {
+      "id": "refresh_reference_databases",
+      "sources": [
+        "src/bactologix/ui_backend.py:516"
+      ]
+    },
+    {
+      "id": "refresh_versions",
+      "payload_fields": [
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:684"
+      ]
+    },
+    {
+      "id": "regenerate_report",
+      "payload_fields": [
+        "evidence_sha256",
+        "id",
+        "inputs_sha256",
+        "renderer_sha256",
+        "target"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:474",
+        "src/bactologix/ui_backend.py:476",
+        "src/bactologix/ui_backend.py:477"
+      ]
+    },
+    {
+      "id": "register_report",
+      "payload_fields": [
+        "name",
+        "path"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1135",
+        "src/bactologix/ui_backend.py:1136",
+        "src/bactologix/ui_backend.py:1140"
+      ]
+    },
+    {
+      "id": "release_storage_stop",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1051",
+        "src/bactologix/ui_backend.py:1053"
+      ]
+    },
+    {
+      "id": "remove_sample",
+      "payload_fields": [
+        "id",
+        "sample"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:731",
+        "src/bactologix/ui_backend.py:732",
+        "src/bactologix/ui_backend.py:736"
+      ]
+    },
+    {
+      "id": "repair_install",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:699",
+        "src/bactologix/ui_backend.py:700"
+      ]
+    },
+    {
+      "id": "request_disk_maintenance",
+      "sources": [
+        "src/bactologix/ui_backend.py:397",
+        "src/bactologix/ui_backend.py:400"
+      ]
+    },
+    {
+      "id": "restart_as_browser",
+      "sources": [
+        "src/bactologix/ui_backend.py:448"
+      ]
+    },
+    {
+      "id": "restore_runs",
+      "payload_fields": [
+        "ids"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:266",
+        "src/bactologix/ui_backend.py:737"
+      ]
+    },
+    {
+      "id": "resume_database_download",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:622",
+        "src/bactologix/ui_backend.py:623"
+      ]
+    },
+    {
+      "id": "resume_disk_paused_job",
+      "payload_fields": [
+        "generation",
+        "job_id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1072",
+        "src/bactologix/ui_backend.py:1077",
+        "src/bactologix/ui_backend.py:1081"
+      ]
+    },
+    {
+      "id": "reuse_environment_choices",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:569",
+        "src/bactologix/ui_backend.py:570"
+      ]
+    },
+    {
+      "id": "revise_run",
+      "sources": [
+        "src/bactologix/ui_backend.py:1026"
+      ]
+    },
+    {
+      "id": "run_config_editor",
+      "payload_fields": [
+        "changes",
+        "text",
+        "tool",
+        "validate",
+        "view"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:808",
+        "src/bactologix/ui_backend.py:810",
+        "src/bactologix/ui_backend.py:811",
+        "src/bactologix/ui_backend.py:816",
+        "src/bactologix/ui_backend.py:817",
+        "src/bactologix/ui_backend.py:819",
+        "src/bactologix/ui_backend.py:823"
+      ]
+    },
+    {
+      "id": "save_compute_defaults",
+      "payload_fields": [
+        "cores",
+        "gpu_mode",
+        "hardware_id",
+        "memory_mb",
+        "revisions",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:485",
+        "src/bactologix/ui_backend.py:486",
+        "src/bactologix/ui_backend.py:487"
+      ]
+    },
+    {
+      "id": "save_conda",
+      "payload_fields": [
+        "path"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:675",
+        "src/bactologix/ui_backend.py:676"
+      ]
+    },
+    {
+      "id": "save_config",
+      "payload_fields": [
+        "text",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:752",
+        "src/bactologix/ui_backend.py:754",
+        "src/bactologix/ui_backend.py:771"
+      ]
+    },
+    {
+      "id": "save_databases",
+      "payload_fields": [
+        "changes",
+        "revision",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:648",
+        "src/bactologix/ui_backend.py:650"
+      ]
+    },
+    {
+      "id": "save_default_config",
+      "payload_fields": [
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:750"
+      ]
+    },
+    {
+      "id": "save_identification",
+      "payload_fields": [
+        "id",
+        "mode",
+        "signature",
+        "taxid"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:994",
+        "src/bactologix/ui_backend.py:996",
+        "src/bactologix/ui_backend.py:999"
+      ]
+    },
+    {
+      "id": "save_notification_settings",
+      "sources": [
+        "src/bactologix/ui_backend.py:424",
+        "src/bactologix/ui_backend.py:430"
+      ]
+    },
+    {
+      "id": "save_sequence",
+      "payload_fields": [
+        "action",
+        "configs",
+        "folders",
+        "id",
+        "ids",
+        "isolates",
+        "pilot",
+        "revision",
+        "steps"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:835",
+        "src/bactologix/ui_backend.py:837",
+        "src/bactologix/ui_backend.py:838",
+        "src/bactologix/ui_backend.py:839",
+        "src/bactologix/ui_backend.py:840",
+        "src/bactologix/ui_backend.py:842",
+        "src/bactologix/ui_backend.py:843",
+        "src/bactologix/ui_backend.py:847",
+        "src/bactologix/ui_backend.py:848"
+      ]
+    },
+    {
+      "id": "scan_databases",
+      "payload_fields": [
+        "root",
+        "tool"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:259",
+        "src/bactologix/ui_backend.py:518",
+        "src/bactologix/ui_backend.py:520"
+      ]
+    },
+    {
+      "id": "scan_storage",
+      "payload_fields": [
+        "include_external",
+        "revision"
+      ],
+      "sources": [
+        "src/bactologix/async_tasks.py:16",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:899",
+        "src/bactologix/ui_backend.py:900"
+      ]
+    },
+    {
+      "id": "set_environment_cache",
+      "payload_fields": [
+        "id",
+        "path"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:565",
+        "src/bactologix/ui_backend.py:566",
+        "src/bactologix/ui_backend.py:568"
+      ]
+    },
+    {
+      "id": "setup_install",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:699",
+        "src/bactologix/ui_backend.py:700"
+      ]
+    },
+    {
+      "id": "smoke",
+      "sources": [
+        "src/bactologix/ui_backend.py:681"
+      ]
+    },
+    {
+      "id": "start_isolate_export",
+      "payload_fields": [
+        "plan_id",
+        "token"
+      ],
+      "sources": [
+        "src/bactologix/isolate_actions.py:10",
+        "src/bactologix/isolate_actions.py:150",
+        "src/bactologix/isolate_actions.py:151",
+        "src/bactologix/isolate_actions.py:152",
+        "src/bactologix/ui_backend.py:446"
+      ]
+    },
+    {
+      "id": "support_preview",
+      "payload_fields": [
+        "include_log",
+        "job_id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1112",
+        "src/bactologix/ui_backend.py:1113"
+      ]
+    },
+    {
+      "id": "uninstall_version",
+      "payload_fields": [
+        "id",
+        "signature"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:574",
+        "src/bactologix/ui_backend.py:575"
+      ]
+    },
+    {
+      "id": "unlock_workflow",
+      "payload_fields": [
+        "id",
+        "signature"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:975",
+        "src/bactologix/ui_backend.py:977"
+      ]
+    },
+    {
+      "id": "update_all",
+      "sources": [
+        "src/bactologix/ui_backend.py:494"
+      ]
+    },
+    {
+      "id": "update_app",
+      "payload_fields": [
+        "release_id",
+        "version"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:496",
+        "src/bactologix/ui_backend.py:498"
+      ]
+    },
+    {
+      "id": "update_run_draft",
+      "sources": [
+        "src/bactologix/ui_backend.py:1026"
+      ]
+    },
+    {
+      "id": "use_downloaded_database",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:630",
+        "src/bactologix/ui_backend.py:631"
+      ]
+    },
+    {
+      "id": "use_install",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:699",
+        "src/bactologix/ui_backend.py:700",
+        "src/bactologix/ui_backend.py:703"
+      ]
+    },
+    {
+      "id": "validate_reference_spec",
+      "payload_fields": [
+        "spec"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:607",
+        "src/bactologix/ui_backend.py:608"
+      ]
+    },
+    {
+      "id": "workflow",
+      "payload_fields": [
+        "action",
+        "draft_generation",
+        "ids"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:1004",
+        "src/bactologix/ui_backend.py:1006",
+        "src/bactologix/ui_backend.py:1010",
+        "src/bactologix/ui_backend.py:266"
+      ]
+    },
+    {
+      "id": "workstation_report",
+      "payload_fields": [
+        "id"
+      ],
+      "sources": [
+        "src/bactologix/ui_backend.py:467",
+        "src/bactologix/ui_backend.py:468"
+      ]
+    }
+  ],
+  "ui_actions": [
+    {
+      "id": "about",
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:3058"
+      ]
+    },
+    {
+      "id": "all-reports",
+      "labels": [
+        "Show all reports"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1302",
+        "src/bactologix/ui/workspace.js:3293"
+      ]
+    },
+    {
+      "id": "app-updates",
+      "backend_requests": [
+        "refresh_app_releases"
+      ],
+      "labels": [
+        "Review application update",
+        "Update Bactologix"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:1050",
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:2994",
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "app-window-help",
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:2952"
+      ]
+    },
+    {
+      "id": "apply-followup-options",
+      "backend_requests": [
+        "apply_followup_options"
+      ],
+      "labels": [
+        "Apply advanced settings"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2660",
+        "src/bactologix/ui/workspace.js:3246"
+      ]
+    },
+    {
+      "id": "apply-power-preset",
+      "backend_requests": [
+        "apply_resource_preset"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1048",
+        "src/bactologix/ui/workspace.js:3121"
+      ]
+    },
+    {
+      "id": "apply-run-databases",
+      "backend_requests": [
+        "apply_run_databases"
+      ],
+      "labels": [
+        "Use saved databases"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2522",
+        "src/bactologix/ui/workspace.js:3109",
+        "src/bactologix/ui/workspace.js:3111"
+      ]
+    },
+    {
+      "id": "apply-setup-advice",
+      "labels": [
+        "Use source value"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1582",
+        "src/bactologix/ui/workspace.js:3023"
+      ]
+    },
+    {
+      "id": "apply-vfdb-repair",
+      "backend_requests": [
+        "apply_vfdb_repair"
+      ],
+      "labels": [
+        "Create revised draft"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2586",
+        "src/bactologix/ui/workspace.js:3237"
+      ]
+    },
+    {
+      "id": "archive-run",
+      "backend_requests": [
+        "archive_runs"
+      ],
+      "labels": [
+        "Archive"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3071",
+        "src/bactologix/ui/workspace.js:423"
+      ]
+    },
+    {
+      "id": "archive-selected",
+      "backend_requests": [
+        "archive_runs"
+      ],
+      "labels": [
+        "Archive"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3073",
+        "src/bactologix/ui/workspace.js:787"
+      ]
+    },
+    {
+      "id": "ask-support",
+      "sources": [
+        "src/bactologix/ui/shell.html:9"
+      ]
+    },
+    {
+      "id": "assistant-open",
+      "labels": [
+        "Open Lucy assistant"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:2872"
+      ]
+    },
+    {
+      "id": "aware-outputs",
+      "backend_requests": [
+        "preview_aware"
+      ],
+      "labels": [
+        "Import AWARE bundle",
+        "Open AWARE outputs",
+        "Review AWARE outputs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1788",
+        "src/bactologix/ui/workspace.js:2998",
+        "src/bactologix/ui/workspace.js:430",
+        "src/bactologix/ui/workspace.js:449"
+      ]
+    },
+    {
+      "id": "basis-bundle-location",
+      "labels": [
+        "Choose a prepared bundle"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2045",
+        "src/bactologix/ui/workspace.js:3135"
+      ]
+    },
+    {
+      "id": "basis-catalog-doi",
+      "backend_requests": [
+        "basis_catalog_doi"
+      ],
+      "labels": [
+        "Look up citation"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2054",
+        "src/bactologix/ui/workspace.js:3182"
+      ]
+    },
+    {
+      "id": "basis-catalog-run",
+      "backend_requests": [
+        "basis_catalog_job"
+      ],
+      "labels": [
+        "Build catalog",
+        "Check manifest"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2053",
+        "src/bactologix/ui/workspace.js:3184"
+      ]
+    },
+    {
+      "id": "basis-catalog-template",
+      "backend_requests": [
+        "basis_catalog_template"
+      ],
+      "labels": [
+        "Download JSON template",
+        "Download additions template"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2053",
+        "src/bactologix/ui/workspace.js:2643",
+        "src/bactologix/ui/workspace.js:3183"
+      ]
+    },
+    {
+      "id": "basis-catalog-verify",
+      "backend_requests": [
+        "basis_catalog_job"
+      ],
+      "labels": [
+        "Verify package"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2058",
+        "src/bactologix/ui/workspace.js:3185"
+      ]
+    },
+    {
+      "id": "basis-catalogs",
+      "labels": [
+        "Manage DeepSafe references"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1925",
+        "src/bactologix/ui/workspace.js:3129"
+      ]
+    },
+    {
+      "id": "basis-extend",
+      "labels": [
+        "Extend this catalog"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1918",
+        "src/bactologix/ui/workspace.js:3136"
+      ]
+    },
+    {
+      "id": "basis-review-back",
+      "backend_requests": [
+        "basis_item_list"
+      ],
+      "labels": [
+        "Back to item reviews"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2401",
+        "src/bactologix/ui/workspace.js:3150",
+        "src/bactologix/ui/workspace.js:3157"
+      ]
+    },
+    {
+      "id": "basis-review-cancel",
+      "labels": [
+        "Cancel"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2013",
+        "src/bactologix/ui/workspace.js:3169"
+      ]
+    },
+    {
+      "id": "basis-review-collect",
+      "backend_requests": [
+        "basis_item_collect",
+        "basis_item_list"
+      ],
+      "labels": [
+        "Add catalog items to review"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2048",
+        "src/bactologix/ui/workspace.js:3150",
+        "src/bactologix/ui/workspace.js:3156",
+        "src/bactologix/ui/workspace.js:3157"
+      ]
+    },
+    {
+      "id": "basis-review-export",
+      "backend_requests": [
+        "basis_item_export"
+      ],
+      "labels": [
+        "Export review index"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1979",
+        "src/bactologix/ui/workspace.js:3177"
+      ]
+    },
+    {
+      "id": "basis-review-export-scope",
+      "backend_requests": [
+        "basis_item_export"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1996",
+        "src/bactologix/ui/workspace.js:3178",
+        "src/bactologix/ui/workspace.js:3180"
+      ]
+    },
+    {
+      "id": "basis-review-item",
+      "backend_requests": [
+        "basis_item_get"
+      ],
+      "labels": [
+        "View item"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1968",
+        "src/bactologix/ui/workspace.js:3165",
+        "src/bactologix/ui/workspace.js:3166"
+      ]
+    },
+    {
+      "id": "basis-review-list",
+      "backend_requests": [
+        "basis_item_list"
+      ],
+      "labels": [
+        "Open item reviews"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2048",
+        "src/bactologix/ui/workspace.js:3150",
+        "src/bactologix/ui/workspace.js:3157"
+      ]
+    },
+    {
+      "id": "basis-review-next",
+      "backend_requests": [
+        "basis_item_list"
+      ],
+      "labels": [
+        "Next"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1971",
+        "src/bactologix/ui/workspace.js:3159",
+        "src/bactologix/ui/workspace.js:3163"
+      ]
+    },
+    {
+      "id": "basis-review-prev",
+      "backend_requests": [
+        "basis_item_list"
+      ],
+      "labels": [
+        "Previous"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1969",
+        "src/bactologix/ui/workspace.js:3159",
+        "src/bactologix/ui/workspace.js:3163"
+      ]
+    },
+    {
+      "id": "basis-review-save",
+      "backend_requests": [
+        "basis_item_record"
+      ],
+      "labels": [
+        "Save review"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2013",
+        "src/bactologix/ui/workspace.js:3170",
+        "src/bactologix/ui/workspace.js:3173"
+      ]
+    },
+    {
+      "id": "basis-review-search",
+      "backend_requests": [
+        "basis_item_list"
+      ],
+      "labels": [
+        "Search"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1976",
+        "src/bactologix/ui/workspace.js:3159",
+        "src/bactologix/ui/workspace.js:3162",
+        "src/bactologix/ui/workspace.js:3163"
+      ]
+    },
+    {
+      "id": "basis-review-start",
+      "labels": [
+        "Record review"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2014",
+        "src/bactologix/ui/workspace.js:3168"
+      ]
+    },
+    {
+      "id": "basis-view-starter",
+      "labels": [
+        "Explore release starter"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2045",
+        "src/bactologix/ui/workspace.js:3133"
+      ]
+    },
+    {
+      "id": "batch-dry-run",
+      "labels": [
+        "Validate run"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:787"
+      ],
+      "matching_prefixes": [
+        "batch-"
+      ]
+    },
+    {
+      "id": "batch-prepare",
+      "labels": [
+        "Install environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:787"
+      ],
+      "matching_prefixes": [
+        "batch-"
+      ]
+    },
+    {
+      "id": "batch-run",
+      "labels": [
+        "Run / resume"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:787"
+      ],
+      "matching_prefixes": [
+        "batch-"
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "backend_requests": [
+        "bootstrap"
+      ],
+      "labels": [
+        "Install local Conda"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1052",
+        "src/bactologix/ui/workspace.js:3080"
+      ]
+    },
+    {
+      "id": "browse-database",
+      "labels": [
+        "Browse"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2074",
+        "src/bactologix/ui/workspace.js:3197"
+      ]
+    },
+    {
+      "id": "browse-env-cache",
+      "labels": [
+        "Browse"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2531",
+        "src/bactologix/ui/workspace.js:3125"
+      ]
+    },
+    {
+      "id": "browse-folder",
+      "labels": [
+        "Browse",
+        "Browse destination",
+        "Browse folders"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2068",
+        "src/bactologix/ui/workspace.js:2590",
+        "src/bactologix/ui/workspace.js:2593",
+        "src/bactologix/ui/workspace.js:2612",
+        "src/bactologix/ui/workspace.js:2613",
+        "src/bactologix/ui/workspace.js:2618",
+        "src/bactologix/ui/workspace.js:2620",
+        "src/bactologix/ui/workspace.js:2962",
+        "src/bactologix/ui/workspace.js:505"
+      ]
+    },
+    {
+      "id": "browse-output-folder",
+      "labels": [
+        "Location root",
+        "Up one folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3280",
+        "src/bactologix/ui/workspace.js:985"
+      ]
+    },
+    {
+      "id": "build-reference",
+      "backend_requests": [
+        "build_reference_database"
+      ],
+      "labels": [
+        "Build database"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1843",
+        "src/bactologix/ui/workspace.js:3188"
+      ]
+    },
+    {
+      "id": "calculate-swap",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1424",
+        "src/bactologix/ui/workspace.js:3118"
+      ]
+    },
+    {
+      "id": "cancel-followup-options",
+      "labels": [
+        "Discard edits"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2660",
+        "src/bactologix/ui/workspace.js:3245"
+      ]
+    },
+    {
+      "id": "cancel-job",
+      "backend_requests": [
+        "cancel_job"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1219",
+        "src/bactologix/ui/workspace.js:3290",
+        "src/bactologix/ui/workspace.js:383",
+        "src/bactologix/ui/workspace.js:823"
+      ]
+    },
+    {
+      "id": "cancel-ui-task",
+      "labels": [
+        "Cancel check"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:151",
+        "src/bactologix/ui/workspace.js:2878"
+      ]
+    },
+    {
+      "id": "change-database-runs",
+      "labels": [
+        "Choose runs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2522",
+        "src/bactologix/ui/workspace.js:3108"
+      ]
+    },
+    {
+      "id": "check-database",
+      "backend_requests": [
+        "check_database"
+      ],
+      "labels": [
+        "Check location"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2078",
+        "src/bactologix/ui/workspace.js:3198"
+      ]
+    },
+    {
+      "id": "check-environments",
+      "backend_requests": [
+        "manage_environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2532",
+        "src/bactologix/ui/workspace.js:3127"
+      ]
+    },
+    {
+      "id": "check-install",
+      "backend_requests": [
+        "check_install"
+      ],
+      "labels": [
+        "Check",
+        "Check setup"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1053",
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3099"
+      ]
+    },
+    {
+      "id": "check-job-status",
+      "backend_requests": [
+        "recheck_job_ownership"
+      ],
+      "labels": [
+        "Check job status"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3289",
+        "src/bactologix/ui/workspace.js:377"
+      ]
+    },
+    {
+      "id": "check-run-config",
+      "labels": [
+        "Check settings"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1325",
+        "src/bactologix/ui/workspace.js:1729",
+        "src/bactologix/ui/workspace.js:1739",
+        "src/bactologix/ui/workspace.js:3051"
+      ]
+    },
+    {
+      "id": "check-run-environments",
+      "backend_requests": [
+        "workflow"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2277",
+        "src/bactologix/ui/workspace.js:3226"
+      ]
+    },
+    {
+      "id": "check-workflow-lock",
+      "backend_requests": [
+        "inspect_workflow_lock"
+      ],
+      "labels": [
+        "Check again",
+        "Check workflow lock",
+        "Review lock"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:1290",
+        "src/bactologix/ui/workspace.js:2671",
+        "src/bactologix/ui/workspace.js:3086"
+      ]
+    },
+    {
+      "id": "choose-input-source",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3014"
+      ]
+    },
+    {
+      "id": "choose-local",
+      "backend_requests": [
+        "inspect_installation"
+      ],
+      "labels": [
+        "Inspect"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2614",
+        "src/bactologix/ui/workspace.js:2979"
+      ]
+    },
+    {
+      "id": "citation",
+      "labels": [
+        "BaSIS AWARE citation",
+        "GeneScope / MICP Scope citation",
+        "HybAs AWARE citation"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2707",
+        "src/bactologix/ui/workspace.js:3059"
+      ]
+    },
+    {
+      "id": "cite",
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/shell.html:9",
+        "src/bactologix/ui/workspace.js:3058"
+      ]
+    },
+    {
+      "id": "cleanup-category",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3267",
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "cleanup-clear",
+      "labels": [
+        "Clear selection"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3269",
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "cleanup-failed-items",
+      "labels": [
+        "Clean up failed items"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1298",
+        "src/bactologix/ui/workspace.js:3265"
+      ]
+    },
+    {
+      "id": "cleanup-receipt",
+      "backend_requests": [
+        "inspect_storage_cleanup_receipt"
+      ],
+      "labels": [
+        "Review cleanup receipt",
+        "View receipt"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:3273",
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "cleanup-review-protected",
+      "labels": [
+        "Review protection"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3271",
+        "src/bactologix/ui/workspace.js:896"
+      ]
+    },
+    {
+      "id": "cleanup-select-visible",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3268",
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "clear-environments",
+      "labels": [
+        "Clear selection"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2529",
+        "src/bactologix/ui/workspace.js:3122"
+      ]
+    },
+    {
+      "id": "clear-history",
+      "labels": [
+        "Clear history filters"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1299",
+        "src/bactologix/ui/workspace.js:3082"
+      ]
+    },
+    {
+      "id": "clear-job-history",
+      "labels": [
+        "Clear job history"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1299",
+        "src/bactologix/ui/workspace.js:3083"
+      ]
+    },
+    {
+      "id": "clear-output-selection",
+      "labels": [
+        "Clear selection"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1702",
+        "src/bactologix/ui/workspace.js:3015"
+      ]
+    },
+    {
+      "id": "clear-run-filters",
+      "labels": [
+        "Reset filters"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3066",
+        "src/bactologix/ui/workspace.js:785"
+      ]
+    },
+    {
+      "id": "clear-sample-filter",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3065"
+      ]
+    },
+    {
+      "id": "clear-selection",
+      "labels": [
+        "Clear",
+        "Clear selection"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3212",
+        "src/bactologix/ui/workspace.js:787",
+        "src/bactologix/ui/workspace.js:793"
+      ]
+    },
+    {
+      "id": "close",
+      "labels": [
+        "Close"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2708",
+        "src/bactologix/ui/workspace.js:2893"
+      ]
+    },
+    {
+      "id": "close-desktop",
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:2947"
+      ]
+    },
+    {
+      "id": "close-navigation",
+      "labels": [
+        "Close navigation"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:4",
+        "src/bactologix/ui/shell.html:6",
+        "src/bactologix/ui/workspace.js:2892"
+      ]
+    },
+    {
+      "id": "compare-configurations",
+      "backend_requests": [
+        "compare_saved_runs",
+        "download_comparison"
+      ],
+      "labels": [
+        "Compare configurations"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3067",
+        "src/bactologix/ui/workspace.js:804"
+      ]
+    },
+    {
+      "id": "compare-selected",
+      "labels": [
+        "Compare settings"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3070",
+        "src/bactologix/ui/workspace.js:787"
+      ]
+    },
+    {
+      "id": "comparison-page",
+      "labels": [
+        "Next rows",
+        "Previous rows"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3068",
+        "src/bactologix/ui/workspace.js:810"
+      ]
+    },
+    {
+      "id": "comparison-tab",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3069"
+      ]
+    },
+    {
+      "id": "conda",
+      "labels": [
+        "Choose Conda"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1052",
+        "src/bactologix/ui/workspace.js:3007"
+      ]
+    },
+    {
+      "id": "config-tool",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3193"
+      ]
+    },
+    {
+      "id": "confirm-clear-job-history",
+      "backend_requests": [
+        "clear_job_history"
+      ],
+      "labels": [
+        "Clear job history"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2482",
+        "src/bactologix/ui/workspace.js:3084"
+      ]
+    },
+    {
+      "id": "confirm-close-desktop",
+      "backend_requests": [
+        "close_desktop"
+      ],
+      "labels": [
+        "Close desktop session"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2704",
+        "src/bactologix/ui/workspace.js:2948",
+        "src/bactologix/ui/workspace.js:2949"
+      ]
+    },
+    {
+      "id": "confirm-copy-results",
+      "backend_requests": [
+        "copy_run_results"
+      ],
+      "labels": [
+        "Save results ZIP"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2425",
+        "src/bactologix/ui/workspace.js:2915"
+      ]
+    },
+    {
+      "id": "confirm-delete-sequence",
+      "backend_requests": [
+        "control_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2919",
+        "src/bactologix/ui/workspace.js:2920"
+      ]
+    },
+    {
+      "id": "confirm-discard-wizard",
+      "labels": [
+        "Discard unfinished edits"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2484",
+        "src/bactologix/ui/workspace.js:2959"
+      ]
+    },
+    {
+      "id": "confirm-remove-sample",
+      "backend_requests": [
+        "remove_sample"
+      ],
+      "labels": [
+        "Remove from list"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2454",
+        "src/bactologix/ui/workspace.js:3075"
+      ]
+    },
+    {
+      "id": "confirm-report-refresh",
+      "backend_requests": [
+        "regenerate_report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2495",
+        "src/bactologix/ui/workspace.js:2983"
+      ]
+    },
+    {
+      "id": "confirm-sequence-copy",
+      "backend_requests": [
+        "copy_sequence_results"
+      ],
+      "labels": [
+        "Save combined ZIP"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2420",
+        "src/bactologix/ui/workspace.js:2923"
+      ]
+    },
+    {
+      "id": "confirm-stop-sequence",
+      "backend_requests": [
+        "control_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2919",
+        "src/bactologix/ui/workspace.js:2920"
+      ]
+    },
+    {
+      "id": "confirm-windows-maintenance",
+      "backend_requests": [
+        "request_disk_maintenance"
+      ],
+      "labels": [
+        "Close Bactologix and open maintenance"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2696",
+        "src/bactologix/ui/workspace.js:2940",
+        "src/bactologix/ui/workspace.js:2941"
+      ]
+    },
+    {
+      "id": "connect-local",
+      "backend_requests": [
+        "connect_installation"
+      ],
+      "labels": [
+        "Connect installation"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2622",
+        "src/bactologix/ui/workspace.js:2981"
+      ]
+    },
+    {
+      "id": "continue-aware",
+      "backend_requests": [
+        "continue_aware"
+      ],
+      "labels": [
+        "Continue to assembly"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2463",
+        "src/bactologix/ui/workspace.js:3001"
+      ]
+    },
+    {
+      "id": "continue-identification",
+      "backend_requests": [
+        "continue_identification"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2476",
+        "src/bactologix/ui/workspace.js:3224"
+      ]
+    },
+    {
+      "id": "continue-reviewed",
+      "backend_requests": [
+        "workflow"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3225"
+      ]
+    },
+    {
+      "id": "copy-maintenance-note",
+      "labels": [
+        "Copy IT message"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2696",
+        "src/bactologix/ui/workspace.js:2943"
+      ]
+    },
+    {
+      "id": "copy-results",
+      "backend_requests": [
+        "preview_result_delivery"
+      ],
+      "labels": [
+        "Copy results to isolate folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2914",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "create-basis-extension",
+      "backend_requests": [
+        "basis_catalog_extension"
+      ],
+      "labels": [
+        "Prepare combined manifest"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2644",
+        "src/bactologix/ui/workspace.js:3141",
+        "src/bactologix/ui/workspace.js:3148"
+      ]
+    },
+    {
+      "id": "create-followup",
+      "backend_requests": [
+        "create_followup"
+      ],
+      "labels": [
+        "Create follow-up draft"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2664",
+        "src/bactologix/ui/workspace.js:3247"
+      ]
+    },
+    {
+      "id": "create-runs",
+      "backend_requests": [
+        "create_runs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3203",
+        "src/bactologix/ui/workspace.js:3207"
+      ]
+    },
+    {
+      "id": "create-variant",
+      "labels": [
+        "Create variant",
+        "Use as parent"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1800",
+        "src/bactologix/ui/workspace.js:3235",
+        "src/bactologix/ui/workspace.js:423"
+      ]
+    },
+    {
+      "id": "database-tool",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3194"
+      ]
+    },
+    {
+      "id": "delete-sequence",
+      "labels": [
+        "Delete sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2916",
+        "src/bactologix/ui/workspace.js:668"
+      ]
+    },
+    {
+      "id": "detect-hardware",
+      "backend_requests": [
+        "detect_hardware"
+      ],
+      "labels": [
+        "Detect again",
+        "Detect hardware"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1042",
+        "src/bactologix/ui/workspace.js:1046",
+        "src/bactologix/ui/workspace.js:3116"
+      ]
+    },
+    {
+      "id": "discard-wizard",
+      "labels": [
+        "Discard edits"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1620",
+        "src/bactologix/ui/workspace.js:2958",
+        "src/bactologix/ui/workspace.js:68"
+      ]
+    },
+    {
+      "id": "download-comparison",
+      "backend_requests": [
+        "compare_saved_runs",
+        "download_comparison"
+      ],
+      "labels": [
+        "Refresh & download comparison"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3067",
+        "src/bactologix/ui/workspace.js:804"
+      ]
+    },
+    {
+      "id": "download-compatibility",
+      "backend_requests": [
+        "download_compatibility"
+      ],
+      "labels": [
+        "Download overview"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3262",
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "download-database",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2078",
+        "src/bactologix/ui/workspace.js:3128"
+      ]
+    },
+    {
+      "id": "download-family-coverage",
+      "labels": [
+        "Download coverage TSV"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1878",
+        "src/bactologix/ui/workspace.js:3134"
+      ]
+    },
+    {
+      "id": "download-frozen",
+      "labels": [
+        "Download frozen YAML"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1805",
+        "src/bactologix/ui/workspace.js:3248"
+      ]
+    },
+    {
+      "id": "download-history",
+      "labels": [
+        "Download matching history"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1271",
+        "src/bactologix/ui/workspace.js:3085"
+      ]
+    },
+    {
+      "id": "download-isolate-history",
+      "backend_requests": [
+        "download_isolate_history"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2905",
+        "src/bactologix/ui/workspace.js:499"
+      ]
+    },
+    {
+      "id": "download-log",
+      "backend_requests": [
+        "download_log"
+      ],
+      "labels": [
+        "Download full log",
+        "Download log"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2678",
+        "src/bactologix/ui/workspace.js:3288",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "download-report",
+      "labels": [
+        "Download HTML"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2681",
+        "src/bactologix/ui/workspace.js:3299"
+      ]
+    },
+    {
+      "id": "download-storage",
+      "backend_requests": [
+        "download_storage"
+      ],
+      "labels": [
+        "Download overview"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3275",
+        "src/bactologix/ui/workspace.js:968"
+      ]
+    },
+    {
+      "id": "download-workstation",
+      "backend_requests": [
+        "download_workstation"
+      ],
+      "labels": [
+        "Download check JSON"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2676",
+        "src/bactologix/ui/workspace.js:3253"
+      ]
+    },
+    {
+      "id": "download-yaml",
+      "labels": [
+        "Download YAML"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1325",
+        "src/bactologix/ui/workspace.js:3202"
+      ]
+    },
+    {
+      "id": "dry-run",
+      "backend_requests": [
+        "workflow"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2277",
+        "src/bactologix/ui/workspace.js:3226"
+      ]
+    },
+    {
+      "id": "edit-followup-options",
+      "labels": [
+        "Edit advanced settings"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2661",
+        "src/bactologix/ui/workspace.js:3244"
+      ]
+    },
+    {
+      "id": "edit-run-settings",
+      "labels": [
+        "Edit settings",
+        "New draft from settings"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3238",
+        "src/bactologix/ui/workspace.js:423",
+        "src/bactologix/ui/workspace.js:818"
+      ]
+    },
+    {
+      "id": "edit-sequence",
+      "labels": [
+        "Edit draft",
+        "Edit isolates"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:666",
+        "src/bactologix/ui/workspace.js:720"
+      ]
+    },
+    {
+      "id": "email-results",
+      "backend_requests": [
+        "email_results"
+      ],
+      "labels": [
+        "Email results"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2926",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "execute-cleanup",
+      "backend_requests": [
+        "execute_storage_cleanup"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2571",
+        "src/bactologix/ui/workspace.js:3272"
+      ]
+    },
+    {
+      "id": "execute-factory-reset",
+      "backend_requests": [
+        "factory_reset_execute"
+      ],
+      "labels": [
+        "Permanently reset reviewed data"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2428",
+        "src/bactologix/ui/workspace.js:2888"
+      ]
+    },
+    {
+      "id": "existing-install",
+      "backend_requests": [
+        "discover_environments"
+      ],
+      "labels": [
+        "Connect existing"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1053",
+        "src/bactologix/ui/workspace.js:2976"
+      ]
+    },
+    {
+      "id": "export-workspace",
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:3060"
+      ]
+    },
+    {
+      "id": "find-envs",
+      "backend_requests": [
+        "discover_environments"
+      ],
+      "labels": [
+        "Detect environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2617",
+        "src/bactologix/ui/workspace.js:2977"
+      ]
+    },
+    {
+      "id": "folder-filter",
+      "backend_requests": [
+        "browse_folders"
+      ],
+      "labels": [
+        "Apply"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2600",
+        "src/bactologix/ui/workspace.js:2964"
+      ]
+    },
+    {
+      "id": "folder-go",
+      "backend_requests": [
+        "browse_folders"
+      ],
+      "labels": [
+        "Go"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2597",
+        "src/bactologix/ui/workspace.js:2964"
+      ]
+    },
+    {
+      "id": "folder-open",
+      "backend_requests": [
+        "browse_folders"
+      ],
+      "labels": [
+        "Up"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2599",
+        "src/bactologix/ui/workspace.js:2602",
+        "src/bactologix/ui/workspace.js:2963"
+      ]
+    },
+    {
+      "id": "folder-page",
+      "backend_requests": [
+        "browse_folders"
+      ],
+      "labels": [
+        "Next",
+        "Previous"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2603",
+        "src/bactologix/ui/workspace.js:2964"
+      ]
+    },
+    {
+      "id": "folder-select",
+      "labels": [
+        "Select this folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2607",
+        "src/bactologix/ui/workspace.js:2965"
+      ]
+    },
+    {
+      "id": "followup",
+      "labels": [
+        "Review follow-up"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1800",
+        "src/bactologix/ui/workspace.js:3243"
+      ]
+    },
+    {
+      "id": "generate-support",
+      "backend_requests": [
+        "support_preview"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2271",
+        "src/bactologix/ui/workspace.js:2953"
+      ]
+    },
+    {
+      "id": "get-support",
+      "labels": [
+        "Get support",
+        "Prepare a diagnostic snapshot"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:9",
+        "src/bactologix/ui/workspace.js:2678",
+        "src/bactologix/ui/workspace.js:2935"
+      ]
+    },
+    {
+      "id": "go-install",
+      "labels": [
+        "Install & update",
+        "Manage pipelines",
+        "Open setup"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:2063",
+        "src/bactologix/ui/workspace.js:444"
+      ],
+      "matching_prefixes": [
+        "go-"
+      ]
+    },
+    {
+      "id": "go-jobs",
+      "labels": [
+        "Open Activity",
+        "Review queue",
+        "Review storage stop",
+        "View Activity",
+        "View activity"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1202",
+        "src/bactologix/ui/workspace.js:1204",
+        "src/bactologix/ui/workspace.js:1241",
+        "src/bactologix/ui/workspace.js:510",
+        "src/bactologix/ui/workspace.js:914",
+        "src/bactologix/ui/workspace.js:921"
+      ],
+      "matching_prefixes": [
+        "go-"
+      ]
+    },
+    {
+      "id": "go-runs",
+      "labels": [
+        "Back to runs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:817"
+      ],
+      "matching_prefixes": [
+        "go-"
+      ]
+    },
+    {
+      "id": "go-samples",
+      "labels": [
+        "Manage samples",
+        "Review sample exports"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:1038"
+      ],
+      "matching_prefixes": [
+        "go-"
+      ]
+    },
+    {
+      "id": "go-sequences",
+      "labels": [
+        "Open sequences"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1228"
+      ],
+      "matching_prefixes": [
+        "go-"
+      ]
+    },
+    {
+      "id": "go-storage",
+      "labels": [
+        "Review storage"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:444"
+      ],
+      "matching_prefixes": [
+        "go-"
+      ]
+    },
+    {
+      "id": "guided-run-tab",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3037"
+      ]
+    },
+    {
+      "id": "handoff",
+      "backend_requests": [
+        "handoff"
+      ],
+      "labels": [
+        "Create BaSIS AWARE draft"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1800",
+        "src/bactologix/ui/workspace.js:3242"
+      ]
+    },
+    {
+      "id": "history-page",
+      "labels": [
+        "Next page",
+        "Previous page"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1271",
+        "src/bactologix/ui/workspace.js:3081"
+      ]
+    },
+    {
+      "id": "hold-job",
+      "backend_requests": [
+        "queue_control"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1210",
+        "src/bactologix/ui/workspace.js:2278",
+        "src/bactologix/ui/workspace.js:3092",
+        "src/bactologix/ui/workspace.js:3094",
+        "src/bactologix/ui/workspace.js:383"
+      ]
+    },
+    {
+      "id": "home-run-activity",
+      "labels": [
+        "View progress"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2893",
+        "src/bactologix/ui/workspace.js:429",
+        "src/bactologix/ui/workspace.js:442"
+      ]
+    },
+    {
+      "id": "import",
+      "labels": [
+        "Import table"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3006",
+        "src/bactologix/ui/workspace.js:449"
+      ]
+    },
+    {
+      "id": "import-aware",
+      "backend_requests": [
+        "import_aware"
+      ],
+      "labels": [
+        "Register selected samples"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2463",
+        "src/bactologix/ui/workspace.js:3000"
+      ]
+    },
+    {
+      "id": "import-manifest",
+      "backend_requests": [
+        "import_manifest"
+      ],
+      "labels": [
+        "Import reviewed libraries"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2624",
+        "src/bactologix/ui/workspace.js:3004"
+      ]
+    },
+    {
+      "id": "import-page",
+      "labels": [
+        "Next rows",
+        "Previous rows"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2731",
+        "src/bactologix/ui/workspace.js:3077"
+      ]
+    },
+    {
+      "id": "import-samples",
+      "backend_requests": [
+        "import_samples"
+      ],
+      "labels": [
+        "Import reviewed samples"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2625",
+        "src/bactologix/ui/workspace.js:3078"
+      ]
+    },
+    {
+      "id": "inspect-local",
+      "backend_requests": [
+        "inspect_installation"
+      ],
+      "labels": [
+        "Inspect folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2612",
+        "src/bactologix/ui/workspace.js:2980"
+      ]
+    },
+    {
+      "id": "install-app-release",
+      "backend_requests": [
+        "update_app"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2510",
+        "src/bactologix/ui/workspace.js:2997"
+      ]
+    },
+    {
+      "id": "install-environments",
+      "backend_requests": [
+        "manage_environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2532",
+        "src/bactologix/ui/workspace.js:3127"
+      ]
+    },
+    {
+      "id": "install-version",
+      "backend_requests": [
+        "install"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2628",
+        "src/bactologix/ui/workspace.js:3098"
+      ]
+    },
+    {
+      "id": "isolate-details",
+      "backend_requests": [
+        "isolate_details"
+      ],
+      "labels": [
+        "Analysis & history"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2896",
+        "src/bactologix/ui/workspace.js:2897",
+        "src/bactologix/ui/workspace.js:450"
+      ]
+    },
+    {
+      "id": "isolate-export",
+      "backend_requests": [
+        "isolate_details"
+      ],
+      "labels": [
+        "Export isolate"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2896",
+        "src/bactologix/ui/workspace.js:2897",
+        "src/bactologix/ui/workspace.js:450"
+      ]
+    },
+    {
+      "id": "isolate-export-receipt",
+      "backend_requests": [
+        "isolate_export_receipt"
+      ],
+      "labels": [
+        "Review export receipt",
+        "View export receipt"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:1254",
+        "src/bactologix/ui/workspace.js:2911",
+        "src/bactologix/ui/workspace.js:464",
+        "src/bactologix/ui/workspace.js:823"
+      ]
+    },
+    {
+      "id": "isolate-node",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2904"
+      ]
+    },
+    {
+      "id": "isolate-tab",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2899"
+      ]
+    },
+    {
+      "id": "job-log",
+      "backend_requests": [
+        "job_log"
+      ],
+      "labels": [
+        "Build log",
+        "Check log",
+        "Download log",
+        "Inspect full log",
+        "Observed attempt log",
+        "Refresh log",
+        "Setup log",
+        "View build log",
+        "View cleanup log",
+        "View export log",
+        "View log"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1022",
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:1237",
+        "src/bactologix/ui/workspace.js:1254",
+        "src/bactologix/ui/workspace.js:1820",
+        "src/bactologix/ui/workspace.js:1843",
+        "src/bactologix/ui/workspace.js:2055",
+        "src/bactologix/ui/workspace.js:2058",
+        "src/bactologix/ui/workspace.js:2577",
+        "src/bactologix/ui/workspace.js:2678",
+        "src/bactologix/ui/workspace.js:3256",
+        "src/bactologix/ui/workspace.js:383",
+        "src/bactologix/ui/workspace.js:445",
+        "src/bactologix/ui/workspace.js:510",
+        "src/bactologix/ui/workspace.js:823",
+        "src/bactologix/ui/workspace.js:832",
+        "src/bactologix/ui/workspace.js:921",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "job-recovery",
+      "labels": [
+        "Job recovery"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1298",
+        "src/bactologix/ui/workspace.js:3088",
+        "src/bactologix/ui/workspace.js:663"
+      ]
+    },
+    {
+      "id": "job-usage",
+      "backend_requests": [
+        "job_metrics"
+      ],
+      "labels": [
+        "Resource usage",
+        "Resource use"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1089",
+        "src/bactologix/ui/workspace.js:3257",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "leave-wizard",
+      "labels": [
+        "Leave editor"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1617",
+        "src/bactologix/ui/workspace.js:2957"
+      ]
+    },
+    {
+      "id": "lucy-catalogue",
+      "labels": [
+        "Command catalogue"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2368",
+        "src/bactologix/ui/workspace.js:2874"
+      ]
+    },
+    {
+      "id": "lucy-close",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2365",
+        "src/bactologix/ui/workspace.js:2873"
+      ]
+    },
+    {
+      "id": "lucy-send",
+      "labels": [
+        "Send"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2370",
+        "src/bactologix/ui/workspace.js:2875"
+      ]
+    },
+    {
+      "id": "manifest",
+      "labels": [
+        "Import HybAs manifest"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3002",
+        "src/bactologix/ui/workspace.js:449"
+      ]
+    },
+    {
+      "id": "methods-download-html",
+      "labels": [
+        "Printable HTML"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1756"
+      ],
+      "matching_prefixes": [
+        "methods-download-"
+      ]
+    },
+    {
+      "id": "methods-download-json",
+      "labels": [
+        "Diagram JSON"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1749"
+      ],
+      "matching_prefixes": [
+        "methods-download-"
+      ]
+    },
+    {
+      "id": "methods-download-manuscript",
+      "labels": [
+        "Methods only"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1756"
+      ],
+      "matching_prefixes": [
+        "methods-download-"
+      ]
+    },
+    {
+      "id": "methods-download-md",
+      "labels": [
+        "Markdown"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1756"
+      ],
+      "matching_prefixes": [
+        "methods-download-"
+      ]
+    },
+    {
+      "id": "methods-download-svg",
+      "labels": [
+        "Diagram SVG"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1749"
+      ],
+      "matching_prefixes": [
+        "methods-download-"
+      ]
+    },
+    {
+      "id": "methods-download-txt",
+      "labels": [
+        "Full text"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1756"
+      ],
+      "matching_prefixes": [
+        "methods-download-"
+      ]
+    },
+    {
+      "id": "methods-download-zip",
+      "labels": [
+        "Reproducibility ZIP"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1756"
+      ],
+      "matching_prefixes": [
+        "methods-download-"
+      ]
+    },
+    {
+      "id": "micp-handoff",
+      "backend_requests": [
+        "micp_handoff"
+      ],
+      "labels": [
+        "Create GeneScope draft"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1800",
+        "src/bactologix/ui/workspace.js:3241"
+      ]
+    },
+    {
+      "id": "new-run",
+      "labels": [
+        "Create run drafts",
+        "New run"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1038",
+        "src/bactologix/ui/workspace.js:1605",
+        "src/bactologix/ui/workspace.js:3008",
+        "src/bactologix/ui/workspace.js:422",
+        "src/bactologix/ui/workspace.js:439",
+        "src/bactologix/ui/workspace.js:784"
+      ]
+    },
+    {
+      "id": "new-sample",
+      "labels": [
+        "Add sample",
+        "Connect input folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1038",
+        "src/bactologix/ui/workspace.js:1716",
+        "src/bactologix/ui/workspace.js:3005",
+        "src/bactologix/ui/workspace.js:449",
+        "src/bactologix/ui/workspace.js:450",
+        "src/bactologix/ui/workspace.js:611"
+      ]
+    },
+    {
+      "id": "new-sequence",
+      "labels": [
+        "New sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:684",
+        "src/bactologix/ui/workspace.js:686",
+        "src/bactologix/ui/workspace.js:720"
+      ]
+    },
+    {
+      "id": "notification-open",
+      "labels": [
+        "Open alert"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2985"
+      ]
+    },
+    {
+      "id": "notification-read",
+      "backend_requests": [
+        "mark_notifications_read"
+      ],
+      "labels": [
+        "Mark read"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2986"
+      ]
+    },
+    {
+      "id": "notifications",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2984"
+      ]
+    },
+    {
+      "id": "notifications-check-updates",
+      "backend_requests": [
+        "check_notification_updates"
+      ],
+      "labels": [
+        "Check for updates"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2990"
+      ]
+    },
+    {
+      "id": "notifications-clear-all",
+      "backend_requests": [
+        "clear_notifications"
+      ],
+      "labels": [
+        "Clear all notifications"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2988"
+      ]
+    },
+    {
+      "id": "notifications-desktop-off",
+      "labels": [
+        "Turn off desktop alerts"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2992"
+      ]
+    },
+    {
+      "id": "notifications-desktop-on",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2991"
+      ]
+    },
+    {
+      "id": "notifications-read-all",
+      "backend_requests": [
+        "mark_notifications_read"
+      ],
+      "labels": [
+        "Mark all read"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2987"
+      ]
+    },
+    {
+      "id": "notifications-save",
+      "backend_requests": [
+        "save_notification_settings"
+      ],
+      "labels": [
+        "Save preferences"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2989"
+      ]
+    },
+    {
+      "id": "notifications-test",
+      "labels": [
+        "Send test alert"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2171",
+        "src/bactologix/ui/workspace.js:2993"
+      ]
+    },
+    {
+      "id": "open-analysis-folder",
+      "labels": [
+        "Open analysis folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3279",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "open-compute-hardware",
+      "labels": [
+        "Hardware & CUDA details"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1340",
+        "src/bactologix/ui/workspace.js:3117"
+      ]
+    },
+    {
+      "id": "open-factory-reset",
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:2886"
+      ]
+    },
+    {
+      "id": "open-isolate-analysis",
+      "backend_requests": [
+        "open_isolate_folder"
+      ],
+      "labels": [
+        "Open analysis folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2441",
+        "src/bactologix/ui/workspace.js:2903",
+        "src/bactologix/ui/workspace.js:472"
+      ]
+    },
+    {
+      "id": "open-isolate-export",
+      "backend_requests": [
+        "open_isolate_export"
+      ],
+      "labels": [
+        "Open destination folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2448",
+        "src/bactologix/ui/workspace.js:2913"
+      ]
+    },
+    {
+      "id": "open-isolate-folder",
+      "backend_requests": [
+        "open_isolate_folder"
+      ],
+      "labels": [
+        "Open isolate folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2901",
+        "src/bactologix/ui/workspace.js:450"
+      ]
+    },
+    {
+      "id": "open-isolate-inputs",
+      "backend_requests": [
+        "open_isolate_folder"
+      ],
+      "labels": [
+        "Open input folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2902",
+        "src/bactologix/ui/workspace.js:472"
+      ]
+    },
+    {
+      "id": "open-methods",
+      "backend_requests": [
+        "inspect_methods"
+      ],
+      "labels": [
+        "Methods & downloads"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3232",
+        "src/bactologix/ui/workspace.js:996"
+      ]
+    },
+    {
+      "id": "open-original",
+      "backend_requests": [
+        "open_original"
+      ],
+      "labels": [
+        "Open in browser"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2681",
+        "src/bactologix/ui/workspace.js:3298"
+      ]
+    },
+    {
+      "id": "open-output-folder",
+      "labels": [
+        "Open folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3283",
+        "src/bactologix/ui/workspace.js:985"
+      ]
+    },
+    {
+      "id": "open-report",
+      "backend_requests": [
+        "open_report"
+      ],
+      "labels": [
+        "Open report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1302",
+        "src/bactologix/ui/workspace.js:3296",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "open-report-folder",
+      "backend_requests": [
+        "open_report_folder"
+      ],
+      "labels": [
+        "Open report folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2681",
+        "src/bactologix/ui/workspace.js:3297"
+      ]
+    },
+    {
+      "id": "open-result-report",
+      "backend_requests": [
+        "open_result_report"
+      ],
+      "labels": [
+        "Open report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3286",
+        "src/bactologix/ui/workspace.js:816",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "output-files",
+      "labels": [
+        "All tool outputs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3278",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "output-page",
+      "labels": [
+        "Next",
+        "Previous"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3281",
+        "src/bactologix/ui/workspace.js:985"
+      ]
+    },
+    {
+      "id": "pause-queue",
+      "backend_requests": [
+        "queue_control"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1210",
+        "src/bactologix/ui/workspace.js:2278",
+        "src/bactologix/ui/workspace.js:3092",
+        "src/bactologix/ui/workspace.js:3094",
+        "src/bactologix/ui/workspace.js:383"
+      ]
+    },
+    {
+      "id": "pipeline-power-preset",
+      "backend_requests": [
+        "apply_resource_preset"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1340",
+        "src/bactologix/ui/workspace.js:3119"
+      ]
+    },
+    {
+      "id": "prepare",
+      "backend_requests": [
+        "workflow"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3226"
+      ]
+    },
+    {
+      "id": "preview-aware",
+      "backend_requests": [
+        "preview_aware"
+      ],
+      "labels": [
+        "Preview bundle"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2460",
+        "src/bactologix/ui/workspace.js:2999"
+      ]
+    },
+    {
+      "id": "preview-cleanup",
+      "labels": [
+        "Preview selected cleanup"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3270",
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "preview-factory-reset",
+      "backend_requests": [
+        "factory_reset_preview"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2887",
+        "src/bactologix/ui/workspace.js:945"
+      ]
+    },
+    {
+      "id": "preview-identification",
+      "backend_requests": [
+        "inspect_identification"
+      ],
+      "labels": [
+        "Preview filtering"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2473",
+        "src/bactologix/ui/workspace.js:3223"
+      ]
+    },
+    {
+      "id": "preview-isolate-export",
+      "backend_requests": [
+        "preview_isolate_export"
+      ],
+      "labels": [
+        "Preview export"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2906",
+        "src/bactologix/ui/workspace.js:2908",
+        "src/bactologix/ui/workspace.js:505"
+      ]
+    },
+    {
+      "id": "preview-manifest",
+      "backend_requests": [
+        "preview_manifest"
+      ],
+      "labels": [
+        "Preview libraries"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2624",
+        "src/bactologix/ui/workspace.js:3003"
+      ]
+    },
+    {
+      "id": "preview-report-refresh",
+      "backend_requests": [
+        "preview_report_refresh"
+      ],
+      "labels": [
+        "Regenerate report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2982",
+        "src/bactologix/ui/workspace.js:991"
+      ]
+    },
+    {
+      "id": "preview-samples",
+      "backend_requests": [
+        "preview_samples"
+      ],
+      "labels": [
+        "Preview table"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2625",
+        "src/bactologix/ui/workspace.js:3076"
+      ]
+    },
+    {
+      "id": "preview-uninstall",
+      "backend_requests": [
+        "preview_uninstall"
+      ],
+      "labels": [
+        "Uninstall version"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3123"
+      ]
+    },
+    {
+      "id": "preview-vfdb-repair",
+      "backend_requests": [
+        "preview_vfdb_repair"
+      ],
+      "labels": [
+        "Repair VFDB reference"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3236",
+        "src/bactologix/ui/workspace.js:818"
+      ]
+    },
+    {
+      "id": "queue-down",
+      "backend_requests": [
+        "queue_control"
+      ],
+      "labels": [
+        "Move down"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1210",
+        "src/bactologix/ui/workspace.js:2278",
+        "src/bactologix/ui/workspace.js:3092",
+        "src/bactologix/ui/workspace.js:3094"
+      ]
+    },
+    {
+      "id": "queue-up",
+      "backend_requests": [
+        "queue_control"
+      ],
+      "labels": [
+        "Move up"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1210",
+        "src/bactologix/ui/workspace.js:2278",
+        "src/bactologix/ui/workspace.js:3092",
+        "src/bactologix/ui/workspace.js:3094"
+      ]
+    },
+    {
+      "id": "recalculate-run-swap",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3239"
+      ]
+    },
+    {
+      "id": "recover-jobs",
+      "backend_requests": [
+        "recover_jobs"
+      ],
+      "labels": [
+        "Start / recover queue"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1298",
+        "src/bactologix/ui/workspace.js:3090"
+      ]
+    },
+    {
+      "id": "recovery-databases",
+      "labels": [
+        "Review database locations"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:3255"
+      ]
+    },
+    {
+      "id": "recovery-setup",
+      "labels": [
+        "Open pipeline setup",
+        "Review pipeline setup",
+        "Review setup"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:3254",
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "redownload-database",
+      "backend_requests": [
+        "database_redownload_preview"
+      ],
+      "labels": [
+        "Download again"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2078",
+        "src/bactologix/ui/workspace.js:2889"
+      ]
+    },
+    {
+      "id": "refresh",
+      "backend_requests": [
+        "refresh"
+      ],
+      "labels": [
+        "Refresh",
+        "Refresh status"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:13",
+        "src/bactologix/ui/workspace.js:1038",
+        "src/bactologix/ui/workspace.js:1298",
+        "src/bactologix/ui/workspace.js:3080"
+      ]
+    },
+    {
+      "id": "refresh-app-releases",
+      "backend_requests": [
+        "refresh_app_releases"
+      ],
+      "labels": [
+        "Refresh releases"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2504",
+        "src/bactologix/ui/workspace.js:2995"
+      ]
+    },
+    {
+      "id": "refresh-compatibility",
+      "backend_requests": [
+        "inspect_compatibility"
+      ],
+      "labels": [
+        "Refresh overview"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3261",
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "refresh-deep-inventory",
+      "labels": [
+        "Refresh inventory"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1919",
+        "src/bactologix/ui/workspace.js:3132"
+      ]
+    },
+    {
+      "id": "refresh-isolate",
+      "backend_requests": [
+        "isolate_details"
+      ],
+      "labels": [
+        "Refresh isolate"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2436",
+        "src/bactologix/ui/workspace.js:2900"
+      ]
+    },
+    {
+      "id": "refresh-isolate-export-receipt",
+      "backend_requests": [
+        "isolate_export_receipt"
+      ],
+      "labels": [
+        "Refresh receipt"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2912",
+        "src/bactologix/ui/workspace.js:510"
+      ]
+    },
+    {
+      "id": "refresh-methods",
+      "backend_requests": [
+        "inspect_methods"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1753",
+        "src/bactologix/ui/workspace.js:3233"
+      ]
+    },
+    {
+      "id": "refresh-output-files",
+      "labels": [
+        "Refresh listing"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2426",
+        "src/bactologix/ui/workspace.js:3282"
+      ]
+    },
+    {
+      "id": "refresh-reference-databases",
+      "backend_requests": [
+        "refresh_reference_databases"
+      ],
+      "labels": [
+        "Refresh database list"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1476",
+        "src/bactologix/ui/workspace.js:2996"
+      ]
+    },
+    {
+      "id": "refresh-results",
+      "backend_requests": [
+        "inspect_results"
+      ],
+      "labels": [
+        "Refresh results"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3277",
+        "src/bactologix/ui/workspace.js:996"
+      ]
+    },
+    {
+      "id": "refresh-run-checks",
+      "backend_requests": [
+        "inspect_run"
+      ],
+      "labels": [
+        "Refresh checks"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1777",
+        "src/bactologix/ui/workspace.js:3221"
+      ]
+    },
+    {
+      "id": "refresh-storage",
+      "backend_requests": [
+        "inspect_storage"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3263",
+        "src/bactologix/ui/workspace.js:962"
+      ]
+    },
+    {
+      "id": "refresh-storage-cleanup",
+      "backend_requests": [
+        "inspect_storage_cleanup"
+      ],
+      "labels": [
+        "Refresh cleanup list"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3264",
+        "src/bactologix/ui/workspace.js:914",
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "refresh-usage",
+      "backend_requests": [
+        "job_metrics"
+      ],
+      "labels": [
+        "Refresh"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2679",
+        "src/bactologix/ui/workspace.js:3259"
+      ]
+    },
+    {
+      "id": "refresh-versions",
+      "backend_requests": [
+        "refresh_versions"
+      ],
+      "labels": [
+        "Refresh from GitHub"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2628",
+        "src/bactologix/ui/workspace.js:3097"
+      ]
+    },
+    {
+      "id": "register-report",
+      "labels": [
+        "Add existing report",
+        "Add report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1301",
+        "src/bactologix/ui/workspace.js:1302",
+        "src/bactologix/ui/workspace.js:3294"
+      ]
+    },
+    {
+      "id": "release-job",
+      "backend_requests": [
+        "queue_control"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1210",
+        "src/bactologix/ui/workspace.js:2278",
+        "src/bactologix/ui/workspace.js:3092",
+        "src/bactologix/ui/workspace.js:3094",
+        "src/bactologix/ui/workspace.js:383"
+      ]
+    },
+    {
+      "id": "release-storage-stop",
+      "backend_requests": [
+        "release_storage_stop"
+      ],
+      "labels": [
+        "Recheck and clear storage stop"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1198",
+        "src/bactologix/ui/workspace.js:3091"
+      ]
+    },
+    {
+      "id": "reload-databases",
+      "backend_requests": [
+        "load_databases"
+      ],
+      "labels": [
+        "Reload locations"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2072",
+        "src/bactologix/ui/workspace.js:3195"
+      ]
+    },
+    {
+      "id": "reload-run-defaults",
+      "backend_requests": [
+        "default_config_editor",
+        "edit_run_settings",
+        "run_config_editor"
+      ],
+      "labels": [
+        "Reload saved defaults"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1325",
+        "src/bactologix/ui/workspace.js:1493",
+        "src/bactologix/ui/workspace.js:3045",
+        "src/bactologix/ui/workspace.js:3047",
+        "src/bactologix/ui/workspace.js:3048",
+        "src/bactologix/ui/workspace.js:3049"
+      ]
+    },
+    {
+      "id": "remove-sample",
+      "labels": [
+        "Remove from sample list"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3074",
+        "src/bactologix/ui/workspace.js:450"
+      ]
+    },
+    {
+      "id": "repair-environments",
+      "backend_requests": [
+        "manage_environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2532",
+        "src/bactologix/ui/workspace.js:3127"
+      ]
+    },
+    {
+      "id": "repair-install",
+      "backend_requests": [
+        "repair_install"
+      ],
+      "labels": [
+        "Repair runner"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3099"
+      ]
+    },
+    {
+      "id": "replace-conflicting-editor",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2489",
+        "src/bactologix/ui/workspace.js:2961"
+      ]
+    },
+    {
+      "id": "reset-database",
+      "labels": [
+        "Use pipeline default"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2078",
+        "src/bactologix/ui/workspace.js:3199"
+      ]
+    },
+    {
+      "id": "reset-run-field",
+      "labels": [
+        "Reset edit"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1480",
+        "src/bactologix/ui/workspace.js:3052"
+      ]
+    },
+    {
+      "id": "restart-as-browser",
+      "backend_requests": [
+        "restart_as_browser"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:2936"
+      ]
+    },
+    {
+      "id": "restore-reference-starter",
+      "labels": [
+        "Restore bundled starter"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1843",
+        "src/bactologix/ui/workspace.js:3186"
+      ]
+    },
+    {
+      "id": "restore-run",
+      "backend_requests": [
+        "restore_runs"
+      ],
+      "labels": [
+        "Restore",
+        "Restore run",
+        "Restore run to review lock",
+        "Restore to review lock"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:1290",
+        "src/bactologix/ui/workspace.js:3072",
+        "src/bactologix/ui/workspace.js:423",
+        "src/bactologix/ui/workspace.js:819",
+        "src/bactologix/ui/workspace.js:893"
+      ]
+    },
+    {
+      "id": "result-config",
+      "backend_requests": [
+        "download_result"
+      ],
+      "labels": [
+        "Frozen YAML"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3284",
+        "src/bactologix/ui/workspace.js:996"
+      ]
+    },
+    {
+      "id": "result-manifest",
+      "backend_requests": [
+        "download_result"
+      ],
+      "labels": [
+        "Results manifest"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3285",
+        "src/bactologix/ui/workspace.js:996"
+      ]
+    },
+    {
+      "id": "result-report",
+      "backend_requests": [
+        "download_result"
+      ],
+      "labels": [
+        "Download HTML",
+        "Download report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3287",
+        "src/bactologix/ui/workspace.js:816",
+        "src/bactologix/ui/workspace.js:997"
+      ]
+    },
+    {
+      "id": "resume-conflicting-editor",
+      "labels": [
+        "Resume unfinished edits"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2489",
+        "src/bactologix/ui/workspace.js:2960"
+      ]
+    },
+    {
+      "id": "resume-disk-job",
+      "backend_requests": [
+        "resume_disk_paused_job"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:325",
+        "src/bactologix/ui/workspace.js:3291"
+      ]
+    },
+    {
+      "id": "resume-download",
+      "backend_requests": [
+        "resume_database_download"
+      ],
+      "labels": [
+        "Resume download"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1820",
+        "src/bactologix/ui/workspace.js:3192"
+      ]
+    },
+    {
+      "id": "resume-empty-queue",
+      "backend_requests": [
+        "queue_control"
+      ],
+      "labels": [
+        "Resume empty queue"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1230",
+        "src/bactologix/ui/workspace.js:2278",
+        "src/bactologix/ui/workspace.js:3089"
+      ]
+    },
+    {
+      "id": "resume-queue",
+      "backend_requests": [
+        "queue_control"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1210",
+        "src/bactologix/ui/workspace.js:2278",
+        "src/bactologix/ui/workspace.js:3092",
+        "src/bactologix/ui/workspace.js:3094",
+        "src/bactologix/ui/workspace.js:383"
+      ]
+    },
+    {
+      "id": "resume-wizard",
+      "labels": [
+        "Resume editing"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2956",
+        "src/bactologix/ui/workspace.js:68"
+      ]
+    },
+    {
+      "id": "retry-cleanup-preview",
+      "backend_requests": [
+        "preview_storage_cleanup"
+      ],
+      "labels": [
+        "Retry preview"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2547",
+        "src/bactologix/ui/workspace.js:3266"
+      ]
+    },
+    {
+      "id": "review-identification",
+      "backend_requests": [
+        "inspect_identification"
+      ],
+      "labels": [
+        "Review identification"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3222",
+        "src/bactologix/ui/workspace.js:423",
+        "src/bactologix/ui/workspace.js:428",
+        "src/bactologix/ui/workspace.js:442"
+      ]
+    },
+    {
+      "id": "review-run-databases",
+      "backend_requests": [
+        "preview_run_databases"
+      ],
+      "labels": [
+        "Review database changes"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2519",
+        "src/bactologix/ui/workspace.js:3107"
+      ]
+    },
+    {
+      "id": "review-setup",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1579",
+        "src/bactologix/ui/workspace.js:3023"
+      ]
+    },
+    {
+      "id": "run",
+      "backend_requests": [
+        "workflow"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2277",
+        "src/bactologix/ui/workspace.js:3226"
+      ]
+    },
+    {
+      "id": "run-choice",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3041"
+      ]
+    },
+    {
+      "id": "run-config-tab",
+      "labels": [
+        "Back",
+        "Back to controls",
+        "Full YAML"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1322",
+        "src/bactologix/ui/workspace.js:1512",
+        "src/bactologix/ui/workspace.js:1614",
+        "src/bactologix/ui/workspace.js:1620",
+        "src/bactologix/ui/workspace.js:1728",
+        "src/bactologix/ui/workspace.js:1737",
+        "src/bactologix/ui/workspace.js:3031",
+        "src/bactologix/ui/workspace.js:572"
+      ]
+    },
+    {
+      "id": "run-detail",
+      "labels": [
+        "Continue setup",
+        "HybAs input",
+        "Open run",
+        "Open saved run",
+        "Open source run",
+        "Retry",
+        "Review run",
+        "Review run checks",
+        "Review saved run"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1021",
+        "src/bactologix/ui/workspace.js:1022",
+        "src/bactologix/ui/workspace.js:1254",
+        "src/bactologix/ui/workspace.js:1290",
+        "src/bactologix/ui/workspace.js:1796",
+        "src/bactologix/ui/workspace.js:2386",
+        "src/bactologix/ui/workspace.js:3213",
+        "src/bactologix/ui/workspace.js:432",
+        "src/bactologix/ui/workspace.js:472",
+        "src/bactologix/ui/workspace.js:499",
+        "src/bactologix/ui/workspace.js:673",
+        "src/bactologix/ui/workspace.js:676",
+        "src/bactologix/ui/workspace.js:793",
+        "src/bactologix/ui/workspace.js:819",
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "run-list",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3063"
+      ]
+    },
+    {
+      "id": "run-purpose",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3022"
+      ]
+    },
+    {
+      "id": "run-setting-group",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3044"
+      ]
+    },
+    {
+      "id": "sample-draft",
+      "labels": [
+        "Create draft"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3008",
+        "src/bactologix/ui/workspace.js:3011",
+        "src/bactologix/ui/workspace.js:450"
+      ]
+    },
+    {
+      "id": "sample-runs",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3064"
+      ]
+    },
+    {
+      "id": "sample-template",
+      "labels": [
+        "Download template"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2625",
+        "src/bactologix/ui/workspace.js:3062"
+      ]
+    },
+    {
+      "id": "save-conda",
+      "backend_requests": [
+        "save_conda"
+      ],
+      "labels": [
+        "Save location"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2626",
+        "src/bactologix/ui/workspace.js:3079"
+      ]
+    },
+    {
+      "id": "save-config",
+      "backend_requests": [
+        "save_default_config"
+      ],
+      "labels": [
+        "Save defaults"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1325",
+        "src/bactologix/ui/workspace.js:3201"
+      ]
+    },
+    {
+      "id": "save-current-draft",
+      "backend_requests": [
+        "revise_run",
+        "update_run_draft"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3240"
+      ]
+    },
+    {
+      "id": "save-databases",
+      "backend_requests": [
+        "save_databases"
+      ],
+      "labels": [
+        "Save for future runs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2065",
+        "src/bactologix/ui/workspace.js:2081",
+        "src/bactologix/ui/workspace.js:3200"
+      ]
+    },
+    {
+      "id": "save-env-cache",
+      "backend_requests": [
+        "set_environment_cache"
+      ],
+      "labels": [
+        "Save folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2531",
+        "src/bactologix/ui/workspace.js:3126"
+      ]
+    },
+    {
+      "id": "save-identification",
+      "backend_requests": [
+        "save_identification"
+      ],
+      "labels": [
+        "Save for later"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2476",
+        "src/bactologix/ui/workspace.js:3224"
+      ]
+    },
+    {
+      "id": "save-pipeline-compute",
+      "backend_requests": [
+        "save_compute_defaults"
+      ],
+      "labels": [
+        "Save compute defaults"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1340",
+        "src/bactologix/ui/workspace.js:3120"
+      ]
+    },
+    {
+      "id": "save-report",
+      "backend_requests": [
+        "register_report"
+      ],
+      "labels": [
+        "Register report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2680",
+        "src/bactologix/ui/workspace.js:3295"
+      ]
+    },
+    {
+      "id": "save-run-revision",
+      "backend_requests": [
+        "revise_run",
+        "update_run_draft"
+      ],
+      "labels": [
+        "Save as new draft"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1613",
+        "src/bactologix/ui/workspace.js:3240"
+      ]
+    },
+    {
+      "id": "save-sample",
+      "backend_requests": [
+        "add_sample"
+      ],
+      "labels": [
+        "Register sample"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2593",
+        "src/bactologix/ui/workspace.js:3061"
+      ]
+    },
+    {
+      "id": "save-sequence",
+      "backend_requests": [
+        "edit_sequence_isolates",
+        "save_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/lucy_controls.js:73",
+        "src/bactologix/ui/workspace.js:654",
+        "src/bactologix/ui/workspace.js:765",
+        "src/bactologix/ui/workspace.js:772",
+        "src/bactologix/ui/workspace.js:773"
+      ]
+    },
+    {
+      "id": "saved-run-tab",
+      "backend_requests": [
+        "inspect_methods",
+        "inspect_results"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3231"
+      ]
+    },
+    {
+      "id": "scan-databases",
+      "backend_requests": [
+        "scan_databases"
+      ],
+      "labels": [
+        "Auto scan"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2068",
+        "src/bactologix/ui/workspace.js:3196"
+      ]
+    },
+    {
+      "id": "scan-local",
+      "backend_requests": [
+        "discover_installations"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2613",
+        "src/bactologix/ui/workspace.js:2978"
+      ]
+    },
+    {
+      "id": "scan-storage",
+      "backend_requests": [
+        "scan_storage"
+      ],
+      "labels": [
+        "Measure storage"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3274",
+        "src/bactologix/ui/workspace.js:966"
+      ]
+    },
+    {
+      "id": "search-identification",
+      "backend_requests": [
+        "inspect_identification"
+      ],
+      "labels": [
+        "Find taxa"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2470",
+        "src/bactologix/ui/workspace.js:3223"
+      ]
+    },
+    {
+      "id": "select-built-reference",
+      "backend_requests": [
+        "save_databases"
+      ],
+      "labels": [
+        "Select for future drafts"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1843",
+        "src/bactologix/ui/workspace.js:3189"
+      ]
+    },
+    {
+      "id": "select-environments",
+      "labels": [
+        "Select all"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2529",
+        "src/bactologix/ui/workspace.js:3122"
+      ]
+    },
+    {
+      "id": "select-single-outputs",
+      "labels": [
+        "Select all single matches"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1702",
+        "src/bactologix/ui/workspace.js:3015",
+        "src/bactologix/ui/workspace.js:3017"
+      ]
+    },
+    {
+      "id": "sequence-add-all",
+      "sources": [
+        "src/bactologix/ui/workspace.js:610",
+        "src/bactologix/ui/workspace.js:746"
+      ]
+    },
+    {
+      "id": "sequence-add-isolate",
+      "labels": [
+        "Add isolate"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:610",
+        "src/bactologix/ui/workspace.js:746",
+        "src/bactologix/ui/workspace.js:759"
+      ]
+    },
+    {
+      "id": "sequence-add-step",
+      "sources": [
+        "src/bactologix/ui/workspace.js:586",
+        "src/bactologix/ui/workspace.js:734"
+      ]
+    },
+    {
+      "id": "sequence-apply-settings",
+      "labels": [
+        "Apply step settings"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:574",
+        "src/bactologix/ui/workspace.js:730"
+      ]
+    },
+    {
+      "id": "sequence-back",
+      "labels": [
+        "Back"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:656",
+        "src/bactologix/ui/workspace.js:763",
+        "src/bactologix/ui/workspace.js:777"
+      ]
+    },
+    {
+      "id": "sequence-cancel",
+      "labels": [
+        "Cancel"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:656",
+        "src/bactologix/ui/workspace.js:764",
+        "src/bactologix/ui/workspace.js:777"
+      ]
+    },
+    {
+      "id": "sequence-cancel-settings",
+      "labels": [
+        "Cancel edits"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:574",
+        "src/bactologix/ui/workspace.js:733"
+      ]
+    },
+    {
+      "id": "sequence-check-input",
+      "sources": [
+        "src/bactologix/ui/workspace.js:618",
+        "src/bactologix/ui/workspace.js:744"
+      ]
+    },
+    {
+      "id": "sequence-copy",
+      "labels": [
+        "Copy combined results"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2922",
+        "src/bactologix/ui/workspace.js:677"
+      ]
+    },
+    {
+      "id": "sequence-hold",
+      "backend_requests": [
+        "control_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2925"
+      ]
+    },
+    {
+      "id": "sequence-isolate-next",
+      "labels": [
+        "Next isolates"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:615",
+        "src/bactologix/ui/workspace.js:742"
+      ]
+    },
+    {
+      "id": "sequence-isolate-prev",
+      "labels": [
+        "Previous isolates"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:615",
+        "src/bactologix/ui/workspace.js:742"
+      ]
+    },
+    {
+      "id": "sequence-next",
+      "sources": [
+        "src/bactologix/ui/workspace.js:655",
+        "src/bactologix/ui/workspace.js:763",
+        "src/bactologix/ui/workspace.js:777"
+      ]
+    },
+    {
+      "id": "sequence-release",
+      "backend_requests": [
+        "control_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2925"
+      ]
+    },
+    {
+      "id": "sequence-remove-isolate",
+      "labels": [
+        "Remove isolate"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:618",
+        "src/bactologix/ui/workspace.js:760"
+      ]
+    },
+    {
+      "id": "sequence-remove-step",
+      "labels": [
+        "Remove"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:584",
+        "src/bactologix/ui/workspace.js:739"
+      ]
+    },
+    {
+      "id": "sequence-resume",
+      "backend_requests": [
+        "control_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2925"
+      ]
+    },
+    {
+      "id": "sequence-retry",
+      "backend_requests": [
+        "control_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2925"
+      ]
+    },
+    {
+      "id": "sequence-return-editor",
+      "labels": [
+        "Continue editing sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:685",
+        "src/bactologix/ui/workspace.js:721"
+      ]
+    },
+    {
+      "id": "sequence-settings",
+      "sources": [
+        "src/bactologix/ui/workspace.js:568",
+        "src/bactologix/ui/workspace.js:723"
+      ]
+    },
+    {
+      "id": "sequence-start",
+      "backend_requests": [
+        "control_sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2925"
+      ]
+    },
+    {
+      "id": "sequence-step-down",
+      "labels": [
+        "Move down"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:583",
+        "src/bactologix/ui/workspace.js:738"
+      ]
+    },
+    {
+      "id": "sequence-step-up",
+      "labels": [
+        "Move up"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:583",
+        "src/bactologix/ui/workspace.js:738"
+      ]
+    },
+    {
+      "id": "setup-check-environments",
+      "labels": [
+        "Check environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1036",
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3113"
+      ]
+    },
+    {
+      "id": "setup-install",
+      "backend_requests": [
+        "setup_install"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3099"
+      ]
+    },
+    {
+      "id": "setup-install-environments",
+      "labels": [
+        "Install environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1036",
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3113"
+      ]
+    },
+    {
+      "id": "setup-repair-environments",
+      "labels": [
+        "Repair environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1036",
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3113"
+      ]
+    },
+    {
+      "id": "setup-step",
+      "labels": [
+        "Back"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1039",
+        "src/bactologix/ui/workspace.js:3115"
+      ]
+    },
+    {
+      "id": "setup-tab",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3114"
+      ]
+    },
+    {
+      "id": "smoke",
+      "backend_requests": [
+        "smoke"
+      ],
+      "labels": [
+        "Run software check"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1052",
+        "src/bactologix/ui/workspace.js:3080"
+      ]
+    },
+    {
+      "id": "start-database-download",
+      "backend_requests": [
+        "download_database"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2591",
+        "src/bactologix/ui/workspace.js:3190"
+      ]
+    },
+    {
+      "id": "start-database-redownload",
+      "backend_requests": [
+        "database_redownload_request"
+      ],
+      "labels": [
+        "Prepare new snapshot"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2429",
+        "src/bactologix/ui/workspace.js:2890"
+      ]
+    },
+    {
+      "id": "start-isolate-export",
+      "backend_requests": [
+        "start_isolate_export"
+      ],
+      "labels": [
+        "Copy & verify"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2436",
+        "src/bactologix/ui/workspace.js:2910"
+      ]
+    },
+    {
+      "id": "start-workstation",
+      "backend_requests": [
+        "check_workstation"
+      ],
+      "labels": [
+        "Start workstation check"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1016",
+        "src/bactologix/ui/workspace.js:3249"
+      ]
+    },
+    {
+      "id": "stop-sequence",
+      "labels": [
+        "Stop sequence"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2916",
+        "src/bactologix/ui/workspace.js:667"
+      ]
+    },
+    {
+      "id": "storage-review",
+      "sources": [
+        "src/bactologix/ui/workspace.js:3276",
+        "src/bactologix/ui/workspace.js:969"
+      ]
+    },
+    {
+      "id": "submit-support",
+      "backend_requests": [
+        "support_preview"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:9",
+        "src/bactologix/ui/workspace.js:2927",
+        "src/bactologix/ui/workspace.js:2933"
+      ]
+    },
+    {
+      "id": "support-chat",
+      "labels": [
+        "Copy reviewed text & open ChatGPT"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2667",
+        "src/bactologix/ui/workspace.js:2954"
+      ]
+    },
+    {
+      "id": "support-download-txt",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2667"
+      ],
+      "matching_prefixes": [
+        "support-download-"
+      ]
+    },
+    {
+      "id": "support-download-zip",
+      "labels": [
+        "Download ZIP"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2667"
+      ],
+      "matching_prefixes": [
+        "support-download-"
+      ]
+    },
+    {
+      "id": "toggle-navigation",
+      "labels": [
+        "Open navigation"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:2892"
+      ]
+    },
+    {
+      "id": "uninstall-version",
+      "backend_requests": [
+        "uninstall_version"
+      ],
+      "labels": [
+        "Uninstall this version"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2537",
+        "src/bactologix/ui/workspace.js:3124"
+      ]
+    },
+    {
+      "id": "unlock-workflow",
+      "backend_requests": [
+        "unlock_workflow"
+      ],
+      "labels": [
+        "Unlock workflow"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2671",
+        "src/bactologix/ui/workspace.js:3087"
+      ]
+    },
+    {
+      "id": "usage-download-csv",
+      "labels": [
+        "CSV"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2679"
+      ],
+      "matching_prefixes": [
+        "usage-download-"
+      ]
+    },
+    {
+      "id": "usage-download-json",
+      "labels": [
+        "JSON"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2679"
+      ],
+      "matching_prefixes": [
+        "usage-download-"
+      ]
+    },
+    {
+      "id": "usage-download-zip",
+      "labels": [
+        "Download record (ZIP)"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2679"
+      ],
+      "matching_prefixes": [
+        "usage-download-"
+      ]
+    },
+    {
+      "id": "usage-section",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1184",
+        "src/bactologix/ui/workspace.js:3258"
+      ]
+    },
+    {
+      "id": "use-databases-for-runs",
+      "backend_requests": [
+        "preview_run_databases"
+      ],
+      "labels": [
+        "Update saved drafts"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2065",
+        "src/bactologix/ui/workspace.js:3100",
+        "src/bactologix/ui/workspace.js:3105"
+      ]
+    },
+    {
+      "id": "use-downloaded",
+      "backend_requests": [
+        "use_downloaded_database"
+      ],
+      "labels": [
+        "Select downloaded location"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1820",
+        "src/bactologix/ui/workspace.js:3191"
+      ]
+    },
+    {
+      "id": "use-install",
+      "backend_requests": [
+        "use_install"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1054",
+        "src/bactologix/ui/workspace.js:3099"
+      ]
+    },
+    {
+      "id": "use-run-databases",
+      "backend_requests": [
+        "preview_run_databases"
+      ],
+      "labels": [
+        "Use saved databases"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3100",
+        "src/bactologix/ui/workspace.js:3105",
+        "src/bactologix/ui/workspace.js:818"
+      ]
+    },
+    {
+      "id": "validate-reference-spec",
+      "backend_requests": [
+        "validate_reference_spec"
+      ],
+      "labels": [
+        "Validate inputs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1843",
+        "src/bactologix/ui/workspace.js:3187"
+      ]
+    },
+    {
+      "id": "versions",
+      "labels": [
+        "Review available versions"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1053",
+        "src/bactologix/ui/workspace.js:3096",
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "view-results",
+      "labels": [
+        "Open run results",
+        "Open screening results",
+        "Results & downloads",
+        "View results"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1777",
+        "src/bactologix/ui/workspace.js:2654",
+        "src/bactologix/ui/workspace.js:3292",
+        "src/bactologix/ui/workspace.js:431",
+        "src/bactologix/ui/workspace.js:832",
+        "src/bactologix/ui/workspace.js:969",
+        "src/bactologix/ui/workspace.js:999"
+      ]
+    },
+    {
+      "id": "windows-maintenance",
+      "backend_requests": [
+        "inspect_disk_maintenance"
+      ],
+      "labels": [
+        "Windows disk maintenance"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2937",
+        "src/bactologix/ui/workspace.js:2938",
+        "src/bactologix/ui/workspace.js:873"
+      ]
+    },
+    {
+      "id": "workstation-detail",
+      "backend_requests": [
+        "inspect_workstation"
+      ],
+      "labels": [
+        "Back to check",
+        "Refresh check",
+        "Review check"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1016",
+        "src/bactologix/ui/workspace.js:1254",
+        "src/bactologix/ui/workspace.js:2676",
+        "src/bactologix/ui/workspace.js:2681",
+        "src/bactologix/ui/workspace.js:3250"
+      ]
+    },
+    {
+      "id": "workstation-observe",
+      "backend_requests": [
+        "observe_workstation"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1027",
+        "src/bactologix/ui/workspace.js:3251"
+      ]
+    },
+    {
+      "id": "workstation-report",
+      "backend_requests": [
+        "workstation_report"
+      ],
+      "labels": [
+        "Open check report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2676",
+        "src/bactologix/ui/workspace.js:3252"
+      ]
+    }
+  ],
+  "ui_action_families": [
+    {
+      "prefix": "batch-",
+      "backend_requests": [
+        "workflow"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3230"
+      ]
+    },
+    {
+      "prefix": "go-",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2893"
+      ]
+    },
+    {
+      "prefix": "methods-download-",
+      "backend_requests": [
+        "download_methods"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3234"
+      ]
+    },
+    {
+      "prefix": "support-download-",
+      "backend_requests": [
+        "download_support"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2955"
+      ]
+    },
+    {
+      "prefix": "usage-download-",
+      "backend_requests": [
+        "download_metrics"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:3260"
+      ]
+    }
+  ],
+  "ui_fields": [
+    {
+      "id": "aware-bundle-path",
+      "labels": [
+        "AWARE manifest path"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2460"
+      ]
+    },
+    {
+      "id": "basis-catalog-doi",
+      "labels": [
+        "DOI or doi.org link"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2054"
+      ]
+    },
+    {
+      "id": "basis-catalog-spec",
+      "labels": [
+        "Reference catalog JSON path"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2052"
+      ]
+    },
+    {
+      "id": "basis-extension-additions",
+      "labels": [
+        "Additions manifest (JSON file path)"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2639"
+      ]
+    },
+    {
+      "id": "basis-extension-citation",
+      "labels": [
+        "Citation"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2638"
+      ]
+    },
+    {
+      "id": "basis-extension-input",
+      "labels": [
+        "Add records from"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2637"
+      ]
+    },
+    {
+      "id": "basis-extension-license",
+      "labels": [
+        "Source license or terms reference"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2641"
+      ]
+    },
+    {
+      "id": "basis-extension-record",
+      "labels": [
+        "Reference ID"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2638"
+      ]
+    },
+    {
+      "id": "basis-extension-replace",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2642"
+      ]
+    },
+    {
+      "id": "basis-extension-reviewer",
+      "labels": [
+        "Inclusion approved by"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2640"
+      ]
+    },
+    {
+      "id": "basis-extension-upload",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2638"
+      ]
+    },
+    {
+      "id": "basis-extension-version",
+      "labels": [
+        "New catalog version"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2636"
+      ]
+    },
+    {
+      "id": "basis-inventory-source",
+      "labels": [
+        "Reference collection"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2038"
+      ]
+    },
+    {
+      "id": "basis-review-date",
+      "labels": [
+        "Date reviewed"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2011"
+      ]
+    },
+    {
+      "id": "basis-review-part",
+      "labels": [
+        "Part reviewed"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2008"
+      ]
+    },
+    {
+      "id": "basis-review-query",
+      "labels": [
+        "Find a reference"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1961"
+      ]
+    },
+    {
+      "id": "basis-review-recorder",
+      "labels": [
+        "Recorded by"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2010"
+      ]
+    },
+    {
+      "id": "basis-review-reviewer",
+      "labels": [
+        "Reviewed by"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2009"
+      ]
+    },
+    {
+      "id": "basis-review-scope",
+      "labels": [
+        "Reviewed scope"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2007"
+      ]
+    },
+    {
+      "id": "basis-review-upload",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1979"
+      ]
+    },
+    {
+      "id": "cleanup-acknowledged",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2566"
+      ]
+    },
+    {
+      "id": "cleanup-confirmation",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2567"
+      ]
+    },
+    {
+      "id": "cleanup-search",
+      "labels": [
+        "Find an item"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "cleanup-sort",
+      "labels": [
+        "Sort items"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:921"
+      ]
+    },
+    {
+      "id": "comparison-differences",
+      "sources": [
+        "src/bactologix/ui/workspace.js:804"
+      ]
+    },
+    {
+      "id": "comparison-reference",
+      "labels": [
+        "Reference run"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:804"
+      ]
+    },
+    {
+      "id": "comparison-scope",
+      "labels": [
+        "Compare section"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:804"
+      ]
+    },
+    {
+      "id": "comparison-search",
+      "labels": [
+        "Search setting paths"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:804"
+      ]
+    },
+    {
+      "id": "compatibility-archived",
+      "sources": [
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "compatibility-pipeline",
+      "labels": [
+        "Pipeline"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "compatibility-review",
+      "sources": [
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "compatibility-search",
+      "labels": [
+        "Find a saved run"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:832"
+      ]
+    },
+    {
+      "id": "compute-default-tool",
+      "labels": [
+        "Pipeline compute defaults"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1048"
+      ]
+    },
+    {
+      "id": "conda-path",
+      "labels": [
+        "Conda executable"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2626"
+      ]
+    },
+    {
+      "id": "delivery-folder",
+      "labels": [
+        "Local isolate folder (Windows or WSL path)"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2424"
+      ]
+    },
+    {
+      "id": "discovery-root",
+      "labels": [
+        "Search folder (optional)"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2613"
+      ]
+    },
+    {
+      "id": "download-cores",
+      "labels": [
+        "Threads"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2590"
+      ]
+    },
+    {
+      "id": "download-lineage",
+      "labels": [
+        "BUSCO lineage"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2590"
+      ]
+    },
+    {
+      "id": "download-memory",
+      "labels": [
+        "Memory budget (MB)"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2590"
+      ]
+    },
+    {
+      "id": "download-parent",
+      "labels": [
+        "Download location"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2590"
+      ]
+    },
+    {
+      "id": "existing-cache",
+      "labels": [
+        "Existing Snakemake Conda cache"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2620"
+      ]
+    },
+    {
+      "id": "existing-controller",
+      "labels": [
+        "Environment folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2618"
+      ]
+    },
+    {
+      "id": "existing-env-choice",
+      "labels": [
+        "Detected Conda environments"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2617"
+      ]
+    },
+    {
+      "id": "existing-source",
+      "labels": [
+        "Pipeline folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2612"
+      ]
+    },
+    {
+      "id": "folder-hidden",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2600"
+      ]
+    },
+    {
+      "id": "folder-path",
+      "labels": [
+        "Folder path"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2597"
+      ]
+    },
+    {
+      "id": "folder-query",
+      "labels": [
+        "Find a subfolder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2600"
+      ]
+    },
+    {
+      "id": "followup-reviewed",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2663"
+      ]
+    },
+    {
+      "id": "hardware-target",
+      "labels": [
+        "Apply defaults to"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1048"
+      ]
+    },
+    {
+      "id": "history-kind",
+      "labels": [
+        "Job type"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1299"
+      ]
+    },
+    {
+      "id": "history-order",
+      "labels": [
+        "History order"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1299"
+      ]
+    },
+    {
+      "id": "history-pipeline",
+      "labels": [
+        "History pipeline"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1299"
+      ]
+    },
+    {
+      "id": "history-search",
+      "labels": [
+        "Search history"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1299"
+      ]
+    },
+    {
+      "id": "history-status",
+      "labels": [
+        "History status"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1299"
+      ]
+    },
+    {
+      "id": "identification-candidate",
+      "labels": [
+        "Choose from report"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2472"
+      ]
+    },
+    {
+      "id": "identification-mode",
+      "labels": [
+        "Target selection"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2472"
+      ]
+    },
+    {
+      "id": "identification-query",
+      "labels": [
+        "Find a taxon by name or TaxID"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2470"
+      ]
+    },
+    {
+      "id": "identification-taxid",
+      "labels": [
+        "Target TaxID"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2472"
+      ]
+    },
+    {
+      "id": "isolate-export-destination",
+      "labels": [
+        "Destination folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:505"
+      ]
+    },
+    {
+      "id": "isolate-export-kind",
+      "labels": [
+        "Destination type"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:505"
+      ]
+    },
+    {
+      "id": "lucy-message",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2368"
+      ]
+    },
+    {
+      "id": "manifest-path",
+      "labels": [
+        "Manifest path"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2624"
+      ]
+    },
+    {
+      "id": "output-snapshot",
+      "labels": [
+        "Output location"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:985"
+      ]
+    },
+    {
+      "id": "redownload-cores",
+      "labels": [
+        "Threads"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:956"
+      ]
+    },
+    {
+      "id": "redownload-memory",
+      "labels": [
+        "Memory budget (MB)"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:956"
+      ]
+    },
+    {
+      "id": "redownload-reviewed",
+      "sources": [
+        "src/bactologix/ui/workspace.js:956"
+      ]
+    },
+    {
+      "id": "reference-cores",
+      "labels": [
+        "CPU threads"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1843"
+      ]
+    },
+    {
+      "id": "reference-memory",
+      "labels": [
+        "Memory (MB)"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1843"
+      ]
+    },
+    {
+      "id": "reference-upload",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1843"
+      ]
+    },
+    {
+      "id": "registered-sample-search",
+      "sources": [
+        "src/bactologix/ui/workspace.js:450"
+      ]
+    },
+    {
+      "id": "release-channel",
+      "labels": [
+        "Release channel"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2628"
+      ]
+    },
+    {
+      "id": "report-name",
+      "labels": [
+        "Report label"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2680"
+      ]
+    },
+    {
+      "id": "report-path",
+      "labels": [
+        "HTML report path"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2680"
+      ]
+    },
+    {
+      "id": "reset-acknowledged",
+      "sources": [
+        "src/bactologix/ui/workspace.js:950"
+      ]
+    },
+    {
+      "id": "reset-confirmation",
+      "sources": [
+        "src/bactologix/ui/workspace.js:950"
+      ]
+    },
+    {
+      "id": "reset-database-confirmation",
+      "sources": [
+        "src/bactologix/ui/workspace.js:950"
+      ]
+    },
+    {
+      "id": "reset-databases",
+      "sources": [
+        "src/bactologix/ui/workspace.js:945"
+      ]
+    },
+    {
+      "id": "results-archived",
+      "sources": [
+        "src/bactologix/ui/workspace.js:999"
+      ]
+    },
+    {
+      "id": "results-pipeline",
+      "labels": [
+        "Pipeline"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:999"
+      ]
+    },
+    {
+      "id": "results-search",
+      "labels": [
+        "Find a run"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:999"
+      ]
+    },
+    {
+      "id": "run-auto-delivery",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1646"
+      ]
+    },
+    {
+      "id": "run-filter-status",
+      "labels": [
+        "Status"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:785"
+      ]
+    },
+    {
+      "id": "run-filter-tool",
+      "labels": [
+        "Pipeline"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:785"
+      ]
+    },
+    {
+      "id": "run-output-filter",
+      "labels": [
+        "Find an isolate, run label or strategy"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1714"
+      ]
+    },
+    {
+      "id": "run-search",
+      "sources": [
+        "src/bactologix/ui/workspace.js:785"
+      ]
+    },
+    {
+      "id": "run-tool",
+      "labels": [
+        "Pipeline"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1726"
+      ]
+    },
+    {
+      "id": "sample-id",
+      "labels": [
+        "Sample ID"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2593"
+      ]
+    },
+    {
+      "id": "sample-import-errors",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2727"
+      ]
+    },
+    {
+      "id": "sample-mode",
+      "labels": [
+        "Read mode"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2593"
+      ]
+    },
+    {
+      "id": "sample-path",
+      "labels": [
+        "Input folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2593"
+      ]
+    },
+    {
+      "id": "sample-upload",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2625"
+      ]
+    },
+    {
+      "id": "seq-copy-folder",
+      "labels": [
+        "Local isolate folder"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2419"
+      ]
+    },
+    {
+      "id": "sequence-step-yaml",
+      "sources": [
+        "src/bactologix/ui/workspace.js:572"
+      ]
+    },
+    {
+      "id": "setup-pipeline",
+      "labels": [
+        "Pipeline to set up"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1039"
+      ]
+    },
+    {
+      "id": "storage-category",
+      "labels": [
+        "Category"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:969"
+      ]
+    },
+    {
+      "id": "storage-external",
+      "sources": [
+        "src/bactologix/ui/workspace.js:966"
+      ]
+    },
+    {
+      "id": "support-job",
+      "labels": [
+        "Job to troubleshoot"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2271"
+      ]
+    },
+    {
+      "id": "support-log",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2271"
+      ]
+    },
+    {
+      "id": "support-reviewed",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2271"
+      ]
+    },
+    {
+      "id": "version-channel",
+      "labels": [
+        "Source type"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2628"
+      ]
+    },
+    {
+      "id": "version-search",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2628"
+      ]
+    },
+    {
+      "id": "windows-maintenance-note",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2695"
+      ]
+    },
+    {
+      "id": "workstation-runner",
+      "labels": [
+        "Runner to check"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1016"
+      ]
+    },
+    {
+      "id": "yaml-upload",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1325"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "id": "comparisons",
+      "labels": [
+        "Comparisons"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:203",
+        "src/bactologix/ui/workspace.js:3070",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Comparisons"
+    },
+    {
+      "id": "configure",
+      "labels": [
+        "Settings"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1327",
+        "src/bactologix/ui/workspace.js:2101",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Settings"
+    },
+    {
+      "id": "draft",
+      "sources": [
+        "src/bactologix/ui/workspace.js:203",
+        "src/bactologix/ui/workspace.js:2082",
+        "src/bactologix/ui/workspace.js:2100",
+        "src/bactologix/ui/workspace.js:33"
+      ]
+    },
+    {
+      "id": "install",
+      "labels": [
+        "Pipelines & databases"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1043",
+        "src/bactologix/ui/workspace.js:1048",
+        "src/bactologix/ui/workspace.js:203",
+        "src/bactologix/ui/workspace.js:2088",
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3117",
+        "src/bactologix/ui/workspace.js:3130",
+        "src/bactologix/ui/workspace.js:3254",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Pipelines & databases"
+    },
+    {
+      "id": "jobs",
+      "labels": [
+        "Activity"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:12",
+        "src/bactologix/ui/workspace.js:1201"
+      ],
+      "label": "Activity"
+    },
+    {
+      "id": "overview",
+      "labels": [
+        "Bactologix home",
+        "Home"
+      ],
+      "sources": [
+        "src/bactologix/ui/shell.html:6",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Bactologix home"
+    },
+    {
+      "id": "reports",
+      "labels": [
+        "Results & reports"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Results & reports"
+    },
+    {
+      "id": "resources",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2082",
+        "src/bactologix/ui/workspace.js:3255"
+      ]
+    },
+    {
+      "id": "run",
+      "sources": [
+        "src/bactologix/ui/workspace.js:203",
+        "src/bactologix/ui/workspace.js:2082",
+        "src/bactologix/ui/workspace.js:2093",
+        "src/bactologix/ui/workspace.js:2099",
+        "src/bactologix/ui/workspace.js:2122",
+        "src/bactologix/ui/workspace.js:2123",
+        "src/bactologix/ui/workspace.js:2929",
+        "src/bactologix/ui/workspace.js:3519"
+      ]
+    },
+    {
+      "id": "runs",
+      "labels": [
+        "Runs"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2957",
+        "src/bactologix/ui/workspace.js:2959",
+        "src/bactologix/ui/workspace.js:3064",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Runs"
+    },
+    {
+      "id": "samples",
+      "labels": [
+        "Samples"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2957",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Samples"
+    },
+    {
+      "id": "sequences",
+      "labels": [
+        "Pipeline sequences"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:1327",
+        "src/bactologix/ui/workspace.js:203",
+        "src/bactologix/ui/workspace.js:2085",
+        "src/bactologix/ui/workspace.js:2112",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Pipeline sequences"
+    },
+    {
+      "id": "storage",
+      "labels": [
+        "Storage"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2089",
+        "src/bactologix/ui/workspace.js:2090",
+        "src/bactologix/ui/workspace.js:88"
+      ],
+      "label": "Storage"
+    }
+  ],
+  "dialogs": [
+    {
+      "id": "app-update",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2192",
+        "src/bactologix/ui/workspace.js:2501",
+        "src/bactologix/ui/workspace.js:2994"
+      ]
+    },
+    {
+      "id": "app-window-help",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2706",
+        "src/bactologix/ui/workspace.js:2952"
+      ]
+    },
+    {
+      "id": "apply-databases",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2512",
+        "src/bactologix/ui/workspace.js:2708",
+        "src/bactologix/ui/workspace.js:3104"
+      ]
+    },
+    {
+      "id": "aware",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2457",
+        "src/bactologix/ui/workspace.js:2998"
+      ]
+    },
+    {
+      "id": "basis-extend",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2630",
+        "src/bactologix/ui/workspace.js:3139"
+      ]
+    },
+    {
+      "id": "basis-review-item",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2397",
+        "src/bactologix/ui/workspace.js:2717",
+        "src/bactologix/ui/workspace.js:3166"
+      ]
+    },
+    {
+      "id": "basis-review-list",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2393",
+        "src/bactologix/ui/workspace.js:3155"
+      ]
+    },
+    {
+      "id": "cleanup-preview",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2539",
+        "src/bactologix/ui/workspace.js:2708",
+        "src/bactologix/ui/workspace.js:2716",
+        "src/bactologix/ui/workspace.js:939"
+      ]
+    },
+    {
+      "id": "cleanup-receipt",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2573",
+        "src/bactologix/ui/workspace.js:3273"
+      ]
+    },
+    {
+      "id": "clear-job-history",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2479",
+        "src/bactologix/ui/workspace.js:3083"
+      ]
+    },
+    {
+      "id": "close-desktop",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2699",
+        "src/bactologix/ui/workspace.js:2947"
+      ]
+    },
+    {
+      "id": "conda",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2626",
+        "src/bactologix/ui/workspace.js:3007"
+      ]
+    },
+    {
+      "id": "credits",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2707",
+        "src/bactologix/ui/workspace.js:3058"
+      ]
+    },
+    {
+      "id": "delete-sequence",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2403",
+        "src/bactologix/ui/workspace.js:2404"
+      ]
+    },
+    {
+      "id": "delivery",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2422",
+        "src/bactologix/ui/workspace.js:2914"
+      ]
+    },
+    {
+      "id": "discard-wizard",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2484",
+        "src/bactologix/ui/workspace.js:2958"
+      ]
+    },
+    {
+      "id": "download-database",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2588",
+        "src/bactologix/ui/workspace.js:2708",
+        "src/bactologix/ui/workspace.js:3128"
+      ]
+    },
+    {
+      "id": "editor-conflict",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2485",
+        "src/bactologix/ui/workspace.js:80"
+      ]
+    },
+    {
+      "id": "environments",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2525",
+        "src/bactologix/ui/workspace.js:2715",
+        "src/bactologix/ui/workspace.js:3113"
+      ]
+    },
+    {
+      "id": "existing",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2609",
+        "src/bactologix/ui/workspace.js:2976"
+      ]
+    },
+    {
+      "id": "factory-reset",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2428",
+        "src/bactologix/ui/workspace.js:2886"
+      ]
+    },
+    {
+      "id": "folders",
+      "sources": [
+        "src/bactologix/ui/workspace.js:245",
+        "src/bactologix/ui/workspace.js:2594"
+      ]
+    },
+    {
+      "id": "followup",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2646",
+        "src/bactologix/ui/workspace.js:3243"
+      ]
+    },
+    {
+      "id": "identification",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2465",
+        "src/bactologix/ui/workspace.js:3222"
+      ]
+    },
+    {
+      "id": "import",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2625",
+        "src/bactologix/ui/workspace.js:2712",
+        "src/bactologix/ui/workspace.js:3006"
+      ]
+    },
+    {
+      "id": "isolate",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2431",
+        "src/bactologix/ui/workspace.js:2708",
+        "src/bactologix/ui/workspace.js:2720",
+        "src/bactologix/ui/workspace.js:2897"
+      ]
+    },
+    {
+      "id": "isolate-export-receipt",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2444",
+        "src/bactologix/ui/workspace.js:2911"
+      ]
+    },
+    {
+      "id": "isolate-folders",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2438",
+        "src/bactologix/ui/workspace.js:2708"
+      ]
+    },
+    {
+      "id": "job-recovery",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2497",
+        "src/bactologix/ui/workspace.js:3088"
+      ]
+    },
+    {
+      "id": "log",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2190",
+        "src/bactologix/ui/workspace.js:2678",
+        "src/bactologix/ui/workspace.js:3256"
+      ]
+    },
+    {
+      "id": "manifest",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2624",
+        "src/bactologix/ui/workspace.js:3002"
+      ]
+    },
+    {
+      "id": "notifications",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2427",
+        "src/bactologix/ui/workspace.js:2708",
+        "src/bactologix/ui/workspace.js:2984"
+      ]
+    },
+    {
+      "id": "output-files",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2426",
+        "src/bactologix/ui/workspace.js:3278"
+      ]
+    },
+    {
+      "id": "redownload-database",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2429",
+        "src/bactologix/ui/workspace.js:2889"
+      ]
+    },
+    {
+      "id": "register-report",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2680",
+        "src/bactologix/ui/workspace.js:3294"
+      ]
+    },
+    {
+      "id": "remove-sample",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2450",
+        "src/bactologix/ui/workspace.js:3074"
+      ]
+    },
+    {
+      "id": "report",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2681",
+        "src/bactologix/ui/workspace.js:2708",
+        "src/bactologix/ui/workspace.js:2710",
+        "src/bactologix/ui/workspace.js:3252",
+        "src/bactologix/ui/workspace.js:3286",
+        "src/bactologix/ui/workspace.js:3296",
+        "src/bactologix/ui/workspace.js:3541"
+      ]
+    },
+    {
+      "id": "report-refresh",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2492",
+        "src/bactologix/ui/workspace.js:2982"
+      ]
+    },
+    {
+      "id": "run",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2708"
+      ]
+    },
+    {
+      "id": "sample",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2593",
+        "src/bactologix/ui/workspace.js:3005"
+      ]
+    },
+    {
+      "id": "sequence-copy",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2416",
+        "src/bactologix/ui/workspace.js:2922"
+      ]
+    },
+    {
+      "id": "stop-sequence",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2403"
+      ]
+    },
+    {
+      "id": "support",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2667",
+        "src/bactologix/ui/workspace.js:2711",
+        "src/bactologix/ui/workspace.js:2932",
+        "src/bactologix/ui/workspace.js:2935"
+      ]
+    },
+    {
+      "id": "uninstall",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2534",
+        "src/bactologix/ui/workspace.js:3123"
+      ]
+    },
+    {
+      "id": "usage",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2679",
+        "src/bactologix/ui/workspace.js:3257"
+      ]
+    },
+    {
+      "id": "versions",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2193",
+        "src/bactologix/ui/workspace.js:2628",
+        "src/bactologix/ui/workspace.js:2713",
+        "src/bactologix/ui/workspace.js:3096"
+      ]
+    },
+    {
+      "id": "vfdb-repair",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2579",
+        "src/bactologix/ui/workspace.js:3236"
+      ]
+    },
+    {
+      "id": "windows-maintenance",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2682",
+        "src/bactologix/ui/workspace.js:2938"
+      ]
+    },
+    {
+      "id": "workflow-lock",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2668"
+      ]
+    },
+    {
+      "id": "workstation",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2673",
+        "src/bactologix/ui/workspace.js:3250"
+      ]
+    }
+  ],
+  "dynamic_sites": [
+    {
+      "id": "btn",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1614",
+        "src/bactologix/ui/workspace.js:1775",
+        "src/bactologix/ui/workspace.js:2413",
+        "src/bactologix/ui/workspace.js:441",
+        "src/bactologix/ui/workspace.js:665"
+      ]
+    },
+    {
+      "id": "field",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1340",
+        "src/bactologix/ui/workspace.js:1493",
+        "src/bactologix/ui/workspace.js:1630",
+        "src/bactologix/ui/workspace.js:1647",
+        "src/bactologix/ui/workspace.js:2068",
+        "src/bactologix/ui/workspace.js:2074",
+        "src/bactologix/ui/workspace.js:2531"
+      ]
+    },
+    {
+      "id": "modal",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2917"
+      ]
+    },
+    {
+      "id": "navigate",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2877",
+        "src/bactologix/ui/workspace.js:2893",
+        "src/bactologix/ui/workspace.js:3276"
+      ]
+    },
+    {
+      "id": "request",
+      "sources": [
+        "src/bactologix/ui/workspace.js:2123",
+        "src/bactologix/ui/workspace.js:3586",
+        "src/bactologix/ui/workspace.js:978"
+      ]
+    },
+    {
+      "id": "select",
+      "sources": [
+        "src/bactologix/ui/workspace.js:1340",
+        "src/bactologix/ui/workspace.js:2075",
+        "src/bactologix/ui/workspace.js:2656",
+        "src/bactologix/ui/workspace.js:2657",
+        "src/bactologix/ui/workspace.js:2659"
+      ]
+    }
+  ]
+}

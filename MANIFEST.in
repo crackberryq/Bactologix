@@ -1,8 +1,9 @@
 include README.md VALIDATION.md CITATION.cff CHANGELOG.md LICENSE .gitattributes
 recursive-include tests *.py
 recursive-include scripts *.py *.json
+include scripts/lucy_ui_inventory.cjs
 recursive-include scripts/windows *.ps1 *.cmd *.vbs *.cs *.manifest
-include docs/windows-desktop.txt docs/isolate-export.md
+include docs/windows-desktop.txt docs/isolate-export.md docs/lucy-command-catalogue.md
 include docs/development-install.txt docs/DEVELOPMENT.md docs/PREBETA_FIXES.md docs/report-evidence-integrity.md
 include tests/windows_desktop.ps1 tests/windows_executable.ps1
 include tests/windows_development.ps1

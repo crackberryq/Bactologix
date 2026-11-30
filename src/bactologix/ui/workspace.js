@@ -2296,13 +2296,13 @@ const lucyFlow=createLucyFlow({
  chatFocused:()=>!!$('#lucy-root')?.contains(parentElement.activeElement||document.activeElement),
  restoreFocus:()=>{if(U.lucy.open)$('#lucy-message')?.focus({preventScroll:true});}
 });
-function sendLucyMessage(){
- const composer=$('#lucy-message'),message=composer.value.trim();
+function sendLucyMessage(command){
+ const composer=$('#lucy-message'),message=command||composer.value.trim();
  if(!message)return;
  const id=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
  const turn={id,message,status:'queued'};
  lucyFlow.prepareUserTurn(turn);U.lucy.turns.push(turn);
- composer.value='';U.lucy.composer='';
+ if(!command){composer.value='';U.lucy.composer='';}
  lucyFlow.tick();renderLucy();composer.focus();
  const log=$('#lucy-transcript');log.scrollTop=log.scrollHeight;
 }
@@ -2355,7 +2355,6 @@ function showLucy(open){
  target?.focus({preventScroll:true});
 }
 function renderLucy(){
- root.classList.toggle('lucy-open',!!U.lucy.open);
  const host=$('#lucy-root');
  lucyLauncher.setAttribute('aria-controls','lucy-root');lucyLauncher.setAttribute('aria-expanded',String(!!U.lucy.open));
  const dialog=$('#modal-root [role="dialog"]');
@@ -2366,7 +2365,7 @@ function renderLucy(){
   host.innerHTML=`<section class="lucy-chat" data-modal-kind="lucy" role="dialog" aria-modal="false" aria-labelledby="lucy-title">
    <div class="modal-head"><h2 id="lucy-title">Lucy</h2><button class="icon-btn" data-action="lucy-close" aria-label="Close Lucy">${icon('close')}</button></div>
    <div id="lucy-transcript" role="log" aria-label="Conversation with Lucy" aria-live="polite" aria-relevant="additions text">
-    <div class="lucy-bubble"><strong>Lucy</strong><p>What would you like to do in Bactologix?</p></div>
+    <div class="lucy-bubble"><strong>Lucy</strong><p>What would you like to do in Bactologix?</p>${btn('lucy-catalogue','Command catalogue')}</div>
    </div>
    <div class="lucy-composer"><textarea id="lucy-message" rows="2" maxlength="2000" aria-label="Message Lucy" placeholder="Message Lucy…"></textarea>${btn('lucy-send','Send',true,'','arrow')}</div>
   </section>`;
@@ -2870,8 +2869,9 @@ if(t.id==='run-output-filter'){
 if(t.id&&t.type!=='file')U.drafts[t.id]=t.type==='checkbox'?t.checked:t.value;if(/^compute-(memory|swap)-/.test(t.id))syncDefaultCompute(t.id.replace(/^compute-(memory|swap)-/,''));if(/^(run|revision)-(cores|memory|swap)$/.test(t.id))syncComputeBudget(t.id.startsWith('revision-')?'revision':'run');if(t.id?.startsWith('identification-'))syncIdentification();if(t.id?.startsWith('environment-cache-'))syncEnvironmentControls();if(t.id?.startsWith('dbpath-')){const tool=U.resourceTool||'hybas',key=t.id.slice(('dbpath-'+tool+'-').length);delete dbState(tool).resets[key];setDraft('dbcand-'+tool+'-'+key,'');for(const b of $$('[data-action="save-databases"]'))b.disabled=false;const pos=t.selectionStart,id=t.id;render();const field=$('#'+id);field?.focus();if(pos!==null)field?.setSelectionRange(pos,pos);}if(t.id==='sample-table')syncSampleImport();if(t.id==='comparison-search')refreshComparison(true);if(t.id==='history-search')refreshHistory(true);if(t.id==='compatibility-search')filterCompatibility();if(t.id==='results-search')filterResults();if(t.id===editorSearchId(runEditor()||{}))filterRunSettings();if(t.id==='version-search'||(t.id==='version-channel'||t.id==='release-channel'))filterVersions();if(['registered-sample-search','run-search','cleanup-search'].includes(t.id)){const pos=t.selectionStart,id=t.id;render();$('#'+id).focus();$('#'+id).setSelectionRange(pos,pos);}}
 function click(event){
  const local=event.target.closest('[data-action]')?.dataset.action;
- if(local==='assistant-open'){showLucy(true);return;}
+ if(local==='assistant-open'){showLucy(!U.lucy.open);return;}
  if(local==='lucy-close'){showLucy(false);return;}
+ if(local==='lucy-catalogue'){sendLucyMessage('Show the command catalogue');return;}
  if(local==='lucy-send'){sendLucyMessage();return;}
  if(event.target.closest('#lucy-root')&&!local)return;
  if(!event.target.closest('.workspace-tools'))$('.workspace-tools')?.removeAttribute('open');if(event.target.closest('.skip')){event.preventDefault();closeNavigation(false);$('#main').focus();$('#main').scrollIntoView({block:'start'});return;}const nav=event.target.closest('[data-nav]');if(nav){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate(nav.dataset.nav);return;}const a=event.target.closest('[data-action]');if(!a||a.id==='support-plugin')return;if(a.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}const action=a.dataset.action,id=a.dataset.id;draftInputs();U.error='';

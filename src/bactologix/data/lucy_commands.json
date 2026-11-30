@@ -1,0 +1,1091 @@
+{
+  "schema_version": 1,
+  "commands": [
+    {
+      "id": "catalogue_help",
+      "title": "Browse and search Lucy’s command catalogue",
+      "description": "Discover commands by name or topic, or read a command’s inputs, effects and confirmation requirements.",
+      "domain": "Workspace",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_catalog.py:chat",
+      "inputs": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Topic to search for, or the command ID to explain."
+        }
+      ],
+      "context": [
+        "A command catalogue installed with this version of Bactologix."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Looks up the installed command record and preserves the current conversation context.",
+      "examples": [
+        "Show the command catalogue",
+        "Search the catalogue for drafts",
+        "Explain command catalogue_help"
+      ],
+      "tests": [
+        "tests/test_lucy_catalog.py::test_discovery_preserves_context"
+      ]
+    },
+    {
+      "id": "count_samples",
+      "title": "Count registered samples",
+      "description": "Count the samples registered in the current workspace.",
+      "domain": "Samples",
+      "operation": "read",
+      "route": "count_samples",
+      "source": "src/bactologix/lucy_sample_inventory.py:answer",
+      "inputs": [],
+      "context": [
+        "Current workspace sample register."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads the total from the same SQLite register as Samples in one transaction.",
+      "examples": [
+        "How many registered samples do I have?"
+      ],
+      "tests": [
+        "tests/test_lucy_sample_inventory.py::test_count_uses_only_live_register"
+      ]
+    },
+    {
+      "id": "list_samples",
+      "title": "List registered isolates",
+      "description": "Show the registered names in display order and let the next message select a row.",
+      "domain": "Samples",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [],
+      "context": [
+        "Current workspace sample register.",
+        "After a count, “list them” uses the count’s registered-samples scope."
+      ],
+      "effects": "Reads registered names and remembers the displayed choices.",
+      "confirmation": "No confirmation required.",
+      "verification": "The next positional choice is looked up by its original ID. Lucy rechecks that it still exists.",
+      "examples": [
+        "List my registered isolates",
+        "Which ones?"
+      ],
+      "tests": [
+        "tests/test_lucy_sample_inventory.py::test_count_then_numbered_register_list_selects_from_exact_display",
+        "tests/test_lucy_dialogue.py::test_numbered_registered_list_uses_displayed_name_not_digits"
+      ]
+    },
+    {
+      "id": "add_samples",
+      "title": "Open sample registration",
+      "description": "Open the native Add a sample form so the user can supply input details.",
+      "domain": "Samples",
+      "operation": "navigate",
+      "route": "add_samples",
+      "source": "src/bactologix/lucy_sample_inventory.py:answer",
+      "inputs": [],
+      "context": [
+        "Workspace screen with Samples navigation or an Add sample control."
+      ],
+      "effects": "Opens the form. Registration requires a separate submission.",
+      "confirmation": "No confirmation required.",
+      "verification": "Checks the new surface for the Add a sample title and its native input fields.",
+      "examples": [
+        "Add a sample"
+      ],
+      "tests": [
+        "tests/test_lucy_sample_inventory.py::test_sample_registration_navigates_and_stops_at_form"
+      ],
+      "native_refs": [
+        "ui:new-sample"
+      ]
+    },
+    {
+      "id": "fill_sample",
+      "title": "Fill in sample details",
+      "description": "Populate the active registration form from individual answers or a sample ID, input folder and read mode supplied together.",
+      "domain": "Samples",
+      "operation": "prepare",
+      "route": null,
+      "source": "src/bactologix/lucy_sample_form.py:sample_form_step",
+      "inputs": [
+        {
+          "name": "isolate",
+          "type": "string",
+          "required": false,
+          "description": "Exact isolate ID or selection from the current numbered list."
+        },
+        {
+          "name": "input_folder",
+          "type": "string",
+          "required": false,
+          "description": "Absolute local Windows or Linux folder path."
+        },
+        {
+          "name": "read_mode",
+          "type": "string",
+          "required": false,
+          "description": "Use the registered read mode when available.",
+          "enum": [
+            "illumina_only",
+            "ont_only",
+            "hybrid"
+          ]
+        }
+      ],
+      "context": [
+        "Native Add a sample form is open."
+      ],
+      "effects": "Edits the native form one field at a time. The sample is still unsaved.",
+      "confirmation": "Lucy asks for clarification when supplied values conflict.",
+      "verification": "After each edit Lucy reads the form again and checks the value before continuing.",
+      "examples": [
+        "Sample ID is isolate008QC, input folder is /data/isolate008QC, Illumina only"
+      ],
+      "tests": [
+        "tests/test_lucy_sample_form.py::test_fill_compound_answer_using_native_controls_only",
+        "tests/test_lucy_sample_form.py::test_concurrent_edit_and_conflicting_ids_need_clarification"
+      ]
+    },
+    {
+      "id": "register_sample",
+      "title": "Register the sample",
+      "description": "Submit the current sample registration using the native form.",
+      "domain": "Samples",
+      "operation": "write",
+      "route": null,
+      "source": "src/bactologix/lucy_workspace.py:route",
+      "inputs": [],
+      "context": [
+        "Add a sample form contains a valid ID, input folder and read mode."
+      ],
+      "effects": "Saves the registration in the workspace if the native form succeeds.",
+      "confirmation": "An explicit submission goes through the confirmation shown for the native control.",
+      "verification": "Returns the observed registration outcome. Field edits alone do not register a sample.",
+      "examples": [
+        "Register the sample"
+      ],
+      "tests": [
+        "tests/test_lucy_sample_inventory.py::test_register_sample_uses_native_submit_and_observed_receipt",
+        "tests/test_browser_lucy_controls.py::test_lucy_operates_workspace_controls_and_preserves_native_review"
+      ],
+      "native_refs": [
+        "ui:save-sample",
+        "backend:add_sample"
+      ]
+    },
+    {
+      "id": "scan_isolates",
+      "title": "Scan an isolate input folder",
+      "description": "List eligible isolate subfolders under a local input root and keep their displayed order.",
+      "domain": "Samples",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [
+        {
+          "name": "input_folder",
+          "type": "string",
+          "required": false,
+          "description": "Absolute local Windows or Linux folder path."
+        }
+      ],
+      "context": [
+        "A readable input root supplied now or in this chat."
+      ],
+      "effects": "Reads folder names and records the scan in the chat. A scan does not register samples.",
+      "confirmation": "Lucy asks for the folder path when it is missing.",
+      "verification": "Uses the current directory listing and rejects an incomplete scan.",
+      "examples": [
+        "Scan /data/reads"
+      ],
+      "tests": [
+        "tests/test_isolate_assistant.py::test_scan_match_and_open",
+        "tests/test_lucy_dialogue.py::test_scanned_folder_and_registered_list_are_distinct"
+      ]
+    },
+    {
+      "id": "select_isolate",
+      "title": "Select an isolate",
+      "description": "Choose a registered isolate or scanned folder by name, isolate number or displayed position.",
+      "domain": "Samples",
+      "operation": "select",
+      "route": null,
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [
+        {
+          "name": "selector",
+          "type": "string",
+          "required": true,
+          "description": "An exact name, identifier or displayed row number."
+        }
+      ],
+      "context": [
+        "Current workspace register or active scan.",
+        "A positional selection uses the most recently displayed list."
+      ],
+      "effects": "Remembers the selected ID and resumes an active plan when present.",
+      "confirmation": "Lucy asks which candidate to use when the identifier matches more than one.",
+      "verification": "A bare row number resolves against the earlier display order. Explicit isolate numbers match real IDs.",
+      "examples": [
+        "Use isolate 8",
+        "Number 3 in the list"
+      ],
+      "tests": [
+        "tests/test_lucy_dialogue.py::test_exact_numbered_shortlist_uses_visible_position_and_preserves_plan",
+        "tests/test_lucy_dialogue.py::test_numbered_registered_list_uses_displayed_name_not_digits"
+      ]
+    },
+    {
+      "id": "recall_isolate",
+      "title": "Recall the selected isolate",
+      "description": "Name the isolate previously selected in this chat.",
+      "domain": "Samples",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [],
+      "context": [
+        "Current chat selection or previous selection in that chat."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads the remembered selection and says when the conversation has none.",
+      "examples": [
+        "Which isolate did I select earlier?"
+      ],
+      "tests": [
+        "tests/test_lucy_dialogue.py::test_create_followup_recalls_selection_and_answers_questions"
+      ]
+    },
+    {
+      "id": "plan_assembly",
+      "title": "Plan a HybAs assembly",
+      "description": "Prepare a new assembly from reads, resolve the isolate, and discuss read mode, CPU and memory before saving.",
+      "domain": "Runs",
+      "operation": "prepare",
+      "route": "plan_assembly",
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [
+        {
+          "name": "isolate",
+          "type": "string",
+          "required": false,
+          "description": "Exact isolate ID or selection from the current numbered list."
+        },
+        {
+          "name": "read_mode",
+          "type": "string",
+          "required": false,
+          "description": "Use the registered read mode when available.",
+          "enum": [
+            "illumina_only",
+            "ont_only",
+            "hybrid"
+          ]
+        },
+        {
+          "name": "cores",
+          "type": "integer",
+          "required": false,
+          "description": "Whole number of CPU cores for this draft."
+        },
+        {
+          "name": "memory_mb",
+          "type": "integer",
+          "required": false,
+          "description": "Memory budget for this draft. An explicit unit in the request is converted to MB."
+        }
+      ],
+      "context": [
+        "A registered isolate or a scan from a local input folder."
+      ],
+      "effects": "Updates the unsaved plan in the conversation.",
+      "confirmation": "Lucy asks about missing inputs and waits for a separate instruction to save.",
+      "verification": "Verifies the selected ID and uses the registered mode and current workspace resource defaults where available.",
+      "examples": [
+        "I want to assemble isolate 1",
+        "Use 8 cores and 16 GiB"
+      ],
+      "tests": [
+        "tests/test_lucy_dialogue.py::test_assembly_planning_uses_known_reads_and_waits_for_save",
+        "tests/test_lucy_dialogue.py::test_planned_resources_survive_until_explicit_save"
+      ]
+    },
+    {
+      "id": "save_hybas_draft",
+      "title": "Save a HybAs draft",
+      "description": "Save a new HybAs run record, its configuration and frozen inputs without leaving the chat.",
+      "domain": "Runs",
+      "operation": "write",
+      "route": null,
+      "source": "src/bactologix/lucy_actions.py:handle",
+      "inputs": [
+        {
+          "name": "isolate",
+          "type": "string",
+          "required": false,
+          "description": "Exact isolate ID or selection from the current numbered list."
+        },
+        {
+          "name": "read_mode",
+          "type": "string",
+          "required": false,
+          "description": "Use the registered read mode when available.",
+          "enum": [
+            "illumina_only",
+            "ont_only",
+            "hybrid"
+          ]
+        },
+        {
+          "name": "cores",
+          "type": "integer",
+          "required": false,
+          "description": "Whole number of CPU cores for this draft."
+        },
+        {
+          "name": "memory_mb",
+          "type": "integer",
+          "required": false,
+          "description": "Memory budget for this draft. An explicit unit in the request is converted to MB."
+        }
+      ],
+      "context": [
+        "An installed, supported HybAs source.",
+        "Identified input files and read mode."
+      ],
+      "effects": "Creates a durable run ID visible under Runs. A previously unregistered scanned isolate is registered with the successful draft.",
+      "confirmation": "An explicit create request is sufficient once the inputs are clear. An unsaved plan waits for approval to save.",
+      "verification": "Returns the stored run ID. Native input checks, atomic registration and message receipts guard retries and partial failures.",
+      "examples": [
+        "Create a HybAs draft for isolate008QC",
+        "Save draft"
+      ],
+      "tests": [
+        "tests/test_lucy_actions.py::test_saved_draft_survives_restart_and_replay",
+        "tests/test_lucy_actions.py::test_new_folder_is_registered_only_after_draft_is_saved"
+      ]
+    },
+    {
+      "id": "select_hybas_output",
+      "title": "Choose a saved HybAs assembly",
+      "description": "Find eligible saved HybAs assemblies for BaSIS and choose the originating run.",
+      "domain": "Runs",
+      "operation": "select",
+      "route": null,
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [
+        {
+          "name": "isolate",
+          "type": "string",
+          "required": false,
+          "description": "Exact isolate ID or selection from the current numbered list."
+        },
+        {
+          "name": "source_run_id",
+          "type": "string",
+          "required": false,
+          "description": "Optional exact source run ID."
+        }
+      ],
+      "context": [
+        "Completed, unarchived HybAs runs with compatible output."
+      ],
+      "effects": "Retains the selected source in the conversation and resumes an active BaSIS draft request.",
+      "confirmation": "Where multiple versions fit, Lucy asks for the intended source.",
+      "verification": "Filters against the workspace output adapter and rechecks the selected source against the current list.",
+      "examples": [
+        "List available saved assemblies",
+        "Use the AWARE assembly for isolate 8"
+      ],
+      "tests": [
+        "tests/test_isolate_assistant.py::test_saved_output_selection_preserves_versions",
+        "tests/test_lucy_dialogue.py::test_numbered_saved_output_removed_between_turns_never_shifts_the_selection"
+      ]
+    },
+    {
+      "id": "save_basis_draft",
+      "title": "Save a BaSIS draft from a HybAs output",
+      "description": "Create a BaSIS draft that uses the selected HybAs run’s compatible annotations.",
+      "domain": "Runs",
+      "operation": "write",
+      "route": null,
+      "source": "src/bactologix/lucy_actions.py:handle",
+      "inputs": [
+        {
+          "name": "source_run_id",
+          "type": "string",
+          "required": false,
+          "description": "Selected eligible HybAs output."
+        },
+        {
+          "name": "cores",
+          "type": "integer",
+          "required": false,
+          "description": "Whole number of CPU cores for this draft."
+        },
+        {
+          "name": "memory_mb",
+          "type": "integer",
+          "required": false,
+          "description": "Memory budget for this draft. An explicit unit in the request is converted to MB."
+        }
+      ],
+      "context": [
+        "Installed BaSIS source and one eligible HybAs parent."
+      ],
+      "effects": "Creates a durable BaSIS run with recorded links to its source run and input.",
+      "confirmation": "An explicit draft creation request is required.",
+      "verification": "Checks the selected source again and verifies that the saved draft retains its actual parent.",
+      "examples": [
+        "Create a BaSIS draft for isolate 8 from the saved HybAs assembly"
+      ],
+      "tests": [
+        "tests/test_lucy_actions.py::test_changed_output_and_draft_rollback"
+      ]
+    },
+    {
+      "id": "list_saved_drafts",
+      "title": "List current saved drafts",
+      "description": "List unarchived drafts and checked runs, across the workspace or for one isolate.",
+      "domain": "Runs",
+      "operation": "read",
+      "route": "list_drafts",
+      "source": "src/bactologix/lucy_run_lookup.py:answer",
+      "inputs": [
+        {
+          "name": "isolate",
+          "type": "string",
+          "required": false,
+          "description": "Registered ID, isolate number or a reference to the selected isolate. A number in a reply chooses from Lucy’s displayed shortlist."
+        }
+      ],
+      "context": [
+        "Workspace run register, visibility records and job history."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads the current state of saved runs and their jobs. Choosing an isolate resumes the draft lookup. Asking to list them again rechecks the same scope.",
+      "examples": [
+        "Do I have any drafts waiting?",
+        "Show my drafts for isolate 1"
+      ],
+      "tests": [
+        "tests/test_lucy_run_lookup.py::test_inventory_resumes_after_numbered_selection",
+        "tests/test_lucy_run_lookup.py::test_semantic_lookup_retains_sample_filter_and_reads_current_draft_state"
+      ]
+    },
+    {
+      "id": "list_isolate_runs",
+      "title": "List runs for an isolate",
+      "description": "List current unarchived runs and their states for a named isolate, keeping the lookup active during disambiguation.",
+      "domain": "Runs",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_run_lookup.py:answer",
+      "inputs": [
+        {
+          "name": "isolate",
+          "type": "string",
+          "required": true,
+          "description": "Exact ID or isolate number."
+        }
+      ],
+      "context": [
+        "Registered samples and current saved runs."
+      ],
+      "effects": "Reads runs and remembers the selected isolate.",
+      "confirmation": "Lucy asks which isolate to use when several match.",
+      "verification": "Reads live run IDs and statuses after resolving the displayed choice.",
+      "examples": [
+        "Check current runs for isolate 1"
+      ],
+      "tests": [
+        "tests/test_lucy_run_lookup.py::test_inventory_resumes_after_numbered_selection"
+      ]
+    },
+    {
+      "id": "draft_status",
+      "title": "Check the last draft’s status",
+      "description": "Look up the state or location of the run saved or selected in this conversation.",
+      "domain": "Runs",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [],
+      "context": [
+        "Current chat has a saved run ID."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads the run, archive state and current jobs. Reports a missing record explicitly.",
+      "examples": [
+        "What is the status of my last draft?"
+      ],
+      "tests": [
+        "tests/test_lucy_answers.py::test_local_model_selects_facts_and_never_supplies_a_success_message",
+        "tests/test_browser_lucy.py::test_an_earlier_draft_link_selects_its_run_for_the_next_turn"
+      ]
+    },
+    {
+      "id": "hybas_results",
+      "title": "Find existing HybAs results",
+      "description": "List isolates with discoverable HybAs products and show their locations. Filters can narrow the list to known final assemblies, reports, registered isolates, visibility or supported run states.",
+      "domain": "Results",
+      "operation": "read",
+      "route": "hybas_results",
+      "source": "src/bactologix/lucy_results.py:answer",
+      "inputs": [
+        {
+          "name": "product",
+          "type": "string",
+          "required": false,
+          "description": "Product category.",
+          "enum": [
+            "assembly",
+            "report"
+          ]
+        },
+        {
+          "name": "registered_only",
+          "type": "boolean",
+          "required": false,
+          "description": "Limit to currently registered isolates."
+        },
+        {
+          "name": "visibility",
+          "type": "string",
+          "required": false,
+          "description": "Optional run visibility.",
+          "enum": [
+            "current",
+            "archived"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "description": "Supported run status.",
+          "enum": [
+            "completed",
+            "running",
+            "queued",
+            "failed"
+          ]
+        }
+      ],
+      "context": [
+        "Run and sample records, accessible product locations, report editions and recorded deliveries."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Checks recognized files and supported archive contents and distinguishes missing files from inaccessible locations.",
+      "examples": [
+        "Which isolates have HybAs results?",
+        "Where are those results stored?"
+      ],
+      "tests": [
+        "tests/test_lucy_results.py::test_verified_deliveries_and_registered_manual_copies",
+        "tests/test_lucy_results.py::test_missing_and_unavailable_paths_remain_distinct"
+      ]
+    },
+    {
+      "id": "draft_settings",
+      "title": "Explain settings for a saved draft or plan",
+      "description": "Explain available settings against the actual draft configuration, platform and pipeline source, or the currently active plan.",
+      "domain": "Settings",
+      "operation": "read",
+      "route": "draft_settings",
+      "source": "src/bactologix/lucy_settings_advice.py:answer",
+      "inputs": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": false,
+          "description": "Saved run ID. Lucy can also use the run selected in the conversation."
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false,
+          "description": "Optional settings or pipeline option to discuss."
+        }
+      ],
+      "context": [
+        "Selected saved draft or a current unsaved assembly plan."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Uses the frozen configuration for a saved run and current settings for a plan. Qualifies advice when the installed source cannot be verified.",
+      "examples": [
+        "What settings can I change for this draft?",
+        "Which polishing options apply to this draft?"
+      ],
+      "tests": [
+        "tests/test_lucy_settings_advice.py::test_saved_draft_advice_reads_frozen_record_and_platform",
+        "tests/test_lucy_settings_advice.py::test_current_plan_and_explicit_saved_run_are_distinct"
+      ]
+    },
+    {
+      "id": "explain_workspace",
+      "title": "Ask about the selected isolate or workflow settings",
+      "description": "Answer workspace questions about the selected input folder, read mode, saved compute settings or supported editor guidance.",
+      "domain": "Settings",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_answers.py:answer",
+      "inputs": [
+        {
+          "name": "question",
+          "type": "string",
+          "required": true,
+          "description": "Workspace question in natural language."
+        }
+      ],
+      "context": [
+        "Conversation and workspace facts when the question refers to a specific record."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads facts from workspace records and uses editor help for explanations. Local model explanations are checked against their cited help excerpts.",
+      "examples": [
+        "What read type is my selected isolate?",
+        "What does hybrid mode mean?"
+      ],
+      "tests": [
+        "tests/test_lucy_answers.py::test_read_mode_followup_explains_registered_mode_without_model",
+        "tests/test_lucy_answers.py::test_unsupported_quote_or_action_claim_falls_back_to_editor_help"
+      ]
+    },
+    {
+      "id": "preview_draft_changes",
+      "title": "Preview supported edits to a saved HybAs draft",
+      "description": "Preview AWARE off, Illumina-only Polypolish, or both for one supported editable draft.",
+      "domain": "Settings",
+      "operation": "prepare",
+      "route": null,
+      "source": "src/bactologix/lucy_saved_draft.py:answer",
+      "inputs": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": false,
+          "description": "Saved run ID. Lucy can also use the run selected in the conversation."
+        },
+        {
+          "name": "operations",
+          "type": "array",
+          "required": true,
+          "description": "Requested supported edit operations."
+        }
+      ],
+      "context": [
+        "A current editable HybAs draft with a supported frozen pipeline revision."
+      ],
+      "effects": "Stages a preview in the chat for the existing run ID.",
+      "confirmation": "The user must separately ask to save before the configuration changes.",
+      "verification": "Validates the complete change against the frozen source, selected inputs and native editor. Rejects unsupported or inconsistent combinations.",
+      "examples": [
+        "Turn off AWARE",
+        "Use Polypolish only"
+      ],
+      "tests": [
+        "tests/test_lucy_draft_settings.py::test_guards_preserve_all_settings",
+        "tests/test_lucy_saved_draft.py::test_unmatched_clauses_cannot_stage_a_partial_edit"
+      ]
+    },
+    {
+      "id": "apply_draft_changes",
+      "title": "Save edits to the same draft",
+      "description": "Apply a previewed configuration change to the saved run that was reviewed.",
+      "domain": "Settings",
+      "operation": "write",
+      "route": null,
+      "source": "src/bactologix/lucy_draft_settings.py:save",
+      "inputs": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": false,
+          "description": "Saved run ID. Lucy can also use the run selected in the conversation."
+        }
+      ],
+      "context": [
+        "The chat contains an edit preview and its original revision signature."
+      ],
+      "effects": "Saves a new configuration revision in place. The run ID and frozen inputs stay the same.",
+      "confirmation": "An explicit save or apply instruction commits the preview.",
+      "verification": "Checks the original signature and refuses stale edits. A repeat of the same applied revision is recognized.",
+      "examples": [
+        "Save draft",
+        "Apply these changes"
+      ],
+      "tests": [
+        "tests/test_lucy_draft_settings.py::test_stale_preview_fails_without_overwriting_other_changes",
+        "tests/test_lucy_draft_settings.py::test_legacy_in_place_edit_is_atomic_and_idempotent"
+      ]
+    },
+    {
+      "id": "discard_draft_changes",
+      "title": "Discard a pending edit preview",
+      "description": "Clear the current edit preview for a saved draft.",
+      "domain": "Settings",
+      "operation": "cancel",
+      "route": null,
+      "source": "src/bactologix/lucy_saved_draft.py:answer",
+      "inputs": [],
+      "context": [
+        "An unsaved edit preview."
+      ],
+      "effects": "Drops the chat preview and leaves the saved run intact.",
+      "confirmation": "The explicit discard instruction is sufficient.",
+      "verification": "Returns the ID of the draft whose pending changes were discarded.",
+      "examples": [
+        "Discard changes"
+      ],
+      "tests": [
+        "tests/test_lucy_saved_draft.py::test_scoped_edits_and_save_reuse_current_draft"
+      ]
+    },
+    {
+      "id": "cancel_plan",
+      "title": "Cancel a pending assembly request",
+      "description": "Clear the unfinished chat request and its temporary settings.",
+      "domain": "Runs",
+      "operation": "cancel",
+      "route": null,
+      "source": "src/bactologix/lucy_dialogue.py:reply",
+      "inputs": [],
+      "context": [
+        "Pending draft, selection or planning question."
+      ],
+      "effects": "Clears the pending state for this conversation.",
+      "confirmation": "The cancellation request is sufficient.",
+      "verification": "Returns the updated conversation context without submitting a workflow.",
+      "examples": [
+        "Never mind"
+      ],
+      "tests": [
+        "tests/test_lucy_dialogue.py::test_action_boundaries"
+      ]
+    },
+    {
+      "id": "validate_run",
+      "title": "Validate a saved run",
+      "description": "Request a native dry-run for the selected saved run.",
+      "domain": "Jobs",
+      "operation": "submit",
+      "route": null,
+      "source": "src/bactologix/lucy_run_lifecycle.py:answer",
+      "inputs": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": false,
+          "description": "Saved run ID. Lucy can also use the run selected in the conversation."
+        }
+      ],
+      "context": [
+        "One identified, unarchived saved run and its current workspace controls.",
+        "A native validation action is available."
+      ],
+      "effects": "A confirmed native action may queue a workflow job. Lucy reports the observed job state.",
+      "confirmation": "Requires an explicit request and approval of the particular native job action.",
+      "verification": "Checks run state, blocking conditions and the native control. Verifies run ID, requested action and returned job ID before reporting submission.",
+      "examples": [
+        "Validate run"
+      ],
+      "tests": [
+        "tests/test_lucy_run_lifecycle.py::test_saved_run_target_and_validation_gates",
+        "tests/test_lucy_run_lifecycle.py::test_action_receipt_is_bound_to_run_operation_and_job"
+      ],
+      "native_refs": [
+        "ui:dry-run",
+        "backend:workflow"
+      ]
+    },
+    {
+      "id": "check_environments",
+      "title": "Check run environments",
+      "description": "Request a native environment check for the validated saved run.",
+      "domain": "Jobs",
+      "operation": "submit",
+      "route": null,
+      "source": "src/bactologix/lucy_run_lifecycle.py:answer",
+      "inputs": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": false,
+          "description": "Saved run ID. Lucy can also use the run selected in the conversation."
+        }
+      ],
+      "context": [
+        "One identified, unarchived saved run and its current workspace controls.",
+        "Native validation is current."
+      ],
+      "effects": "A confirmed native action may queue a workflow job. Lucy reports the observed job state.",
+      "confirmation": "Requires an explicit request and approval of the particular native job action.",
+      "verification": "Checks run state, blocking conditions and the native control. Verifies run ID, requested action and returned job ID before reporting submission.",
+      "examples": [
+        "Check environments for my saved draft"
+      ],
+      "tests": [
+        "tests/test_lucy_run_lifecycle.py::test_saved_run_target_and_validation_gates",
+        "tests/test_lucy_run_lifecycle.py::test_action_receipt_is_bound_to_run_operation_and_job"
+      ],
+      "native_refs": [
+        "ui:check-run-environments",
+        "backend:workflow"
+      ]
+    },
+    {
+      "id": "execute_run",
+      "title": "Start or resume a saved run",
+      "description": "Request execution of the selected run through its current native workflow control.",
+      "domain": "Jobs",
+      "operation": "submit",
+      "route": null,
+      "source": "src/bactologix/lucy_run_lifecycle.py:answer",
+      "inputs": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": false,
+          "description": "Saved run ID. Lucy can also use the run selected in the conversation."
+        }
+      ],
+      "context": [
+        "One identified, unarchived saved run and its current workspace controls.",
+        "Native validation is current."
+      ],
+      "effects": "A confirmed native action may queue a workflow job. Lucy reports the observed job state.",
+      "confirmation": "Requires an explicit request and approval of the particular native job action.",
+      "verification": "Checks run state, blocking conditions and the native control. Verifies run ID, requested action and returned job ID before reporting submission.",
+      "examples": [
+        "Start the saved run"
+      ],
+      "tests": [
+        "tests/test_lucy_run_lifecycle.py::test_saved_run_target_and_validation_gates",
+        "tests/test_lucy_run_lifecycle.py::test_action_receipt_is_bound_to_run_operation_and_job"
+      ],
+      "native_refs": [
+        "ui:run",
+        "backend:workflow"
+      ]
+    },
+    {
+      "id": "list_controls",
+      "title": "List controls on the active screen",
+      "description": "List available control labels from the active Bactologix page or dialog.",
+      "domain": "Workspace",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_control_planner.py:next_step",
+      "inputs": [],
+      "context": [
+        "Current native workspace surface."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Lists the captured available controls and omits disabled or manual-only controls.",
+      "examples": [
+        "Show available actions"
+      ],
+      "tests": [
+        "tests/test_lucy_control_planner.py::test_screen_reads_after_navigation_and_available_actions"
+      ]
+    },
+    {
+      "id": "read_view",
+      "title": "Read visible screen content",
+      "description": "Read relevant visible text from the active screen, report, run status or log.",
+      "domain": "Workspace",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_view_answer.py:answer",
+      "inputs": [
+        {
+          "name": "section",
+          "type": "string",
+          "required": false,
+          "description": "Screen or visible section to read."
+        }
+      ],
+      "context": [
+        "Current visible view matches the requested information."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Quotes captured app text only when the page or named source matches.",
+      "examples": [
+        "Read this page",
+        "Summarize this log"
+      ],
+      "tests": [
+        "tests/test_lucy_view_answer.py::test_read_log_quotes_actual_text_and_requires_a_matching_view"
+      ]
+    },
+    {
+      "id": "read_control",
+      "title": "Read a form value",
+      "description": "Read a named field or control from the current workspace screen.",
+      "domain": "Workspace",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_workspace.py:route",
+      "inputs": [
+        {
+          "name": "control",
+          "type": "string",
+          "required": true,
+          "description": "Visible control label and, when needed, its row or run identifier."
+        }
+      ],
+      "context": [
+        "A uniquely identifiable readable native control."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads the current captured field value. Sensitive manual fields stay outside the planner.",
+      "examples": [
+        "What is the Sample ID?"
+      ],
+      "tests": [
+        "tests/test_lucy_control_planner.py::test_offline_control_grounding"
+      ]
+    },
+    {
+      "id": "click_control",
+      "title": "Open a page or activate a native control",
+      "description": "Use one available native button, tab, link or navigation control at a time.",
+      "domain": "Workspace",
+      "operation": "click",
+      "route": null,
+      "source": "src/bactologix/lucy_control_planner.py:next_step",
+      "inputs": [
+        {
+          "name": "control",
+          "type": "string",
+          "required": true,
+          "description": "Visible control label and, when needed, its row or run identifier."
+        }
+      ],
+      "context": [
+        "Active native surface with a visible control and, for repeated labels, its target scope."
+      ],
+      "effects": "Navigates or activates the selected native app action.",
+      "confirmation": "Consequential actions use the native confirmation bound to the reviewed target. Lucy asks about ambiguous labels.",
+      "verification": "Rechecks the control and surface before activation, and observes the actual outcome before another step.",
+      "examples": [
+        "Go to Samples",
+        "Click Add sample"
+      ],
+      "tests": [
+        "tests/test_lucy_control_planner.py::test_enumerated_model_steps_and_observed_result",
+        "tests/test_browser_lucy_control_binding.py::test_native_surface_confirmation_and_inputs"
+      ]
+    },
+    {
+      "id": "set_control",
+      "title": "Set a native field or option",
+      "description": "Enter a requested field value, choose an available option, or set the state of a visible switch.",
+      "domain": "Workspace",
+      "operation": "set",
+      "route": null,
+      "source": "src/bactologix/lucy_control_planner.py:next_step",
+      "inputs": [
+        {
+          "name": "control",
+          "type": "string",
+          "required": true,
+          "description": "Visible control label and, when needed, its row or run identifier."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "A literal field entry, offered option or on/off instruction."
+        }
+      ],
+      "context": [
+        "Active editable control with a unique label and target."
+      ],
+      "effects": "Updates the native form. Committing the form is a separate action when the native UI requires it.",
+      "confirmation": "Uses the native control’s confirmation rules. Sensitive or human-only fields follow their dedicated handling.",
+      "verification": "Checks the actual control type, permitted option and value, then observes the resulting form.",
+      "examples": [
+        "Set Read mode to Illumina only",
+        "Turn advanced settings on"
+      ],
+      "tests": [
+        "tests/test_lucy_control_planner.py::test_offline_control_grounding",
+        "tests/test_lucy_control_planner.py::test_duplicate_labels_disabled_select_and_manual_controls"
+      ]
+    },
+    {
+      "id": "confirm_control",
+      "title": "Confirm or cancel a reviewed native action",
+      "description": "Approve or cancel Lucy’s pending native action after reviewing its target and settings.",
+      "domain": "Workspace",
+      "operation": "confirm",
+      "route": null,
+      "source": "src/bactologix/ui/lucy_flow.js:createLucyFlow",
+      "inputs": [],
+      "context": [
+        "A pending native confirmation shown in Lucy."
+      ],
+      "effects": "Approval permits that reviewed action to continue. Cancelling drops the proposal.",
+      "confirmation": "The explicit reply must follow the current review.",
+      "verification": "The live binding rechecks the target and reviewed state. An earlier queued yes or changed form cannot authorize the action.",
+      "examples": [
+        "Yes, proceed",
+        "Cancel"
+      ],
+      "tests": [
+        "tests/test_lucy_flow.py::test_queued_yes_revalidation_and_no_double_apply"
+      ]
+    },
+    {
+      "id": "acknowledge_control",
+      "title": "Enter a native acknowledgement",
+      "description": "Supply the literal acknowledgement for a specifically labelled manual review field through Lucy.",
+      "domain": "Workspace",
+      "operation": "set",
+      "route": null,
+      "source": "src/bactologix/ui/lucy_controls.js:createLucyControls",
+      "inputs": [
+        {
+          "name": "control",
+          "type": "string",
+          "required": true,
+          "description": "Visible control label and, when needed, its row or run identifier."
+        },
+        {
+          "name": "literal",
+          "type": "string",
+          "required": true,
+          "description": "Exact typed acknowledgement or explicit named checkbox instruction."
+        }
+      ],
+      "context": [
+        "Visible acknowledgement field on the current review screen."
+      ],
+      "effects": "Enters the user-supplied acknowledgement through the native review field.",
+      "confirmation": "Requires the literal instruction from the user. A later submission still follows the button’s confirmation rules.",
+      "verification": "The app checks the exact label and live binding and refuses generated acknowledgements and sensitive fields.",
+      "examples": [
+        "Check “I understand”"
+      ],
+      "tests": [
+        "tests/test_browser_lucy_control_binding.py::test_native_surface_confirmation_and_inputs"
+      ]
+    }
+  ]
+}

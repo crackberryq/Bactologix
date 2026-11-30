@@ -1,3 +1,9 @@
+## 0.1.0a167.dev1 — Browse Lucy’s command catalogue in a centered chat window
+
+Lucy opens in the center of the Bactologix browser with the workspace’s rounded corners and shadow. Long conversations scroll inside the window and the workspace keeps its size when you open or close chat.
+
+Ask “Show the command catalogue” or “Search the catalogue for drafts.” Conversational entries describe required context, inputs, effects and how to check the outcome. Feature guides answer questions such as “How do I check my environments?” and identify the native controls and results to look for. Draft lookups retain the requested isolate through numbered selections and follow-up questions. The native inventory identifies the controls, pages and backend actions in this build. Developers can export the catalogue and model-callable schemas with `bactologix-dev catalogue --json` and `--tools`. The local planner can use a different installed Ollama model and a configurable context window.
+
 ## 0.1.0a166.dev1 — Find saved drafts and current runs in Lucy
 
 Ask about waiting drafts from any page. Choosing an isolate from a numbered shortlist completes the original current-runs lookup.

@@ -1,6 +1,8 @@
 """Read local folder names and propose candidates for a reviewed HybAs draft."""
 import base64
+from dataclasses import dataclass
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -18,37 +20,99 @@ def folders(store, root):
             re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}', row['name'])]
 
 
-def local_json(prompt):
-    payload = json.dumps(dict(model='gemma4:e2b', stream=False, think=False, keep_alive=0,
-        options={'temperature': 0, 'num_ctx': 4096}, format='json',
-        prompt=prompt))
-    endpoint = 'http://127.0.0.1:11434/api/generate'
+DEFAULT_MODEL = 'gemma4:e2b'
+DEFAULT_CONTEXT = 4096
+MAX_CONTEXT = 131072
+# Ollama model names and optional namespaces/tags. An endpoint, an absolute
+# path or shell syntax is never accepted as a model selector.
+_MODEL_NAME = re.compile(r'(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/){0,2}[a-zA-Z0-9][a-zA-Z0-9._-]*(?::[a-zA-Z0-9][a-zA-Z0-9._-]*)?')
+
+
+@dataclass(frozen=True)
+class ModelSettings:
+    model: str
+    context_tokens: int
+    unavailable_reason: str = ''
+
+    @property
+    def enabled(self):
+        return not self.unavailable_reason
+
+    @property
+    def prompt_bytes(self):
+        # An estimate for packing the prompt before Ollama applies its own
+        # tokenizer. Reserve room for a response and cap serialized UI data.
+        return min(196608, (self.context_tokens - 512) * 3)
+
+
+def model_settings():
+    name = os.environ.get('BACTOLOGIX_LUCY_MODEL', DEFAULT_MODEL).strip()
+    if name.lower() == 'off':
+        return ModelSettings('off', DEFAULT_CONTEXT, 'Local model assistance is turned off.')
+    if (len(name) > 200 or not _MODEL_NAME.fullmatch(name)
+            or re.search(r'(?:^|[/:._-])cloud(?:$|[/:._-])', name, re.I)):
+        return ModelSettings('', DEFAULT_CONTEXT, 'Set BACTOLOGIX_LUCY_MODEL to an installed local model name.')
+    context = os.environ.get('BACTOLOGIX_LUCY_CONTEXT_TOKENS', str(DEFAULT_CONTEXT)).strip()
+    if not re.fullmatch(r'[0-9]{1,6}', context) or not DEFAULT_CONTEXT <= int(context) <= MAX_CONTEXT:
+        return ModelSettings(name, DEFAULT_CONTEXT, 'Set BACTOLOGIX_LUCY_CONTEXT_TOKENS to a number from 4096 to 131072.')
+    return ModelSettings(name, int(context))
+
+
+def _ollama_post(endpoint, data):
+    # The endpoint is selected by the caller from two fixed local routes.
+    url = 'http://127.0.0.1:11434/api/' + endpoint
+    payload = json.dumps(data)
     ps = shutil.which('powershell.exe')
+    if ps:
+        # Ollama is on Windows loopback while the desktop backend runs in WSL.
+        command = "$ErrorActionPreference='Stop';$body=[Console]::In.ReadToEnd();(Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri '" + url + "' -Method Post -ContentType 'application/json' -Body $body).Content"
+        result = subprocess.run([ps, '-NoProfile', '-NonInteractive', '-EncodedCommand',
+            base64.b64encode(command.encode('utf-16-le')).decode()], input=payload,
+            text=True, capture_output=True, check=True, timeout=95).stdout
+    else:
+        with urlopen(Request(url, payload.encode(), {'Content-Type': 'application/json'}), timeout=90) as response:
+            result = response.read(1000000)
+    return json.loads(result)
+
+
+def local_json(prompt):
+    settings = model_settings()
+    if not settings.enabled:
+        raise ValueError(settings.unavailable_reason)
+    if len(prompt.encode('utf-8')) > settings.prompt_bytes:
+        raise ValueError('This request exceeds the configured local model context budget.')
+    data = dict(model=settings.model, stream=False, keep_alive=0, truncate=False, format='json', prompt=prompt,
+                options={'temperature': 0, 'num_ctx': settings.context_tokens})
     try:
-        if ps:
-            # Ollama is on Windows loopback while the desktop backend runs in WSL.
-            command = "$ErrorActionPreference='Stop';$body=[Console]::In.ReadToEnd();(Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri '" + endpoint + "' -Method Post -ContentType 'application/json' -Body $body).Content"
-            result = subprocess.run([ps, '-NoProfile', '-NonInteractive', '-EncodedCommand',
-                base64.b64encode(command.encode('utf-16-le')).decode()], input=payload,
-                text=True, capture_output=True, check=True, timeout=95).stdout
+        # An alias on a local Ollama server can point to a cloud model. Check
+        # user-selected models before including any workspace data in a request.
+        if settings.model == DEFAULT_MODEL:
+            data['think'] = False
         else:
-            with urlopen(Request(endpoint, payload.encode(), {'Content-Type': 'application/json'}), timeout=90) as response:
-                result = response.read(1000000)
-        return json.loads(json.loads(result)['response'])
-    except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError) as exc:
+            details = _ollama_post('show', {'model': settings.model})
+            if (not isinstance(details, dict) or not details or details.get('error')
+                    or details.get('remote_model') or details.get('remote_host')):
+                raise ValueError('Select a model installed locally in Ollama.')
+            thinking = details.get('thinking') or {}
+            if isinstance(thinking, dict) and False in (thinking.get('values') or []):
+                data['think'] = False
+        return json.loads(_ollama_post('generate', data)['response'])
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError, AttributeError) as exc:
         raise ValueError('The local Ollama model could not answer.') from exc
 
 
 def ask_model(names, question, subject='folder names'):
     prompt = (f'Suggest matching {subject} from this JSON. Return {{"names":[]}} for no match. '
               'Include every plausible match. ' + json.dumps({'folders': names, 'request': question}))
+    if len(prompt.encode('utf-8')) > model_settings().prompt_bytes:
+        raise ValueError('Narrow the candidate list before asking the local model.')
     try:
         suggested = local_json(prompt)['names']
         if not isinstance(suggested, list):
             raise ValueError()
         return [name for name in names if name in suggested]
     except (ValueError, KeyError, TypeError) as exc:
-        raise ValueError('Gemma could not answer. Choose a scanned folder or check that Windows Ollama is running.') from exc
+        raise ValueError('Lucy could not match that wording. Choose a scanned folder or check your local Ollama model.') from exc
 
 
 def resolve(names, question):
@@ -115,6 +179,4 @@ def saved_matches(rows, question):
     if not rest.strip() or not options:
         return list(options)
     labels = {f"{i}. {r['sample']} | {r['label']}": key for i,(key,r) in enumerate(options.items(),1)}
-    if sum(map(len,labels)) > 9500:
-        raise ValueError('Narrow the search to one isolate before asking Gemma.')
     return [labels[label] for label in ask_model(list(labels), question, 'saved assembly descriptions')]

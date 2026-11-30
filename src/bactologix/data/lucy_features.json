@@ -1,0 +1,427 @@
+{
+  "schema_version": 1,
+  "features": [
+    {
+      "id": "feature:job-queue",
+      "title": "Activity and the job queue",
+      "domain": "Activity",
+      "description": "Inspect queued work and job logs, pause dispatch, hold an individual waiting job, or change its place in the queue.",
+      "context": [
+        "Open Activity. Select the exact job for hold, release, ordering or log requests.",
+        "The global pause applies to the next eligible job. A job already running continues."
+      ],
+      "effects": "Pause and resume change the queue state. Hold and release affect the selected job. Releasing it leaves a global pause in effect.",
+      "confirmation": "Use the enabled queue or job control. Bactologix checks its current revision before accepting the change.",
+      "verification": "Read the queue banner, waiting order and selected job state in Activity. Read the job log for execution progress.",
+      "native_refs": [
+        "page:jobs",
+        "ui:job-log",
+        "ui:pause-queue",
+        "ui:resume-queue",
+        "ui:hold-job",
+        "ui:release-job",
+        "ui:queue-up",
+        "ui:queue-down",
+        "backend:queue_control"
+      ],
+      "examples": [
+        "How do I pause the queue while the current job finishes?",
+        "Where can I see the log for this job?"
+      ],
+      "topics": [
+        "activity",
+        "job queue",
+        "queue",
+        "job log"
+      ]
+    },
+    {
+      "id": "feature:storage-cleanup",
+      "title": "Storage measurement and cleanup",
+      "domain": "Storage",
+      "description": "Inspect storage use, measure selected roots, review eligible cleanup items and look up a cleanup receipt.",
+      "context": [
+        "Open Storage to measure usage. Include external locations only if selected for the scan.",
+        "Select specific cleanup targets and open their preview. The preview identifies blocked or protected items."
+      ],
+      "effects": "Measurement records disk usage. Executing an eligible cleanup plan removes the reviewed targets.",
+      "confirmation": "Execution requires the current signed plan, an acknowledgement, and the exact confirmation text shown in the preview.",
+      "verification": "Read the measurement timestamp and scope. For cleanup, inspect the receipt and job outcome for the selected plan.",
+      "native_refs": [
+        "page:storage",
+        "ui:scan-storage",
+        "ui:preview-cleanup",
+        "ui:cleanup-review-protected",
+        "ui:execute-cleanup",
+        "ui:cleanup-receipt",
+        "backend:execute_storage_cleanup"
+      ],
+      "examples": [
+        "Where can I check disk usage?",
+        "How do I review what a cleanup would remove?"
+      ],
+      "topics": [
+        "storage",
+        "disk usage",
+        "disk space",
+        "cleanup"
+      ]
+    },
+    {
+      "id": "feature:environments",
+      "title": "Installation and run environment checks",
+      "domain": "Pipelines",
+      "description": "Check, install or repair selected environments for an installation, or check environments for an individual saved run.",
+      "context": [
+        "For installation maintenance, open Pipelines & databases and the environment dialog for the correct installation. Select the environment rows and operation.",
+        "For a run-specific check, select its saved run and use the environment check in that run."
+      ],
+      "effects": "The installation action queues a check, install or repair job. Each operation uses the installation and environments submitted by the form.",
+      "confirmation": "Opening the dialog lets you review its scope. Its action button submits the selected operation.",
+      "verification": "Follow the returned job in Activity. Inspect its final status and log to see which environments passed, failed or changed.",
+      "native_refs": [
+        "page:install",
+        "page:run",
+        "ui:setup-check-environments",
+        "ui:check-environments",
+        "ui:install-environments",
+        "ui:repair-environments",
+        "ui:check-run-environments",
+        "ui:job-log",
+        "backend:manage_environments"
+      ],
+      "examples": [
+        "How do I check the environments for this installation?",
+        "What is the difference between a run check and repairing environments?"
+      ],
+      "topics": [
+        "environment",
+        "environments"
+      ]
+    },
+    {
+      "id": "feature:database-locations",
+      "title": "Database discovery, downloads and saved paths",
+      "domain": "Pipelines",
+      "description": "Find local database installations, check a candidate folder, prepare supported databases, and choose paths for future runs.",
+      "context": [
+        "Choose the pipeline and database resource in Pipelines & databases. A scan may include an extra folder.",
+        "Preparation depends on the active installation and resource. The card shows whether download is available."
+      ],
+      "effects": "Scanning lists candidates. Check location inspects a candidate. Saving changes pipeline defaults. Updating an existing draft uses its own preview and apply action.",
+      "confirmation": "A download opens a preparation dialog with destination and resource settings. A saved-draft change requires reviewing the selected runs and applying the signed plan.",
+      "verification": "Inspect the card's layout check, selected path and saved status. For preparation, follow the job. For an existing draft, inspect its saved resource paths.",
+      "native_refs": [
+        "page:install",
+        "ui:scan-databases",
+        "ui:check-database",
+        "ui:download-database",
+        "ui:start-database-download",
+        "ui:save-databases",
+        "ui:review-run-databases",
+        "ui:apply-run-databases"
+      ],
+      "examples": [
+        "How do I locate an existing database on another disk?",
+        "Where can I update database paths for saved drafts?"
+      ],
+      "topics": [
+        "database locations",
+        "database paths",
+        "database defaults",
+        "database downloads",
+        "databases",
+        "database folder"
+      ]
+    },
+    {
+      "id": "feature:reports",
+      "title": "Results, reports, outputs and methods",
+      "domain": "Results",
+      "description": "Open an existing report, inspect a run's tool outputs and methods, download HTML, or regenerate an eligible report from saved evidence.",
+      "context": [
+        "Use Results & reports for registered reports or open the target run's result controls.",
+        "Regeneration availability depends on the selected run, report target and saved inputs."
+      ],
+      "effects": "Reading outputs and downloading an existing report use saved files. Confirming regeneration queues a report job with the reviewed input, evidence and renderer identities.",
+      "confirmation": "Preview regeneration first. Submit the regenerate control only when the preview is available for the intended run and target.",
+      "verification": "Check the report or output listing for the chosen run. For regeneration, follow the specific job in Activity and open the resulting report after success.",
+      "native_refs": [
+        "page:reports",
+        "ui:open-report",
+        "ui:download-report",
+        "ui:output-files",
+        "ui:open-methods",
+        "ui:preview-report-refresh",
+        "ui:confirm-report-refresh",
+        "backend:regenerate_report"
+      ],
+      "examples": [
+        "How can I see all tool outputs for this run?",
+        "Where are the methods and downloadable reports?"
+      ],
+      "topics": [
+        "results and reports",
+        "reports",
+        "methods",
+        "tool outputs",
+        "regenerate a report"
+      ]
+    },
+    {
+      "id": "feature:compare-saved-runs",
+      "title": "Compare saved run configurations",
+      "domain": "Comparisons",
+      "description": "Compare configuration values and provenance across two to four saved runs, filter the differences and download all rows.",
+      "context": [
+        "Select two to four saved runs in Comparisons and choose a reference run.",
+        "Changing the selection or a saved configuration requires a fresh comparison."
+      ],
+      "effects": "Compare configurations reads the saved settings. Download refreshes the comparison and exports its complete rows and full values.",
+      "confirmation": "Choose Compare configurations to generate the view. Use the separate download control to export it.",
+      "verification": "Check the run IDs, reference, configuration hashes and number of changed rows in the comparison. The exported JSON includes rows hidden by filters.",
+      "native_refs": [
+        "page:comparisons",
+        "ui:compare-selected",
+        "ui:compare-configurations",
+        "ui:download-comparison",
+        "backend:compare_saved_runs"
+      ],
+      "examples": [
+        "Where do I compare the settings of two saved runs?",
+        "Can I export the full configuration comparison?"
+      ],
+      "topics": [
+        "comparisons",
+        "compare configurations",
+        "compare the settings",
+        "configuration comparison"
+      ]
+    },
+    {
+      "id": "feature:pipeline-sequences",
+      "title": "Multi-step pipeline sequences",
+      "domain": "Sequences",
+      "description": "Build a sequence from ordered pipeline steps and selected isolates, save its draft, then manage eligible sequence work.",
+      "context": [
+        "Start in Pipeline sequences. The editor collects steps, per-step settings and isolates.",
+        "Once saved, select the sequence and inspect its current state before choosing start, hold, release or resume."
+      ],
+      "effects": "Saving records the draft or eligible membership edits. Starting requests work for the saved sequence. Hold, release and resume act on its current plan.",
+      "confirmation": "Use the editor's save control and the saved sequence's separate start control. Stop and delete have specific review dialogs tied to the selected revision.",
+      "verification": "Inspect the saved sequence, its status and per-isolate steps. Check the corresponding job status for actual progress.",
+      "native_refs": [
+        "page:sequences",
+        "ui:new-sequence",
+        "ui:sequence-add-step",
+        "ui:sequence-add-isolate",
+        "ui:save-sequence",
+        "ui:sequence-start",
+        "ui:sequence-hold",
+        "ui:sequence-release",
+        "ui:sequence-resume"
+      ],
+      "examples": [
+        "Where can I save a sequence of pipelines?",
+        "How do I put a saved sequence on hold?"
+      ],
+      "topics": [
+        "pipeline sequences",
+        "sequence of pipelines",
+        "saved sequence",
+        "sequence editor"
+      ]
+    },
+    {
+      "id": "feature:sample-import",
+      "title": "Sample registration and table import",
+      "domain": "Samples",
+      "description": "Add one sample or preview a table containing sample identifiers, input folders and read modes for bulk registration.",
+      "context": [
+        "Use Samples to open the registration form or sample table import. Supply the workspace paths for the intended records."
+      ],
+      "effects": "Preview table checks the supplied rows. Import reviewed samples submits the reviewed table and preview token to the sample register.",
+      "confirmation": "Review the preview and its row feedback before importing. A modified table needs a matching new preview.",
+      "verification": "Inspect the import result and the Samples register for the expected sample IDs. Lucy can also list the registered samples.",
+      "native_refs": [
+        "page:samples",
+        "ui:new-sample",
+        "ui:save-sample",
+        "ui:sample-template",
+        "ui:preview-samples",
+        "ui:import-samples",
+        "backend:import_samples"
+      ],
+      "examples": [
+        "How do I import a table of samples?",
+        "Where is the sample registration template?"
+      ],
+      "topics": [
+        "sample import",
+        "bulk import",
+        "import samples",
+        "sample table",
+        "table of samples",
+        "registration template"
+      ]
+    },
+    {
+      "id": "feature:isolate-export",
+      "title": "Copy and verify an isolate export",
+      "domain": "Samples",
+      "description": "Preview a selected isolate's export destination, start its copy and verification, and inspect the export receipt.",
+      "context": [
+        "Open the exact isolate, choose the export destination type and path, then request a preview."
+      ],
+      "effects": "Copy & verify uses the current eligible plan. The export receipt records the outcome of the copy.",
+      "confirmation": "Inspect the preview for blocked items and confirm the destination. The copy action requires the matching plan ID and token.",
+      "verification": "Open the export receipt for the selected job, refresh it while work is active, and check the reported destination and outcome.",
+      "native_refs": [
+        "page:samples",
+        "ui:isolate-export",
+        "ui:preview-isolate-export",
+        "ui:start-isolate-export",
+        "ui:isolate-export-receipt",
+        "ui:refresh-isolate-export-receipt",
+        "ui:open-isolate-export"
+      ],
+      "examples": [
+        "How do I export one isolate to a folder?",
+        "Where can I check an isolate export receipt?"
+      ],
+      "topics": [
+        "isolate export",
+        "export an isolate",
+        "export one isolate",
+        "export receipt",
+        "export destination"
+      ]
+    },
+    {
+      "id": "feature:compute-defaults",
+      "title": "Hardware detection and pipeline compute defaults",
+      "domain": "Settings",
+      "description": "Review hardware and set a pipeline's default CPU cores, memory, GPU mode and applicable swap allowance.",
+      "context": [
+        "Choose the pipeline and its hardware or compute settings. Hardware detection supplies the current machine snapshot.",
+        "Use the run's editor for changes limited to an individual draft."
+      ],
+      "effects": "Detect again refreshes hardware evidence. Save compute defaults writes the chosen pipeline settings with the current hardware and settings revisions.",
+      "confirmation": "Inspect the target pipeline and the proposed values before Save compute defaults. An eligible preset also uses the current hardware identity.",
+      "verification": "Read the saved pipeline defaults from its compute controls. Inspect an existing run separately to check the resources saved with that run.",
+      "native_refs": [
+        "page:install",
+        "ui:open-compute-hardware",
+        "ui:detect-hardware",
+        "ui:calculate-swap",
+        "ui:save-pipeline-compute",
+        "ui:pipeline-power-preset",
+        "backend:save_compute_defaults"
+      ],
+      "examples": [
+        "Where can I change the default memory per pipeline?",
+        "How do I refresh the hardware detection?"
+      ],
+      "topics": [
+        "hardware",
+        "hardware detection",
+        "compute defaults",
+        "default memory",
+        "default cpu",
+        "swap allowance"
+      ]
+    },
+    {
+      "id": "feature:notifications",
+      "title": "Notifications and desktop alerts",
+      "domain": "Workspace",
+      "description": "Review notification history and preferences, mark items read, and check whether the browser can show a desktop alert.",
+      "context": [
+        "Open Notifications in the taskbar. Desktop alerts use this browser's permission and local enabled state."
+      ],
+      "effects": "Saving writes job, review, update and automatic-check preferences. Mark all read updates recorded notifications. Send test alert asks the browser to show an example.",
+      "confirmation": "Use Save preferences for changes to notification categories. Enabling desktop alerts can prompt for browser permission.",
+      "verification": "Reopen Notifications to see saved preferences and read status. Observe the desktop test alert in this browser while Bactologix is open.",
+      "native_refs": [
+        "ui:notifications",
+        "ui:notifications-save",
+        "ui:notifications-test",
+        "ui:notifications-read-all",
+        "ui:notifications-desktop-on",
+        "backend:save_notification_settings"
+      ],
+      "examples": [
+        "Where do I turn desktop alerts on?",
+        "How do I test my notifications?"
+      ],
+      "topics": [
+        "notifications",
+        "notification preferences",
+        "desktop alerts",
+        "desktop alert"
+      ]
+    },
+    {
+      "id": "feature:application-updates",
+      "title": "Find and install Bactologix updates",
+      "domain": "Workspace",
+      "description": "Open the application update catalogue, refresh available releases and queue an eligible release for the current installation channel.",
+      "context": [
+        "Open Update Bactologix. Inspect the release version and availability. The updater checks the selected release ID and version against the fetched catalogue."
+      ],
+      "effects": "Refresh updates the release listing. Installing queues an application update job for the selected release.",
+      "confirmation": "Select an available version from the active channel and use its install control. Release discovery and installation are separate actions.",
+      "verification": "Follow the application update job in Activity. After reopening Bactologix, verify the installed version in the application.",
+      "native_refs": [
+        "ui:app-updates",
+        "ui:refresh-app-releases",
+        "ui:install-app-release",
+        "page:jobs",
+        "backend:refresh_app_releases",
+        "backend:update_app"
+      ],
+      "examples": [
+        "Where do I review the available Bactologix updates?",
+        "Where can I check the status of my Bactologix update?"
+      ],
+      "topics": [
+        "application update",
+        "application updates",
+        "bactologix update",
+        "bactologix updates",
+        "update catalogue"
+      ]
+    },
+    {
+      "id": "feature:support-snapshot",
+      "title": "Review and export a diagnostic snapshot",
+      "domain": "Support",
+      "description": "Prepare a support summary for the current workspace, optionally add a specific job log, and review the text before downloading or sharing it.",
+      "context": [
+        "Open Get support and choose the exact job if a log is needed. Generate the preview and inspect the editable text."
+      ],
+      "effects": "Preview builds a diagnostic summary. Download exports the reviewed text or ZIP. The separate ChatGPT action copies the reviewed text and opens ChatGPT.",
+      "confirmation": "The review acknowledgement and a valid preview are required for download and for the copy-and-open action.",
+      "verification": "Inspect the reviewed preview and resulting download. The ChatGPT action opens a browser tab where the researcher controls submission.",
+      "native_refs": [
+        "ui:get-support",
+        "ui:generate-support",
+        "ui:support-download-txt",
+        "ui:support-download-zip",
+        "ui:support-chat",
+        "backend:support_preview"
+      ],
+      "examples": [
+        "Where can I prepare a diagnostic snapshot?",
+        "How can I export a selected job log for support?"
+      ],
+      "topics": [
+        "diagnostic snapshot",
+        "support summary",
+        "get support",
+        "for support",
+        "support snapshot"
+      ]
+    }
+  ]
+}
