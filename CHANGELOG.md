@@ -1,3 +1,7 @@
+## 0.1.0a161.dev1 — Lucy workspace assistant
+
+- Open Lucy beside Notifications from any workspace page. The assistant keeps the last selected isolate during the session and includes the saved HybAs assembly chooser for BaSIS.
+
 ## 0.1.0a160.dev1 — Select a saved HybAs assembly for BaSIS
 
 In Samples → Isolate assistant, choose saved assemblies by isolate, AWARE configuration, polishing and date. Review the source before opening the normal BaSIS draft editor.
