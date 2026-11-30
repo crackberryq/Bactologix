@@ -239,11 +239,11 @@ class Store:
             db.execute("INSERT INTO items VALUES ('settings',?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body",
                        ('active-' + item['tool'], json.dumps(key)))
 
-    def submit(self, kind, payload, *, expected_draft_generation=None):
+    def submit(self, kind, payload, *, expected_draft_generation=None, preflight_chain=None):
         with (exclusive(self) if kind in {'storage_cleanup', 'factory_reset'} else activity(self)):
-            return self._submit(kind, payload, expected_draft_generation)
+            return self._submit(kind, payload, expected_draft_generation, preflight_chain)
 
-    def _submit(self, kind, payload, expected_draft_generation):
+    def _submit(self, kind, payload, expected_draft_generation, preflight_chain=None):
         from . import disk_stop
         jid = identifier("job")
         blocked = disk_stop.snapshot(self)
@@ -255,6 +255,14 @@ class Store:
             payload = {**payload, 'storage_stop_id': blocked['id']}
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if preflight_chain:
+                existing = db.execute("SELECT body FROM items WHERE kind='run_preflight_chains' AND id=?",
+                                      (preflight_chain['id'],)).fetchone()
+                if existing:
+                    receipt = json.loads(existing[0])
+                    if (receipt['run_id'], receipt['generation']) != (payload['run_id'], expected_draft_generation):
+                        raise ValueError('This submission belongs to another run revision.')
+                    return receipt['jobs'][0]
             owner = os.environ.get('BACTOLOGIX_DESKTOP_SESSION')
             if owner:
                 import time
@@ -304,13 +312,18 @@ class Store:
                        (json.loads(row[0]).get('tool'), json.loads(row[0]).get('resource')) ==
                        (payload.get('tool'), payload.get('resource')) for row in active):
                     raise ValueError("This database download is already queued or running")
-            db.execute("INSERT INTO jobs(id,kind,payload,status,created) VALUES (?,?,?,'queued',?)",
-                       (jid, kind, json.dumps(payload), now()))
-            if owner:
-                db.execute("INSERT INTO items VALUES ('job_owners',?,?)", (jid, json.dumps(owner)))
+            entries = [(jid, payload)]
+            if preflight_chain:
+                from .run_preflight_chain import jobs
+                entries = jobs(db, preflight_chain, json.loads(run[0]), jid)
             position = max(db.execute('SELECT COALESCE(MAX(position),0) FROM job_queue').fetchone()[0],
-                           db.execute('SELECT MAX(rowid) FROM jobs').fetchone()[0]) + 1
-            db.execute('INSERT INTO job_queue VALUES (?,?,0)', (jid, position))
+                           db.execute('SELECT COALESCE(MAX(rowid),0) FROM jobs').fetchone()[0]) + 1
+            for n, (job_id, body) in enumerate(entries):
+                db.execute("INSERT INTO jobs(id,kind,payload,status,created) VALUES (?,?,?,'queued',?)",
+                           (job_id, kind, json.dumps(body), now()))
+                if owner:
+                    db.execute("INSERT INTO items VALUES ('job_owners',?,?)", (job_id, json.dumps(owner)))
+                db.execute('INSERT INTO job_queue VALUES (?,?,0)', (job_id, position+n))
         return jid
 
     def jobs(self):
@@ -363,6 +376,13 @@ class Store:
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             from .queue import control
+            db.execute("""UPDATE jobs AS waiting SET status='cancelled',cancel=1,finished=?,
+                          error='A step in this run chain failed, was interrupted or was cancelled.'
+                          WHERE waiting.status='queued' AND json_extract(waiting.payload,'$.preflight_chain') IS NOT NULL
+                          AND EXISTS (SELECT 1 FROM items AS chain, json_each(chain.body,'$.jobs') AS member
+                                      JOIN jobs AS step ON step.id=member.value
+                                      WHERE chain.kind='run_preflight_chains' AND chain.id=json_extract(waiting.payload,'$.preflight_chain')
+                                        AND (step.status IN ('failed','interrupted','cancelled') OR step.cancel=1))""", (now(),))
             if stop:
                 eligibility = "j.kind='storage_cleanup' AND json_extract(j.payload,'$.storage_stop_id')=?"
                 parameter = stop.get('id')
@@ -371,6 +391,9 @@ class Store:
                 parameter = control(db)['paused']
             row = db.execute("SELECT j.id FROM jobs j LEFT JOIN job_queue q ON q.job_id=j.id "
                              "WHERE j.status='queued' AND j.cancel=0 AND COALESCE(q.held,0)=0 "
+                             "AND (json_extract(j.payload,'$.preflight_after') IS NULL OR EXISTS "
+                             "(SELECT 1 FROM jobs prior WHERE prior.id=json_extract(j.payload,'$.preflight_after') "
+                             "AND prior.status='succeeded' AND prior.cancel=0)) "
                              f"AND {eligibility} ORDER BY COALESCE(q.position,j.rowid),j.rowid LIMIT 1",
                              (parameter,)).fetchone()
             if not row:

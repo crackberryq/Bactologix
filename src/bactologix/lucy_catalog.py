@@ -6,11 +6,13 @@ import json
 import re
 
 from . import __version__
+from .lucy_native_catalog import enrich_native
+from .lucy_read_hints import REPORT_ROUTES, RESOURCE_ROUTES
 
 
 # Permissions are code. Adding text to the catalogue never grants model access.
 ROUTES = frozenset({'count_samples', 'add_samples', 'hybas_results', 'plan_assembly',
-                    'draft_settings', 'list_drafts'})
+                    'draft_settings', 'list_drafts', *REPORT_ROUTES, *RESOURCE_ROUTES})
 GROUPS = {
     'ui_actions': ('ui', 'Native UI action'),
     'backend_commands': ('backend', 'Backend command'),
@@ -18,6 +20,31 @@ GROUPS = {
     'ui_action_families': ('family', 'Native UI action family'),
     'ui_fields': ('field', 'Native UI field'),
     'dialogs': ('dialog', 'Native dialog'),
+    'dynamic_sites': ('site', 'Dynamic source site'),
+}
+# Type names can be used directly by a researcher or by the command-line interface.
+TYPE_NAMES = {
+    'commands': ('conversational commands', 'chat commands', 'commands', 'command'),
+    'features': ('feature guides', 'guides', 'guide', 'features'),
+    'ui_actions': ('native controls', 'ui controls', 'native ui actions', 'ui actions', 'controls', 'buttons'),
+    'backend_commands': ('backend commands', 'backend requests', 'backend operations', 'backend'),
+    'ui_fields': ('form fields', 'native fields', 'fields'),
+    'navigation': ('workspace pages', 'pages', 'navigation'),
+    'dialogs': ('native dialogs', 'dialogs', 'windows'),
+    'ui_action_families': ('action families', 'control families', 'families'),
+    'dynamic_sites': ('dynamic source sites', 'dynamic sites', 'source sites'),
+}
+COVERAGE_LABELS = {
+    'internal_reference': 'Internal backend reference',
+    'unavailable': 'Unavailable in this build',
+    'conversation_linked': 'Native entry linked to a conversational command',
+    'live_control': 'Control requires the current native view',
+    'live_page': 'Page requires workspace navigation',
+    'live_dialog': 'Dialog requires a current target or entry point',
+    'runtime_family': 'Control family resolved at runtime',
+    'dynamic_source_site': 'Dynamic expression resolved at runtime',
+    'human_input': 'Manual input in the native workspace',
+    'assistant_interface': 'Lucy chat interface',
 }
 PAGE_SIZE = 8
 
@@ -43,36 +70,59 @@ def inventory():
     return _read('lucy_native_inventory.json')
 
 
+@cache
+def native_catalogue():
+    """Attach semantic records to the source evidence; never infer an executable binding."""
+    native = inventory()
+    descriptions = enrich_native(native, commands(), features())
+    rows = {}
+    for group, (prefix, _) in GROUPS.items():
+        for entry in native[group]:
+            name = entry.get('id') or entry['prefix']
+            identifier = f'{prefix}:{name}'
+            rows[identifier] = {**entry, **descriptions[identifier], 'id': identifier, 'type': group}
+    return rows
+
+
+@cache
+def coverage():
+    by_type = {group: Counter() for group in GROUPS}
+    by_kind = Counter()
+    for row in native_catalogue().values():
+        by_type[row['type']][row['coverage']] += 1
+        by_kind[row['coverage']] += 1
+    return {
+        'types': {'commands': len(commands()), 'features': len(features()),
+                  **{group: len(inventory()[group]) for group in GROUPS}},
+        'commands_with_handler_and_test_references': sum(bool(c.get('source') and c.get('tests')) for c in commands()),
+        'model_routes': len(_by_route()),
+        'native_entries_by_evidence': dict(sorted(by_kind.items())),
+        'native_evidence_by_type': {group: dict(sorted(counts.items())) for group, counts in by_type.items()},
+        'evidence_labels': COVERAGE_LABELS,
+    }
+
+
 def export():
     return {'schema_version': 1, 'app_version': __version__, 'commands': commands(),
-            'features': features(), 'native_inventory': inventory()}
+            'features': features(), 'native_inventory': inventory(),
+            'native_catalogue': native_catalogue(), 'coverage_summary': coverage()}
 
 
 def _terms(value):
     return {w.rstrip('s') if len(w) > 3 else w for w in re.findall(r'[a-z0-9]+', value.lower())}
 
 
-def _labels(row):
-    labels = row.get('labels') or []
-    return [s for s in labels if isinstance(s, str) and s]
-
-
-def _native_title(row):
-    return row.get('label') or next(iter(_labels(row)), None) or row['id'].replace('-', ' ').replace('_', ' ')
+def _keywords(query):
+    return _terms(query) - {'the', 'with', 'and', 'for', 'a', 'an', 'to', 'of', 'i', 'can', 'how', 'do',
+                            'in', 'what', 'my', 'me', 'on', 'at', 'is', 'are', 'we', 'our', 'command'}
 
 
 @cache
 def _index():
-    rows = {}
-    for spec in commands():
-        rows[spec['id']] = ('Lucy command', spec)
-    for guide in features():
-        rows[guide['id']] = ('Feature guide', guide)
-    for key, (prefix, kind) in GROUPS.items():
-        for native in inventory().get(key, []):
-            identifier = native.get('id') or native.get('prefix')
-            if identifier:
-                rows[f'{prefix}:{identifier}'] = (kind, {**native, 'id': identifier})
+    rows = {row['id']: ('Lucy command', row) for row in commands()}
+    rows.update({row['id']: ('Feature guide', row) for row in features()})
+    for identifier, row in native_catalogue().items():
+        rows[identifier] = (GROUPS[row['type']][1], row)
     return rows
 
 
@@ -82,29 +132,73 @@ def has_entry(identifier):
 
 def entry_heading(identifier):
     kind, row = _index()[identifier]
-    return f'{identifier} · {_title(kind, row)} · {kind}'
+    return f'{identifier} · {row["title"]} · {kind}'
 
 
-def _title(kind, row):
-    return row['title'] if kind in {'Lucy command', 'Feature guide'} else _native_title(row)
+def _domains(row):
+    return [row['domain']] if 'domain' in row else row['domains']
 
 
-def search(query):
-    """Rank exact identifiers, titles and domains before examples and aliases."""
+@cache
+def areas():
+    return sorted({area for _, row in _index().values() for area in _domains(row)}, key=str.casefold)
+
+
+def group_for(name):
+    norm = name.strip().casefold().replace('_', ' ')
+    return next((g for g, names in TYPE_NAMES.items() if norm == g.replace('_', ' ') or norm in names), None)
+
+
+@cache
+def _search_documents():
+    docs = {}
+    for identifier, (_, row) in _index().items():
+        names = [row['title'], identifier.partition(':')[2] or identifier,
+                 *row.get('labels', []), *row.get('aliases', [])]
+        primary = _terms(' '.join(names))
+        searchable = ' '.join([row.get('intent', row.get('description', '')),
+                               *row.get('examples', []), *row.get('topics', []),
+                               *_domains(row), *row.get('parameters', [])])
+        # Native labels use “download” for exported files. Include the user's ordinary
+        # wording in discovery and keep it below an exact label in the rank.
+        alternate = {'export'} if 'download' in primary else set()
+        docs[identifier] = (primary, primary | alternate | _terms(searchable),
+                            [_keywords(s) for s in names if s.strip()],
+                            {_normalized(s) for s in names if s.strip()},
+                            primary | alternate | _terms(row.get('intent', row.get('description', ''))))
+    return docs
+
+
+def _normalized(text):
+    return ' '.join(re.findall(r'[a-z0-9]+', text.casefold()))
+
+
+def browse(group='', area=''):
+    """Stable inventory order for browsing, with explicit scope and no workspace side effects."""
+    area = area.strip().casefold()
+    return [identifier for identifier, (kind, row) in _index().items()
+            if (not group or group == row.get('type') or
+                (group == 'commands' and kind == 'Lucy command') or (group == 'features' and kind == 'Feature guide'))
+            and (not area or any(d.casefold() == area for d in _domains(row)))]
+
+
+def search(query, *, group='', area=''):
+    """Rank qualified IDs, labels and natural aliases before descriptions and examples."""
     query = query.strip().casefold()
-    words = _terms(query) - {'the', 'with', 'and', 'for', 'a', 'command'}
+    words = _keywords(query)
     if not words:
         return []
     matches = []
-    for identifier, (kind, row) in _index().items():
-        title = _title(kind, row)
-        primary = _terms(' '.join((identifier, title, row.get('domain', ''))))
-        secondary = _terms(' '.join([row.get('description', ''), *_labels(row),
-                                     *row.get('examples', []), *row.get('topics', [])]))
+    documents = _search_documents()
+    phrase = _normalized(query)
+    for identifier in browse(group, area):
+        primary, all_words, name_sets, names, intent_terms = documents[identifier]
         if identifier.casefold() == query:
-            score = 100
-        elif words <= (primary | secondary):
-            score = len(words & primary) * 6 + int(kind in {'Lucy command', 'Feature guide'}) * 3 + int(query in title.casefold()) * 3
+            score = 10000
+        elif words <= all_words:
+            score = (100 * (phrase in names) + 50 * (words in name_sets)
+                     + 5 * (words <= intent_terms) + 10 * len(words & primary) + 3 * int(':' not in identifier or identifier.startswith('feature:'))
+                     + int(identifier.startswith('ui:')))
         else:
             continue
         matches.append((-score, identifier))
@@ -151,41 +245,45 @@ def tool_schemas():
             for name, spec in sorted(_by_route().items())]
 
 
-@cache
-def _native_hints():
-    hints = {}
-    for row in inventory().get('ui_actions', []):
-        labels = _labels(row)
-        if labels:
-            hints[row['id']] = ' / '.join(dict.fromkeys(labels))[:180]
-    for guide in features():
-        for ref in guide['native_refs']:
-            if ref.startswith('ui:'):
-                action = ref[3:]
-                # Keep the individual action visible when supplying its feature context.
-                label = hints.get(action, action.replace('-', ' '))
-                hints[action] = f'{label} ({guide["title"]})'[:180]
-    for spec in commands():
-        for ref in spec.get('native_refs', []):
-            if ref.startswith('ui:'):
-                hints[ref[3:]] = spec['description'][:180]
-    return hints
-
-
 def native_hint(action_id):
-    return _native_hints().get(action_id)
+    """Short advisory text for an observed control. The native capture still owns its ID."""
+    if not isinstance(action_id, str):
+        return None
+    identifier = action_id if ':' in action_id else 'ui:' + action_id
+    row = native_catalogue().get(identifier)
+    if row is None:
+        for family in inventory()['ui_action_families']:
+            if identifier.startswith('ui:' + family['prefix']):
+                row = native_catalogue()['family:' + family['prefix']]
+                break
+    if row is None:
+        return None
+    return ' '.join([row['intent'], *row.get('aliases', [])]).strip()[:180]
+
+
+def coverage_text():
+    data = coverage()
+    counts = data['types']
+    lines = [f"Catalogue coverage · Bactologix {__version__}",
+             f"{data['commands_with_handler_and_test_references']} conversational commands cite their implementation and tests. "
+             f"{data['model_routes']} are registered model routes. {counts['features']} guides describe workflows.",
+             "Native inventory by type"]
+    lines.extend(f"{TYPE_NAMES[group][0].capitalize()} · {counts[group]}" for group in GROUPS)
+    lines.append("Evidence for native entries")
+    lines.extend(f"{COVERAGE_LABELS.get(key, key)} · {count}"
+                 for key, count in data['native_entries_by_evidence'].items())
+    lines.append('Source counts describe this build. Actual availability depends on the selected item and active view.')
+    return '\n'.join(lines)
 
 
 def overview():
-    domains = Counter(s['domain'] for s in commands())
-    native = inventory()
+    counts = coverage()['types']
     return (f'Lucy command catalogue · Bactologix {__version__}\n'
-            f'{len(commands())} conversational commands across {len(domains)} areas and {len(features())} feature guides. '
-            f'The source inventory also indexes {len(native["ui_actions"])} native UI actions '
-            f'and {len(native["backend_commands"])} backend commands.\n'
-            + 'Areas: ' + ', '.join(sorted(domains)) + '.\n'
-            'Try “List catalogue commands”, “List feature guides”, “Search the catalogue for drafts”, '
-            'or “How do I check my environments?”.')
+            f'{counts["commands"]} conversational commands, {counts["features"]} feature guides, '
+            f'{counts["ui_actions"]} native UI actions and {counts["backend_commands"]} backend commands.\n'
+            + 'Areas: ' + ', '.join(areas()) + '.\n'
+            'Try “List catalogue commands”, “List native controls in Storage”, “Show catalogue coverage”, '
+            '“Search the catalogue for drafts”, or “How do I check my environments?”.')
 
 
 def describe(identifier):
@@ -193,7 +291,7 @@ def describe(identifier):
     if not record:
         return f'No catalogue entry has the ID “{identifier}”. Try searching the catalogue by task.'
     kind, row = record
-    lines = [f'{_title(kind, row)} · {identifier}', kind]
+    lines = [f'{row["title"]} · {identifier}', kind]
     if kind == 'Lucy command':
         lines.extend([row['description'], 'Context: ' + ' '.join(row['context'])] if row['context'] else [row['description']])
         for arg in row['inputs']:
@@ -203,55 +301,122 @@ def describe(identifier):
             lines.append(f'{label}: {row[key]}')
         lines.extend('Try: ' + x for x in row['examples'][:3])
         lines.append('Source: ' + row['source'])
+        lines.append('Test references: ' + ', '.join(row['tests']))
+        lines.append('Model route: ' + (row['route'] or 'Handled by the conversation or current native control.'))
     elif kind == 'Feature guide':
         lines.extend([row['description'], *row['context'], row['effects'], row['confirmation'], row['verification'],
                       'These actions use the controls available for the selected item in the native workspace.',
                       'Related entries: ' + ', '.join(row['native_refs'])])
     else:
-        lines.append('This is a source inventory entry. Lucy checks the controls available in your current view before acting.'
-                     if kind != 'Backend command' else 'Bactologix handles this operation internally. Its identifier is for reference.')
-        for label, key in [('Control labels', 'labels'), ('Observed request fields', 'payload_fields'), ('Backend requests', 'backend_requests')]:
+        lines.extend([row['intent'], 'Area: ' + ', '.join(_domains(row)),
+                      'Coverage: ' + COVERAGE_LABELS.get(row['coverage'], row['coverage'])])
+        for label, key in [('Where', 'scope'), ('Target', 'target'), ('Available when', 'eligibility'),
+                           ('Effect', 'effect'), ('Confirmation', 'confirmation'), ('Check the result', 'verification')]:
+            lines.append(f'{label}: {row[key]}')
+        for name, explanation in row.get('parameter_descriptions', {}).items():
+            lines.append(f'Input {name}: {explanation}')
+        for label, key in [('Control labels', 'labels'), ('Input types', 'field_types'), ('Choices', 'choices'),
+                           ('Observed request fields', 'payload_fields'), ('Backend requests', 'backend_requests'),
+                           ('Possible job types', 'job_types'), ('Observed response fields', 'response_fields'),
+                           ('Recorded responses', 'response_notes'), ('Implementation calls', 'implementation_calls'),
+                           ('Related entries', 'related')]:
             if row.get(key):
                 lines.append(label + ': ' + ', '.join(row[key]))
+        lines.extend('Example: ' + example for example in row['examples'][:3])
         if row.get('sources'):
             lines.append('Source: ' + ', '.join(row['sources'][:4]))
     return '\n'.join(lines)
 
 
-def _listing(query, offset):
-    matches = search(query) if query else [row['id'] for row in commands()]
+def _listing(query, offset, group='', area=''):
+    matches = search(query, group=group, area=area) if query else browse(group or ('' if area else 'commands'), area)
     if not matches:
-        return f'No catalogue entries match “{query}”. Try a page name or a task such as “drafts”.', None
+        subject = query or ' '.join([TYPE_NAMES[group][0] if group else 'entries', 'in', area]).strip()
+        return f'No catalogue entries match “{subject}”. Try a page name or a task such as “drafts”.', None
     if offset >= len(matches):
         return 'There are no further catalogue entries in this list.', None
     page = matches[offset:offset + PAGE_SIZE]
-    heading = f'{len(matches)} catalogue entries' + (f' matching “{query}”' if query else '')
+    heading = f'{len(matches)} ' + (TYPE_NAMES[group][0] if group else 'catalogue entries')
+    if area:
+        heading += f' in {area}'
+    if query:
+        heading += f' matching “{query}”'
     lines = [heading + f' · {offset + 1}–{offset + len(page)}']
     for identifier in page:
         lines.append(entry_heading(identifier))
     next_page = offset + len(page)
     if next_page < len(matches):
         lines.append('Say “more commands” for the next page.')
-    lines.append('Say “explain command” followed by an ID for details.')
+    lines.append('Ask what a listed control does, or say “explain command” followed by its ID.')
     return '\n'.join(lines), next_page if next_page < len(matches) else None
 
 
-def _feature_question(text):
-    """Answer explicit how-to questions using an unambiguous curated topic."""
-    question = ' '.join(re.findall(r'[a-z0-9]+', text.casefold()))
-    if not re.match(r'^(?:(?:how|where) (?:do|can|should) (?:i|we) |what can (?:i|we) do (?:in|with|on) )', question):
-        return None
-    # Draft-specific guidance can depend on the run's read mode and saved settings.
+def _how_to(text):
+    """Keep workspace questions with the live handlers and answer general questions from the catalogue."""
+    question = _normalized(text)
     if re.search(r'\b(?:this|my|the current) draft\b|\band then\b', question):
         return None
-    words = ' ' + question + ' '
-    matches = [guide for guide in features()
-               if any(' ' + topic + ' ' in words for topic in guide['topics'])]
-    if len(matches) != 1:
+    field_question = re.fullmatch(r'(?:what can (?:i|we) enter (?:for|in)|'
+                                  r'(?:what|which) (?:values|options|choices) are (?:allowed|available|valid) for|'
+                                  r'where (?:is|can i find)) (?:the )?(.+?)(?: field)?', question)
+    if field_question:
+        query = field_question[1]
+        keys = [key for key in search(query, group='ui_fields') if _keywords(query) in _search_documents()[key][2]]
+        if len(keys) == 1:
+            return describe(keys[0])
+    match = re.fullmatch(r'(?:how|where) (?:do|can|should) (?:i|we) (.+)|'
+                         r'what can (?:i|we) do (?:in|with|on) (.+)|'
+                         r'what does (.+?) do|(?:explain|describe) (?:the )?(.+?) (?:button|control|field)', question)
+    if not match:
         return None
-    guide = matches[0]
-    return '\n\n'.join([guide['title'], ' '.join(guide['context']), guide['effects'],
-                        guide['confirmation'], guide['verification']])
+    query = next(part for part in match.groups() if part)
+    target_type = 'ui_fields' if re.search(r'\bfield(?: do)?$', question) else 'ui_actions'
+    query = re.sub(r' (?:button|control|field)$', '', query)
+    words = ' ' + question + ' '
+    guides = [guide for guide in features() if any(' ' + topic + ' ' in words for topic in guide['topics'])]
+    query_words = _keywords(query)
+    documents = _search_documents()
+    # An area match can help someone browse. By itself it does not establish
+    # that a control performs the operation in their question.
+    controls = [key for key in search(query, group=target_type) if query_words <= documents[key][4]]
+    exact = [key for key in controls if query_words in documents[key][2]]
+    if len(guides) == 1 and not (match[3] or match[4]):
+        guide = guides[0]
+        return '\n\n'.join([guide['title'], ' '.join(guide['context']), guide['effects'],
+                                guide['confirmation'], guide['verification']])
+    if len(exact) == 1:
+        return describe(exact[0])
+    # If the name is shared, let the reader choose among actual controls; this is help only.
+    if controls and (len(query_words) > 1 or match[3] or match[4]):
+        if len(controls) == 1:
+            return describe(controls[0])
+        return 'Matching catalogue entries\n' + '\n'.join(entry_heading(key) for key in controls[:5])
+    return None
+
+
+def _browse_request(text):
+    """Accept native inventory requests without diverting questions about controls on the active screen."""
+    request = _normalized(text)
+    match = re.fullmatch(r'(?:list|show|browse)(?: me)? (?:all |the |your )?(.+)|'
+                         r'(?:what|which) (.+?) (?:are available|are there|can i browse)(.*)', request)
+    if not match:
+        return None
+    subject = match[1] or (match[2] + match[3])
+    subject = re.sub(r'^catalog(?:ue)? ', '', subject)
+    parts = re.split(r' (?:in|for|under|from) ', subject, maxsplit=1)
+    group_text = parts[0]
+    area = parts[1] if len(parts) == 2 else ''
+    group = group_for(group_text)
+    if group is None:
+        return None
+    if not area and group_text in {'controls', 'buttons'} and 'catalog' not in request:
+        return None
+    if area:
+        for name in areas():
+            if area == name.casefold():
+                return group, name
+        return None
+    return group, ''
 
 
 def chat(message, context):
@@ -259,6 +424,12 @@ def chat(message, context):
     text = re.sub(r'^(?:please |lucy[, ]+)', '', message.strip().strip('.!?'), flags=re.I)
     if re.fullmatch(r'(?:help|what can you do(?: in bactologix)?|(?:show(?: me)? |open |browse )?(?:the |your )?(?:command )?catalog(?:ue)?)', text, re.I):
         return {'text': overview(), 'context': context}
+    if re.fullmatch(r'(?:(?:show|list|what is)(?: me)? (?:the )?)?(?:command |catalog(?:ue)? |command catalog(?:ue)? )coverage|'
+                    r'(?:what|which) commands (?:are|have been) tested', text, re.I):
+        return {'text': coverage_text(), 'context': context}
+    if re.fullmatch(r'(?:list|show)(?: me)? (?:the )?(?:catalog(?:ue)? )?areas|(?:what|which) areas can i browse', text, re.I):
+        return {'text': 'Catalogue areas · ' + ', '.join(areas()) + '.\nTry “List native controls in Storage”.',
+                'context': context}
     if re.fullmatch(r'(?:list|show)(?: me)? (?:all |the )?feature guides', text, re.I):
         entries = ['Bactologix feature guides', *(entry_heading(g['id']) for g in features()),
                    'Say “explain command” followed by a guide ID for its controls and details.']
@@ -267,21 +438,27 @@ def chat(message, context):
     if detail:
         return {'text': describe(detail[1].casefold()), 'context': context}
     find = re.fullmatch(r'(?:search|find in|look (?:in|through)) (?:the |your )?(?:command )?catalog(?:ue)?(?: for)? (.{1,200})', text, re.I)
-    listing = re.fullmatch(r'(?:list|show)(?: me)? (?:all |the |your )?(?:catalog(?:ue)? )?commands', text, re.I)
-    next_page = re.fullmatch(r'(?:show )?(?:more|next) commands', text, re.I)
-    if not (find or listing or next_page):
-        guidance = _feature_question(text)
+    group_area = _browse_request(text) if not find else None
+    next_page = re.fullmatch(r'(?:show )?(?:more|next) (?:commands|controls|entries|fields|pages|results)', text, re.I)
+    if not (find or group_area or next_page):
+        guidance = _how_to(text)
         return {'text': guidance, 'context': context} if guidance else None
     ctx = dict(context)
     cursor = ctx.pop('catalogue_page', None)
     if next_page:
         if (not isinstance(cursor, dict) or not isinstance(cursor.get('query'), str)
                 or len(cursor['query']) > 200 or type(cursor.get('offset')) is not int
-                or cursor['offset'] < PAGE_SIZE or cursor['offset'] % PAGE_SIZE):
+                or cursor['offset'] < PAGE_SIZE or cursor['offset'] % PAGE_SIZE
+                or not isinstance(cursor.get('group', ''), str) or cursor.get('group', '') not in ('', *TYPE_NAMES)
+                or not isinstance(cursor.get('area', ''), str) or cursor.get('area', '') not in ('', *areas())):
             return {'text': 'There are no further catalogue entries in this list.', 'context': ctx}
-    query = cursor['query'] if next_page else find[1].strip(' “”.\'"') if find else ''
-    offset = cursor['offset'] if next_page else 0
-    result, following = _listing(query, offset)
+        query, offset = cursor['query'], cursor['offset']
+        group, area = cursor.get('group', ''), cursor.get('area', '')
+    else:
+        query = find[1].strip(' “”.\'"') if find else ''
+        offset = 0
+        group, area = group_area or ('', '')
+    result, following = _listing(query, offset, group, area)
     if following is not None:
-        ctx['catalogue_page'] = {'query': query, 'offset': following}
+        ctx['catalogue_page'] = {'query': query, 'offset': following, 'group': group, 'area': area}
     return {'text': result, 'context': ctx}

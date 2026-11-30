@@ -105,11 +105,27 @@ def handle(store, payload, make_drafts):
     answer = previous()
     if answer is None:
         try:
-            from . import lucy_results, lucy_run_lookup, lucy_sample_inventory, lucy_saved_draft
+            from . import lucy_results, lucy_run_lookup, lucy_run_management, lucy_sample_inventory, lucy_saved_draft
             snapshot, history = payload.get('snapshot'), payload.get('history', [])
             if not history:
                 from .lucy_catalog import chat
                 answer = chat(message, context)
+                if answer is None:
+                    from . import lucy_report_values
+                    answer = lucy_report_values.answer(store, message, context, snapshot)
+                    if answer is None and 'report_choices' in context:
+                        context = {k: v for k, v in context.items() if k != 'report_choices'}
+            if answer is None:
+                from . import lucy_sequences
+                answer = lucy_sequences.answer(store, message, context, snapshot, history, request_id)
+            if answer is None and not history:
+                context = {k: v for k, v in context.items() if k not in ('last_subject', 'sequence_start_goal', 'sequence_builder')}
+            if answer is None:
+                answer = lucy_run_management.answer(store, message, context, snapshot, history)
+            if answer is None and not history:
+                from . import lucy_resource_status
+                context = {k: v for k, v in context.items() if k != 'run_management'}
+                answer = lucy_resource_status.answer(store, message, context, snapshot)
                 if answer is None:
                     answer = lucy_run_lookup.answer(store, message, context)
             if answer is None and not history:
@@ -125,14 +141,19 @@ def handle(store, payload, make_drafts):
             # The planner can only return these internal capabilities. Each is
             # resolved against the workspace; the capability itself never reaches the UI.
             intent_hint = answer.get('capability') if isinstance(answer, dict) else None
+            from .lucy_read_hints import REPORT_ROUTES, RESOURCE_ROUTES
+            if intent_hint in REPORT_ROUTES:
+                answer = lucy_report_values.answer(store, message, context, snapshot, inferred=intent_hint)
+            if intent_hint in RESOURCE_ROUTES:
+                answer = lucy_resource_status.answer(store, message, context, snapshot, inferred=intent_hint)
             if intent_hint == 'list_drafts':
                 answer = lucy_run_lookup.answer(store, message, context, inferred_drafts=True)
             if intent_hint == 'hybas_results':
                 answer = lucy_results.answer(store, message, context, inferred=True)
             if intent_hint == 'draft_settings':
-                from .lucy_settings_advice import answer as explain_settings
-                advice = explain_settings(store, 'What settings would you recommend for this draft?', context)
-                answer = {'text': advice or 'Which saved run should I review?', 'context': context}
+                from .lucy_settings_advice import conversation_answer
+                answer = conversation_answer(store, message, context, snapshot, inferred=True) or {
+                    'text': 'Which saved run should I review?', 'context': context}
             if intent_hint in ('count_samples', 'add_samples'):
                 answer = lucy_sample_inventory.answer(store, message, context, payload.get('snapshot'),
                                                       payload.get('history', []), intent_hint=intent_hint)

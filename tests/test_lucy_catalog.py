@@ -170,7 +170,7 @@ def test_feature_guides_resolve_native_references_without_adding_routes():
 def test_generator_reads_crlf_and_unicode_with_portable_source_references(tmp_path):
     scripts = tmp_path / 'scripts'
     scripts.mkdir()
-    for name in ('generate_lucy_inventory.py', 'lucy_ui_inventory.cjs'):
+    for name in ('generate_lucy_inventory.py', 'lucy_ui_inventory.cjs', 'lucy_render_surfaces.cjs'):
         shutil.copyfile(ROOT / 'scripts' / name, scripts / name)
     pkg = tmp_path / 'src/bactologix'
     (pkg / 'ui').mkdir(parents=True)

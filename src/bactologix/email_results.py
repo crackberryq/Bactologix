@@ -101,7 +101,8 @@ $mail.Display($false)
                     result = subprocess.run([powershell, '-NoProfile', '-NonInteractive', '-Command', script],
                                             env=env, capture_output=True, timeout=45)
                     if result.returncode == 0:
-                        return {'message': 'Opened your Outlook draft with Methods and the report ZIP.', 'keep_modal': True}
+                        return {'email_draft': {'run_id': run['id'], 'mode': 'outlook'},
+                                'message': 'Opened your Outlook draft with Methods and the report ZIP.', 'keep_modal': True}
                 except (OSError, subprocess.TimeoutExpired):
                     pass
     message = EmailMessage(policy=SMTP)
@@ -109,6 +110,7 @@ $mail.Display($false)
     message['Subject'] = subject
     message.set_content(body)
     message.add_attachment(archive, maintype='application', subtype='zip', filename=filename)
-    return {'message': 'Open the downloaded email file in Outlook. It contains the Methods and report ZIP.',
+    return {'email_draft': {'run_id': run['id'], 'mode': 'eml'},
+            'message': 'Open the downloaded email file in Outlook. It contains the Methods and report ZIP.',
             'keep_modal': True, 'download': {'name': run['id'] + '.eml', 'type': 'message/rfc822',
                                             'base64': base64.b64encode(message.as_bytes()).decode('ascii')}}

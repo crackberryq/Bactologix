@@ -24,15 +24,28 @@ def main():
     options.add_argument('--tools', action='store_true', help='Export function schemas for Lucy’s bound model routes')
     options.add_argument('--search', metavar='WORDS', help='Find matching catalogue entries')
     options.add_argument('--detail', metavar='ID', help='Show one catalogue entry')
+    options.add_argument('--coverage', action='store_true', help='Show inventory counts grouped by type and coverage evidence')
+    parser.add_argument('--type', dest='entry_type', metavar='TYPE', help='Limit catalogue browsing or search to one entry type')
+    parser.add_argument('--area', metavar='AREA', help='Limit catalogue browsing or search to one application area')
     args = parser.parse_args()
     if args.command == 'catalogue':
         from . import lucy_catalog as catalogue
+        group = catalogue.group_for(args.entry_type) if args.entry_type else ''
+        if args.entry_type and group is None:
+            parser.error('Unknown catalogue type. Choose ' + ', '.join(catalogue.TYPE_NAMES) + '.')
+        if args.area and not any(area.casefold() == args.area.casefold() for area in catalogue.areas()):
+            parser.error('Unknown catalogue area. Choose ' + ', '.join(catalogue.areas()) + '.')
+        if (group or args.area) and (args.json or args.tools or args.detail is not None or args.coverage):
+            parser.error('Use --type and --area when browsing the catalogue or with --search.')
         if args.json or args.tools:
             print(json.dumps(catalogue.export() if args.json else catalogue.tool_schemas(), indent=2, ensure_ascii=False))
-        elif args.search is not None:
-            ids = catalogue.search(args.search)
+        elif args.coverage:
+            print(catalogue.coverage_text())
+        elif args.search is not None or group or args.area:
+            filters = {'group': group, 'area': args.area or ''}
+            ids = catalogue.search(args.search, **filters) if args.search is not None else catalogue.browse(**filters)
             if not ids:
-                parser.exit(1, f'No catalogue entries match “{args.search}”.\n')
+                parser.exit(1, 'No catalogue entries match the requested search or filters.\n')
             for entry in ids:
                 print(catalogue.entry_heading(entry))
         elif args.detail is not None:
@@ -43,8 +56,8 @@ def main():
         else:
             print(catalogue.overview())
         return
-    if args.json or args.tools or args.search is not None or args.detail is not None:
-        parser.error('Use catalogue with --json, --tools, --search or --detail.')
+    if args.json or args.tools or args.search is not None or args.detail is not None or args.entry_type or args.area or args.coverage:
+        parser.error('Use the catalogue command for inventory, coverage and tool options.')
     if bool(args.desktop_control) != bool(args.desktop_session):
         parser.error('Desktop control directory and session identity must be supplied together.')
     from .channels import application_guard, current, environment

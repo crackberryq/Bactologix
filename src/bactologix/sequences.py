@@ -181,12 +181,22 @@ def _check_revision(plan, expected):
         raise ValueError('Another window changed this sequence. Reopen it before saving your edits.')
 
 
-def save_inputs(store, isolates, steps, pilot, *, configs=None, folders=None, sid=None, revision=None):
+def save_inputs(store, isolates, steps, pilot, *, configs=None, folders=None, sid=None, revision=None, receipt=None):
     _choices(isolates)
     if (not isinstance(steps, list) or not steps or any(not isinstance(t, str) or t not in TOOLS for t in steps)
             or len(set(steps)) != len(steps) or ('hybas' in steps and steps[0] != 'hybas')):
         raise ValueError('Choose distinct pipelines in execution order. Place HybAs first when it supplies the assembly.')
     with locked(store):
+        if receipt:
+            key, signature = receipt
+            previous = store.get('lucy_sequence_receipts', key)
+            if previous:
+                if previous['signature'] != signature:
+                    raise ValueError('This sequence request was already saved with different inputs.')
+                saved = store.get('sequences', previous['sequence'])
+                if not saved:
+                    raise ValueError('This request already saved a sequence that has since been removed.')
+                return saved
         old = store.get('sequences', sid) if sid else None
         if sid and (not old or old['state'] != 'draft'):
             raise ValueError('Only a saved draft can change its pipeline order or settings.')
@@ -197,7 +207,13 @@ def save_inputs(store, isolates, steps, pilot, *, configs=None, folders=None, si
         plan = {'id': sid or identifier('sequence'), 'steps': steps, 'revision': (old or {}).get('revision', 0) + 1,
                 'settings': _specs(store, steps, rows, configs or {}, (old or {}).get('settings', {})),
                 'rows': rows, 'state': 'draft', 'pilot': bool(pilot and len(rows) > 1)}
-        store.put('sequences', plan['id'], plan)
+        if receipt:
+            with store.connect() as db:
+                db.executemany("INSERT INTO items(kind,id,body) VALUES (?,?,?)", [
+                    ('sequences', plan['id'], json.dumps(plan)),
+                    ('lucy_sequence_receipts', key, json.dumps({'signature': signature, 'sequence': plan['id']}))])
+        else:
+            store.put('sequences', plan['id'], plan)
     return plan
 
 
@@ -296,6 +312,7 @@ def control(store, sid, action, *, revision=None):
         allowed = {'start': 'draft', 'release': 'review', 'retry': 'attention', 'hold': 'active', 'resume': 'held', 'wake': 'active'}
         if not plan or action not in allowed or plan['state'] != allowed[action]:
             raise ValueError('Refresh the sequence to see its current action.')
+        _check_revision(plan, revision)
         if action == 'retry':
             for row in plan['rows']:
                 if row['state'] == 'attention':

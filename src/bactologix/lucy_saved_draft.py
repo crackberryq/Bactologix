@@ -41,7 +41,9 @@ def answer(store, message, context, snapshot=None, history=None):
     normalized = re.sub(r'\b(draft|run) the draft\b', 'the draft', normalized, flags=re.I) if re.search(
         r'\b(?:validate|launch|start|save|check)\b', message, re.I) else normalized
     normalized = re.sub(r'\b(?:for|on) the draft$', 'for this draft', normalized, flags=re.I)
-    action = lucy_run_lifecycle.action_for(normalized)
+    action = lucy_run_lifecycle.action_for(normalized, context)
+    if action and not ids and not context.get('planning') and isinstance(snapshot, dict) and not snapshot.get('dialog_kind') and snapshot.get('run_id'):
+        target = snapshot['run_id']
     if history:
         # Replan every step of the same native action against the same target.
         return lucy_run_lifecycle.answer(store, normalized, context, snapshot, history, run_id=target)
@@ -58,16 +60,7 @@ def answer(store, message, context, snapshot=None, history=None):
         ctx.pop('draft_edit', None)
         return {'text': 'I discarded the proposed changes to '+pending['id']+'.', 'context': ctx}
     if not (operations or action or saving):
-        text = lucy_settings_advice.answer(store, message, ctx, run_id=target if ids else None)
-        if text:
-            if pending:
-                text += '\nYou also have unsaved changes for '+pending['id']+'.'
-            if ids and not pending:
-                referenced = store.get('runs', target)
-                if referenced:
-                    ctx.update(last_run=target, sample=referenced['sample']['id'])
-            return {'text': text, 'context': ctx}
-        return None
+        return lucy_settings_advice.conversation_answer(store, message, ctx, snapshot, run_id=target if ids else None)
     if planning and not ids:
         if saving and not pending:
             return None

@@ -781,6 +781,9 @@ def command(store, run, action):
 def execute_workflow(ctx):
     payload, store = dict(ctx.job["payload"]), ctx.store
     run = validate_launch(store, payload["run_id"], payload["action"], check_busy=False, write_warning=ctx.write)
+    if payload.get('preflight_chain'):
+        from .run_preflight_chain import check_stage
+        check_stage(store, run, ctx.job)
     from .variants import verify
     from .aware_outputs import verify_sample
     verify_sample(run["sample"])
@@ -790,6 +793,9 @@ def execute_workflow(ctx):
     if payload["action"] == "check-environments":
         from .readiness import check_environments
         check_environments(ctx, run)
+        if payload.get('preflight_chain'):
+            from .run_preflight_chain import require_available
+            require_available(store, run, ctx.job['id'])
         return
     if payload["action"] == "continue":
         ctx.write("Validating the saved AWARE decisions and continuation plan")

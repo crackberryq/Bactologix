@@ -1772,6 +1772,7 @@ function runReadiness(r,d){
  const launch=r.identification?.state==='awaiting_review'?['review-identification','Review identification','check',disabled]:awareReady?['aware-outputs','AWARE outputs / continue','play',disabled]:r.identification?.decision_path?['continue-reviewed','Continue run','play',disabled||p.blocked]:['run',r.review_enabled?'Start identification':'Run / resume','play',disabled||!validated||p.execution_blocked||p.missing_environments>0];
  const primary=r.archived?'restore-run':r.identification?.state==='awaiting_review'?'review-identification':awareReady?'aware-outputs':next==='run'?launch[0]:({'dry-run':'dry-run','check-environments':'check-run-environments',prepare:'prepare'})[next];
  const actions=[['dry-run','Validate run','check',disabled||p.blocked],['check-run-environments','Check environments','check',disabled||!validated],['prepare','Install environments','download',disabled||!validated],launch];
+ if(r.status!=='completed'&&!r.identification?.decision_path&&!r.aware_state?.continuation_path&&!awareReady&&r.identification?.state!=='awaiting_review')actions.push(['start-checked-run','Validate, check environments, then run','play',disabled||p.blocked]);
  const actionButton=([id,label,ico,locked])=>btn(id,label,id===primary,r.id,ico,locked||!!workspaceDiskStop()&&!['review-identification','aware-outputs'].includes(id));
  const actionText={review:'Review the items that need attention.', 'dry-run':'Next: validate this run.', 'check-environments':'Next: check this run’s environment cache.',prepare:'Next: review the missing environments.',run:'Listed environments are available. Execution checks them again.'};
  return experimentalNotice(r)+`<section class="run-readiness" aria-label="Run checks"><div class="readiness-heading"><h3>Run checks</h3>${btn('refresh-run-checks','Refresh checks',false,r.id,'clock',r.busy)}</div><p class="readiness-next">${r.archived?'Restore this run above before validating or starting jobs.':e(actionText[next])}</p><div class="button-row saved-run-actions">${actions.filter(a=>a[0]===primary).map(actionButton).join('')}${btn('view-results','View results',false,r.id,'file')}</div><details class="guided-details more-run-actions"><summary>More run actions</summary><div class="button-row">${actions.filter(a=>a[0]!==primary).map(actionButton).join('')}</div></details><p class="readiness-policy">Run / resume reuses matching environments. Installation happens only when you choose Install environments.</p><div class="readiness-grid">${p.rows.map(x=>`<div class="readiness-item ${e(x.level)}" data-readiness="${e(x.id)}"><div><strong>${e(x.title)}</strong>${badge(x.state,x.level==='good'?'green':x.level==='error'?'red':x.level==='warning'?'amber':'')}</div><p>${e(x.text)}</p>${x.checked_at?`<small>Checked ${e(new Date(x.checked_at).toLocaleString())}</small>`:''}${x.recalculate_swap&&!disabled?quiet('recalculate-run-swap','Recalculate swap',r.id):''}${x.action==='budget'&&r.run_type!=='followup'?quiet('edit-run-settings','Review run budget',r.id):''}${x.id==='pipeline'?quiet('go-install','Open setup'):''}${x.id==='databases'&&r.run_type!=='followup'?quiet('saved-run-tab','Review saved paths','databases'):''}</div>`).join('')}</div>${p.destinations?.length?`<details class="guided-details"><summary>Checked destinations</summary>${p.destinations.map(x=>`<div class="readiness-environment"><strong>${e(x.label)}</strong><code>${e(x.path)}</code><span>${e(x.text)}</span></div>`).join('')}</details>`:''}${p.environments.length?`<details class="guided-details"><summary>Listed tool environments · ${p.environments.length}</summary>${p.environments.map(x=>`<div class="readiness-environment"><strong>${e(x.name)}</strong>${badge(x.state,x.state==='Available'?'green':'amber')}<code>${e(x.path)}</code></div>`).join('')}</details>`:''}</section>`;
@@ -2274,7 +2275,8 @@ function supportPanel(){
 function identificationMatches(){const d=U.identification;return !!d&&val('identification-mode',d.mode)===d.mode&&(d.mode==='aware'||String(val('identification-taxid',d.taxid)).trim()===d.taxid);}
 function syncIdentification(){for(const b of $$('[data-action="save-identification"],[data-action="continue-identification"]'))b.disabled=!U.identification?.valid||!identificationMatches();}
 function lucyActionRevision(action,id){
- if(['dry-run','run','check-run-environments'].includes(action)&&runBy(id))return runCheckRevision(runBy(id));
+ if(action==='sequence-start')return sequenceSelectedPlan(id)?.revision;
+ if(['dry-run','run','check-run-environments','start-checked-run','archive-run','restore-run','email-results'].includes(action)&&runBy(id))return runCheckRevision(runBy(id));
  if(['pause-queue','resume-queue','resume-empty-queue','queue-up','queue-down','release-job','hold-job'].includes(action))return S.queue?.revision;
  const plan={
   'execute-cleanup':U.cleanupPlan,'execute-factory-reset':U.resetPlan,'unlock-workflow':U.unlockPlan,
@@ -2284,11 +2286,45 @@ function lucyActionRevision(action,id){
  }[action];
  return plan?.signature;
 }
+// A review may navigate or enumerate files. Only the native, confirmed control can commit it.
+function lucyRunContext(){
+ if(U.modal?.kind==='cleanup-preview'){
+  const plan=U.cleanupPlan,targets=plan?.targets;
+  if(plan?.id && targets?.length===1 && targets[0].kind==='run')
+   return {run_id:targets[0].id,cleanup_plan_id:plan.id};
+ }
+ return !U.modal && U.view==='run' && runBy(U.runId)?{run_id:U.runId}:{};
+}
+function reviewLucyRun(review){
+ const run=runBy(review.id);
+ if(!run)return 'That saved run is no longer in this workspace.';
+ if(U.modal)return 'Close the open '+($('#modal-title')?.textContent||'workspace')+' dialog, then ask again.';
+ if(review.action==='start-checked-run'){
+  openRun(run.id,'overview');
+ }else if(review.action==='delete'){
+  previewCleanup({targets:[{kind:'run',id:run.id}]});
+ }else if(review.action==='email'){
+  openRun(run.id,'results');
+ }else{
+  if(!!run.archived!==(review.action==='restore'))return 'The archive status of '+run.id+' changed. Check its current status.';
+  U.runList=run.archived?'archived':'current';
+  U.runSampleFilter=null;setDraft('run-filter-tool','all');setDraft('run-filter-status','all');setDraft('run-search',run.id);
+  navigate('runs');
+ }
+}
 const lucyFlow=createLucyFlow({
  state:U.lucy,controls:createLucyControls(root,asyncContext,lucyActionRevision,()=>{
   const id=U.lucy.context?.last_run;
   return id && runBy(id) && $$('#lucy-root button[data-action="run-detail"]').find(node=>node.dataset.id===id);
- }),
+ },lucyRunContext),
+ reviewRun:reviewLucyRun,
+ cancelRunReview:review=>{
+  const open=lucyRunContext();
+  if(review?.plan_id && open.cleanup_plan_id===review.plan_id && open.run_id===review.id){
+   U.cleanupPlan=null;setDraft('cleanup-acknowledged',false);setDraft('cleanup-confirmation','');closeModal();
+   if(U.lucy.open)$('#lucy-message')?.focus({preventScroll:true});
+  }
+ },
  isCurrent:session=>root._workspaceState?.lucy===session&&root.isConnected,
  busy:()=>!!(U.pending||U.queuedRequest||U.lucy.pollId||S.workspace_busy),
  send:payload=>request('lucy_chat',payload,true),pendingId:()=>U.pending,
@@ -2383,7 +2419,8 @@ function renderLucy(){
   const text=turn.reply||turn.progressText||(turn.status==='queued'?'Waiting to send…':'Sending your request to Bactologix…');
   if(bubble.dataset.status===turn.status&&bubble.querySelector('p')?.textContent===text)continue;
   bubble.dataset.status=turn.status;
-  bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+(turn.runId?btn('run-detail','Open saved draft '+turn.runId,false,turn.runId,'arrow'):'');
+  bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+(turn.runId?btn('run-detail',(turn.savedRunLink?'Open saved run ':'Open saved draft ')+turn.runId,false,turn.runId,'arrow'):'')+
+   (turn.receiptId?btn('cleanup-receipt','Open cleanup receipt',false,turn.receiptId,'arrow'):'');
  }
  $('[data-action="lucy-send"]').disabled=!$('#lucy-message').value.trim();
  if(follow)log.scrollTop=log.scrollHeight;
@@ -2922,7 +2959,7 @@ else if(action==='confirm-stop-sequence'||action==='confirm-delete-sequence'){
 else if(action==='sequence-copy'){delete U.drafts['seq-copy-folder'];modal('sequence-copy',id);}
 else if(action==='confirm-sequence-copy'){const [sid,key]=id.split('/');request('copy_sequence_results',{id:sid,sample:decodeURIComponent(key),folder:v('seq-copy-folder')});}
 else if(sequenceAction(action,id)){return;}
-else if(['sequence-start','sequence-release','sequence-retry','sequence-hold','sequence-resume'].includes(action))request('control_sequence',{id,action:action.slice(9)});
+else if(['sequence-start','sequence-release','sequence-retry','sequence-hold','sequence-resume'].includes(action))request('control_sequence',{id,action:action.slice(9),revision:sequenceSelectedPlan(id)?.revision});
 else if(action==='email-results')request('email_results',{id});
 else if(action==='submit-support'){
  clearSupport();
@@ -3218,6 +3255,8 @@ else if(action==='run-detail'){
  }
  openRun(id);
 }
+else if(action==='start-checked-run')request('start_checked_run',{id,draft_generation:runBy(id)?.draft_generation??0,
+ token:Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('')});
 else if(action==='refresh-run-checks')request('inspect_run',{id});
 else if(action==='review-identification'){U.identification=null;for(const k of Object.keys(U.drafts))if(k.startsWith('identification-'))delete U.drafts[k];modal('identification',id);request('inspect_identification',{id});}
 else if(['preview-identification','search-identification'].includes(action)){request('inspect_identification',{id,mode:val('identification-mode',U.identification?.mode||'aware'),taxid:v('identification-taxid')||U.identification?.taxid||'',query:v('identification-query')||''});}
@@ -3400,7 +3439,7 @@ if(newResponse&&U.requestOrigin?.lucyTurnId&&response.id===U.pending){
    }
    delete turn.progressText;
    if(turn.selectionChanged){
-    const text=reply?.control?'Your selected draft changed before this action could be applied.':reply?.text||response.message||'The earlier request could not be verified.';
+    const text=(reply?.control||reply?.run_review)?'Your selected draft changed before this action could be applied.':reply?.text||response.message||'The earlier request could not be verified.';
     lucyFlow.receive(turn,{text,context:U.lucy.context,run_id:reply?.run_id});
    }else if(response.ok&&reply)lucyFlow.receive(turn,reply);
    else lucyFlow.fail(turn,response.message||'I couldn’t get a reply from the workspace.');

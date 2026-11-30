@@ -7,18 +7,29 @@ Use the catalogue to answer three different questions about Bactologix. What can
 ```console
 bactologix-dev catalogue
 bactologix-dev catalogue --search "draft"
-bactologix-dev catalogue --detail <id-from-search>
+bactologix-dev catalogue --detail ui:hold-job
+bactologix-dev catalogue --type controls --area Storage
+bactologix-dev catalogue --type fields --search "path"
+bactologix-dev catalogue --coverage
 bactologix-dev catalogue --json > lucy-catalogue.json
 bactologix-dev catalogue --tools > lucy-tools.json
 ```
 
-Start with the summary. Use a search result’s exact ID for a detail lookup. The complete JSON export carries `schema_version`, `app_version`, `commands`, `features`, and `native_inventory`. Keep both version fields when sharing an export. One identifies the data format, the other the Bactologix build whose capabilities are described.
+Start with the summary. Use a search result’s exact ID for a detail lookup. The complete JSON export carries `schema_version`, `app_version`, `commands`, `features`, `native_inventory`, `native_catalogue` and `coverage_summary`. Keep both version fields when sharing an export. One identifies the data format, the other the Bactologix build whose capabilities are described.
 
-Native detail IDs carry prefixes. For example, `ui:` addresses a UI action and `backend:` addresses a backend request. Other lookup groups use `page:`, `dialog:`, `field:`, and `family:`. Copy the full identifier from search to distinguish rows with similar labels. Where the generator can infer them, the native detail view includes labels, observed request fields, related backend requests, and source locations. Observed request fields describe fields seen in source. Consult the handler for the full parameter validation.
+Native detail IDs carry prefixes. For example, `ui:` addresses a UI action and `backend:` addresses a backend request. Other lookup groups use `page:`, `dialog:`, `field:`, `family:` and `site:`. Copy the full identifier from search to distinguish rows with similar labels. Where the generator can infer them, the native detail view includes labels, observed request fields, related backend requests, and source locations. Observed request fields describe fields seen in source. Consult the handler for the full parameter validation.
 
 In Lucy, try **“Show the command catalogue”**, **“Search the catalogue for drafts”**, **“More commands”**, or **“Explain command catalogue_help”**. These requests inspect metadata. Asking **“Which drafts do I have?”** queries records in the active workspace.
 
 Ask **“What can I do in Storage?”** or **“How do I check my environments?”** to get the feature guide in chat. Each guide identifies the page, selection, native controls, scope of the change, applicable confirmation and where to verify the outcome. **“List feature guides”** shows the available topics. **“Explain command feature:environments”** also lists inventory IDs for the installation dialog and the separate run-specific check. The inspector and how-to answers work offline. A request to perform a change still needs an eligible action and a current target.
+
+## Browse by area, control type and coverage
+
+Ask **“List native controls in Storage”**, **“Show fields”**, **“List backend commands”**, or **“Which areas can I browse?”**. Lucy shows a page of entries and keeps the selected sample or draft while you look around. **“More entries”** continues the same search or type and area filter. **“What does Hold job do?”** looks up a control by its label or alias. For a specific entry, use its qualified ID. A question about the controls visible **here** still refers to the active workspace.
+
+**“Show catalogue coverage”** and `catalogue --coverage` separate test-linked conversational commands from the native entries found in this build. The latter include controls tied to the active view, internal backend references, page and dialog definitions, runtime families, dynamic source sites, manual inputs and unavailable implementations. A command's test reference identifies a concrete scenario that a maintainer can reproduce. A native entry's source location identifies an implementation or rendering site. The current workspace determines whether its control is present and enabled.
+
+The machine-readable `native_catalogue` maps qualified IDs to control descriptions and source evidence. Each record gives its type, area, natural-language aliases and examples, target, effect, eligibility, confirmation behavior and verification. Related IDs lead to other catalogue entries. The original `native_inventory` retains the discovered identifiers, source digests and source locations. A larger model can retrieve a small set of these descriptions by task or area. Its executable options still come from the registered tools or current native capture.
 
 ## Where each fact comes from
 
@@ -27,6 +38,7 @@ Ask **“What can I do in Storage?”** or **“How do I check my environments?�
 | What request does a named command handle? What phrasing should retrieve it? | Edit the curated command record in `src/bactologix/data/lucy_commands.json`. |
 | Which pages and controls belong to an application feature? How should a researcher review the result? | Edit the feature record in `src/bactologix/data/lucy_features.json`. Its `native_refs` point to searchable controls with source locations. |
 | Which native controls and backend requests can be found in this source tree? | Change the native application first. Regenerate `src/bactologix/data/lucy_native_inventory.json` with `scripts/generate_lucy_inventory.py`. |
+| What does a native entry mean and what evidence supports it? | `lucy_native_catalog.py` combines native evidence with the command and feature records. Inspect its classification when adding an action family or changing whether a control confirms, writes, queues or only previews. |
 | Which candidates may the current planner consider? | The retrieval and eligibility logic in `src/bactologix/lucy_catalog.py`, followed by the proposal checks in `lucy_control_planner.py`. |
 | Which object, configuration, or result is real in this workspace? | Consult the responsible domain handler and the workspace records it reads. For example, `lucy_run_lookup.py` enumerates saved runs and `lucy_results.py` checks for HybAs products. |
 | Can this UI action run **now**, against this target? | `ui/lucy_controls.js` captures the active page or dialog and rechecks the individual control. The normal backend action implements the final eligibility checks. |
@@ -63,6 +75,22 @@ Consider **“How many registered samples do I have?”** An explicit phrasing c
 **“Add samples”** exercises a different path. Lucy opens the native registration form. The researcher can supply an ID, a full input path, and a read mode in chat. Each field edit binds to the current form. Filling those fields advances the conversation to a registration decision. Saving goes through the existing registration action and its confirmation.
 
 **“Create a HybAs draft for isolate 8”** exercises identity and persistence. If two names match, Lucy asks for a choice. Once the inputs are resolved, the draft writer stores the run and its receipt. A successful reply carries the actual run ID. **“Validate this run”** is a separate request. The run-lifecycle handler checks the selected run and its native controls. If a validation job is accepted, distinguish its job ID and current status from its eventual validation result.
+
+### Examples that use saved records and native actions
+
+| Ask Lucy | What establishes the answer or outcome |
+| --- | --- |
+| “What is the GC content of isolate 1?” followed by “What about its N50?” | Lucy matches a saved HybAs result to the isolate, asks which result to use if several match, and reads the recorded fields and units from that result. |
+| “What AMR results were recorded for this isolate?” followed by “What did PathogenFinder2 report?” | Lucy reads the saved BaSIS output for the selected isolate and identifies its source. Missing sections remain missing. |
+| “How much RAM is available?” or “Check resource usage for this run” | Host capacity comes from the local machine. Per-job CPU and process memory come from timestamped telemetry, with stale, historical and missing observations identified. |
+| “What settings can I change for this draft?” | Lucy checks the selected pipeline, its stored configuration and input declarations. HybAs, BaSIS and GeneScope expose different settings. |
+| “Archive this run” or “Restore this run” | The researcher approves the individual run action. Lucy checks the matching receipt and saved visibility state. |
+| “Permanently delete this run” followed later by “Check cleanup status” | The native Storage preview identifies the exact paths and required acknowledgments. The receipt distinguishes a queued cleanup from a completed deletion. |
+| “Email results for this run” | The native response identifies the run and the Outlook or .eml draft it produced. The researcher sends the draft. |
+| “Validate this draft, check environments, then run it” | The native preflight chain records jobs against one saved revision. “Show preflight status” reads the recorded progression. |
+| “Create a pipeline sequence with HybAs then BaSIS for S02 and S01-A, then run it” | Lucy reviews the registered sample IDs, step order and pilot behavior. Confirmation of the saved draft and approval of its native Start action occur separately. |
+
+For example, a researcher can read a run measurement, ask about the relevant settings, inspect the potential effects of an edit, and approve the next native action in the same chat. A general question about a control or its effects stays read-only. A live value or a successful operation requires evidence from the current workspace.
 
 ## Add or extend a command
 
@@ -107,7 +135,7 @@ For the existing capability-proposal protocol, a matching response may be `{"op"
 
 ### Larger model or tool-calling adapter
 
-The `--tools` export contains no-argument function schemas for model-routable capabilities. Conversational inputs such as an isolate name, a read mode or a selected draft still matter. The app holds the researcher’s original message and the workspace context, and its own handlers resolve those inputs. An adapter can expose the eligible schemas for the current turn and map the chosen tool name back through Lucy’s validator. Allowing a provider to supply an arbitrary backend action and payload would bypass this contract.
+The `--tools` export contains no-argument function schemas for model-routable capabilities. Read-only selections include saved assembly measurements, BaSIS AMR and PathogenFinder2 summaries, host capacity and job resource usage. For “How much of that assembly is guanine and cytosine?”, the model may select `assembly_metrics`. Bactologix resolves the source from the original question and the selected run or isolate. A question about unrecognized qualifiers or an unknown sample asks for clarification. The handler reads and cites the saved field. Conversational inputs such as an isolate name, a read mode or a selected draft still matter. The app holds the researcher’s original message and the workspace context, and its own handlers resolve those inputs. An adapter can expose the eligible schemas for the current turn and map the chosen tool name back through Lucy’s validator. Allowing a provider to supply an arbitrary backend action and payload would bypass this contract.
 
 Set `BACTOLOGIX_LUCY_MODEL` to an installed Ollama model tag to evaluate it. The default is `gemma4:e2b`. Set it to `off` to exercise deterministic behavior. `BACTOLOGIX_LUCY_CONTEXT_TOKENS` selects the model context limit from 4,096 to 131,072 tokens, with 4,096 as the default. Check the model’s supported window and the host’s available resources before running a larger context. Record the window used in the evaluation.
 

@@ -1001,6 +1001,10 @@ def dispatch(store, kind, p):
             jid = enqueue(store, 'workflow', {'run_id': rid, 'action': 'continue'})
             return {'message': 'Target recorded. Continuation queued: ' + jid, 'navigate': 'jobs'}
         return {'identification': identification.inspect(store, rid), 'keep_modal': True, 'message': 'Choice saved. The run is still awaiting review.'}
+    if kind == 'start_checked_run':
+        from .run_preflight_chain import start, status
+        chain = start(store, p.get('id'), p.get('draft_generation'), p.get('token'))
+        return {'workflow_job_id': chain['jobs'][0], 'message': status(store, chain), 'keep_modal': True}
     if kind == "workflow":
         ids = _ids(p)
         action = p.get("action")

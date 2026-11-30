@@ -27,6 +27,8 @@ def dedicated(message, ctx, *, intent=None):
     if intent == 'draft':
         return bool(re.search(r'\b(?:draft|assembly|hybas|basis)\b|\b(?:creat[e]?|make|prepare|save|new|set up)\s+(?:(?:me |a |an |the |another |fresh |new )+)?run\b', message, re.I))
     if intent == 'status':
+        if re.search(r'\b(?:headroom|footprint|horsepower|guanine|cytosine|antibiotic resistance|pathogenicity predictor)\b', message, re.I):
+            return False
         return bool(ctx.get('last_run') or re.search(r'\b(?:last|my|you|we|saved)\b', message, re.I)) and not re.search(r'\brun-[\w.-]+', message, re.I)
     if intent == 'outputs':
         return bool(re.search(r'\b(?:hybas|basis|saved|eligible|assembl(?:y|ies))\b', message, re.I))
@@ -76,6 +78,7 @@ def _snapshot(raw):
                          **({'value': ''} if item.get('manual') else {})})
     location = raw.get('location') or raw.get('page') or ''
     return {'page': location, 'location': location, 'text': raw.get('text', ''),
+            'page_id': raw.get('page_id', ''), 'dialog_kind': raw.get('dialog_kind', ''),
             'surface': raw.get('surface', ''), 'controls': controls}
 
 
@@ -125,8 +128,10 @@ def route(message, context, raw, history):
     if any(item.get('ok') is False for item in history):
         return answer('The workspace stopped the request. ' + history[-1]['outcome'][:500])
     snapshot = _snapshot(raw)
-    snapshot['conversation'] = {'has_draft': bool(ctx.get('last_run') or ctx.get('planning')),
-                                'draft_is_saved': bool(ctx.get('last_run') and not ctx.get('planning')),
+    visible_run = raw.get('run_id') if not raw.get('dialog_kind') and not raw.get('cleanup_plan_id') else None
+    has_saved_run = ctx.get('last_run') or isinstance(visible_run, str) and re.fullmatch(r'run-[a-f0-9]{4,12}', visible_run)
+    snapshot['conversation'] = {'has_draft': bool(has_saved_run or ctx.get('planning')),
+                                'draft_is_saved': bool(has_saved_run and not ctx.get('planning')),
                                 'previous_lookup': ctx.get('last_lookup') if ctx.get('last_lookup') in ('registered_samples', 'hybas_results', 'saved_runs') else None}
     if not history and not pending and re.fullmatch(
             r'(?:hi|hello|hey)(?: lucy)?|help|what can you do|thanks|thank you', message.strip(' .!?'), re.I):

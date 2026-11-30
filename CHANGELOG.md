@@ -1,3 +1,12 @@
+## 0.1.0a168.dev1 — Use Lucy across the workspace and ask about saved results
+
+Lucy’s catalogue now explains the native controls, backend requests, pages, dialogs, fields and dynamic actions in this build. Search by task or browse by type or area. Each entry identifies its source and how it can be used.
+
+* Ask Lucy to archive or restore a run, review deletion for one run, or prepare an email with the selected run’s reports. Deletion uses the native cleanup preview and acknowledgement. Email produces an Outlook draft or a downloadable message for review.
+* Ask for GC content, N50 and other final HybAs metrics, or read the AMR findings and PathogenFinder2 score recorded by a selected BaSIS run. Lucy identifies the source, asks when several results match and distinguishes missing evidence from a measured zero.
+* Ask about read-specific polishing settings and the available evidence for the selected run. “Check resources” reports workstation capacity or job observations with their scope and freshness.
+* Set up a sequence from installed pipelines and registered samples in chat. For a single draft, Lucy can guide validation, environment checks and execution, or queue the reviewed steps together. Each dependent step requires success of the preceding step for the confirmed run revision.
+
 ## 0.1.0a167.dev1 — Browse Lucy’s command catalogue in a centered chat window
 
 Lucy opens in the center of the Bactologix browser with the workspace’s rounded corners and shadow. Long conversations scroll inside the window and the workspace keeps its size when you open or close chat.

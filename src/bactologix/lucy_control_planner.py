@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import isolate_assistant, lucy_catalog
+from . import isolate_assistant, lucy_catalog, lucy_offpage
 
 
 CLICK = {'button', 'nav', 'tab', 'link', 'action', 'navigation', 'summary', 'disclosure'}
@@ -166,24 +166,29 @@ def _resolve(items, op, value, message, clarification):
     return _step(items[0], op, value, message+' '+clarification)
 
 
-def _direct(message, controls, clarification=''):
+def _request(message):
     request = PREFIX.sub('', message.strip()).strip()
     words = SET_WORDS.fullmatch(request)
     if words:
         value = words[2].strip().rstrip('?').strip('"“”\'‘’')
-        return _resolve(_matching(controls, words[1], FIELDS), 'set', value, message, clarification)
+        return 'set', words[1], value, FIELDS
     toggle = re.fullmatch(r'(?:turn|switch) (on|off) (.+)|(?:turn|switch) (.+) (on|off)|'
                           r'(enable|disable|check|uncheck) (.+)', request.strip(' .!?'), re.I)
     if toggle:
         choice = (toggle[1] or toggle[4] or toggle[5]).casefold()
         target = toggle[2] or toggle[3] or toggle[6]
-        return _resolve(_matching(controls, target, BOOL), 'set', choice in {'on', 'enable', 'check'}, message, clarification)
+        return 'set', target, choice in {'on', 'enable', 'check'}, BOOL
     read = READ_WORDS.fullmatch(request)
     if read:
         target = re.sub(r'\s+(?:say|show|read|set to)\??$', '', read[1], flags=re.I)
-        return _resolve(_matching(controls, target, FIELDS | {'read'}), 'read', None, message, clarification)
+        return 'read', target, None, FIELDS | {'read'}
     click = CLICK_WORDS.fullmatch(request)
-    return _resolve(_matching(controls, click[1] if click else request, CLICK), 'click', None, message, clarification)
+    return 'click', _target(click[1] if click else request), None, CLICK
+
+
+def _direct(message, controls, clarification=''):
+    op, term, value, kinds = _request(message)
+    return _resolve(_matching(controls, term, kinds), op, value, message, clarification)
 
 
 def _may_route_capability(message):
@@ -209,7 +214,7 @@ def _observations(history):
     rows = []
     for row in history[-20:]:
         if isinstance(row, dict) and row.get('op') in {'read', 'click', 'set'}:
-            rows.append({key: row[key] for key in ('op', 'id', 'label', 'target', 'value', 'outcome')
+            rows.append({key: row[key] for key in ('op', 'id', 'label', 'target', 'value', 'outcome', 'native_action', 'native_field', 'native_page', 'from_page')
                          if key in row and isinstance(row[key], (str, bool, int, float))})
     return rows
 
@@ -232,11 +237,15 @@ def _shortlist(controls, request, byte_budget):
     """Rank the current surface. Opaque model IDs last for a single request."""
     words = set(_norm(request).split())
     controls = [item for item in controls if not (item.get('disabled') or item.get('manual') or item.get('busy'))]
-    action_ids = {item['native_action'] for item in controls if isinstance(item.get('native_action'), str)}
-    native_hints = {action:lucy_catalog.native_hint(action) for action in action_ids}
+    def catalogue_key(item):
+        for field, prefix in (('native_field', 'field:'), ('native_page', 'page:'), ('native_action', 'ui:')):
+            if isinstance(item.get(field), str) and item[field]:
+                return prefix + item[field]
+        return ''
+    keys = {catalogue_key(item) for item in controls}
+    native_hints = {key: lucy_catalog.native_hint(key) for key in keys if key}
     def hint_for(item):
-        action = item.get('native_action')
-        return native_hints.get(action) if isinstance(action, str) else None
+        return native_hints.get(catalogue_key(item))
     def relevance(item):
         names = set(_norm(item['label']+' '+_scope(item)).split())
         guide_words = set(_norm(hint_for(item) or '').split())
@@ -349,12 +358,21 @@ def next_step(message, snapshot, history=None):
                             'target':row.get('target', '')}
         if observed_control['label']:
             matched = _direct(segments[cursor], [observed_control], clarification)
-            if matched and matched['op'] == row['op']:
+            op, term, _, _ = _request(segments[cursor])
+            if (matched and matched['op'] == row['op']) or (
+                    op == row['op'] and lucy_offpage.observed_match(op, term, row)):
                 cursor += 1
     if cursor < len(segments) and (not seen or observation):
         direct = _direct(segments[cursor], controls, clarification)
         if direct:
             return direct
+        segment = segments[cursor]
+        op, term, value, _ = _request(segment)
+        if (snapshot.get('page_id') or snapshot.get('dialog_kind')) and not NEGATED.search(segment) and (
+                op == 'read' or not QUESTION.match(PREFIX.sub('', segment.strip()))):
+            route = lucy_offpage.resolve(op, term, value, segment, snapshot, controls, clarification, seen)
+            if route:
+                return route
     def view_answer():
         from . import lucy_view_answer
         text = lucy_view_answer.answer(message, {**snapshot, 'location': snapshot.get('location') or snapshot.get('page', '')})

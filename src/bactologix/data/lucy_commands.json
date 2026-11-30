@@ -26,10 +26,15 @@
       "examples": [
         "Show the command catalogue",
         "Search the catalogue for drafts",
-        "Explain command catalogue_help"
+        "Explain command catalogue_help",
+        "List native controls in Storage",
+        "What does the Sample ID field do?",
+        "Show catalogue coverage"
       ],
       "tests": [
-        "tests/test_lucy_catalog.py::test_discovery_preserves_context"
+        "tests/test_lucy_catalog.py::test_discovery_preserves_context",
+        "tests/test_lucy_catalogue_browsing.py::test_browse_filters_follow_up_and_detail_preserve_active_work",
+        "tests/test_browser_lucy_controls.py::test_lucy_catalogue_in_chat"
       ]
     },
     {
@@ -598,11 +603,11 @@
     {
       "id": "draft_settings",
       "title": "Explain settings for a saved draft or plan",
-      "description": "Explain available settings against the actual draft configuration, platform and pipeline source, or the currently active plan.",
+      "description": "Explain the settings relevant to the selected HybAs, BaSIS or GeneScope draft or unsaved assembly plan, using its inputs, platform, saved configuration and workflow source.",
       "domain": "Settings",
       "operation": "read",
       "route": "draft_settings",
-      "source": "src/bactologix/lucy_settings_advice.py:answer",
+      "source": "src/bactologix/lucy_settings_advice.py:conversation_answer",
       "inputs": [
         {
           "name": "run_id",
@@ -618,18 +623,20 @@
         }
       ],
       "context": [
-        "Selected saved draft or a current unsaved assembly plan."
+        "An identified saved run or active unsaved plan. A visible saved run and a reference to the last draft can refer to different records."
       ],
       "effects": "Read only.",
       "confirmation": "No confirmation required.",
-      "verification": "Uses the frozen configuration for a saved run and current settings for a plan. Qualifies advice when the installed source cannot be verified.",
+      "verification": "Uses the recorded workflow, configuration and declared inputs. Distinguishes recorded chemistry and measurements from unresolved assumptions, and preserves pending edits.",
       "examples": [
         "What settings can I change for this draft?",
         "Which polishing options apply to this draft?"
       ],
       "tests": [
         "tests/test_lucy_settings_advice.py::test_saved_draft_advice_reads_frozen_record_and_platform",
-        "tests/test_lucy_settings_advice.py::test_current_plan_and_explicit_saved_run_are_distinct"
+        "tests/test_lucy_settings_advice.py::test_current_plan_and_explicit_saved_run_are_distinct",
+        "tests/test_lucy_settings_advice.py::test_visible_run_and_previous_reference_are_distinct_in_chat",
+        "tests/test_lucy_settings_advice.py::test_annotation_pipelines_get_their_own_settings"
       ]
     },
     {
@@ -1085,6 +1092,640 @@
       ],
       "tests": [
         "tests/test_browser_lucy_control_binding.py::test_native_surface_confirmation_and_inputs"
+      ]
+    },
+    {
+      "id": "archive_run",
+      "title": "Archive one saved run",
+      "description": "Move an identified saved run to Archived runs and retain its files and reports.",
+      "domain": "Runs",
+      "operation": "update",
+      "route": null,
+      "source": "src/bactologix/lucy_run_management.py:answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        }
+      ],
+      "context": [
+        "One existing run in the relevant visibility state. Lucy shows a shortlist when several runs match."
+      ],
+      "effects": "Changes the run’s visibility to archived.",
+      "confirmation": "The native action presents the exact run for approval.",
+      "verification": "Reads the matched native receipt and persisted visibility record for that exact run.",
+      "examples": [
+        "Archive this run"
+      ],
+      "tests": [
+        "tests/test_lucy_run_management.py::test_archive_and_restore_review_rechecks_exact_target_and_receipt",
+        "tests/test_browser_lucy.py::test_lucy_reaches_and_reviews_single_run_actions"
+      ],
+      "native_refs": [
+        "ui:archive-run",
+        "backend:archive_runs"
+      ]
+    },
+    {
+      "id": "restore_run",
+      "title": "Restore one archived run",
+      "description": "Bring an identified archived run back to Current runs.",
+      "domain": "Runs",
+      "operation": "update",
+      "route": null,
+      "source": "src/bactologix/lucy_run_management.py:answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        }
+      ],
+      "context": [
+        "One existing run in the relevant visibility state. Lucy shows a shortlist when several runs match."
+      ],
+      "effects": "Changes the run’s visibility to current.",
+      "confirmation": "The native action presents the exact run for approval.",
+      "verification": "Reads the matched native receipt and checks that the saved run is back in Current runs.",
+      "examples": [
+        "Unarchive this run"
+      ],
+      "tests": [
+        "tests/test_lucy_run_management.py::test_archive_and_restore_review_rechecks_exact_target_and_receipt",
+        "tests/test_browser_lucy.py::test_lucy_reaches_and_reviews_single_run_actions"
+      ],
+      "native_refs": [
+        "ui:restore-run",
+        "backend:restore_runs"
+      ]
+    },
+    {
+      "id": "delete_run",
+      "title": "Review and permanently delete one saved run",
+      "description": "Prepare the native Storage cleanup review for the exact saved run. Show the affected paths and logical size, collect the researcher’s acknowledgments and request final approval.",
+      "domain": "Storage",
+      "operation": "submit",
+      "route": null,
+      "source": "src/bactologix/lucy_run_management.py:answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        },
+        {
+          "name": "acknowledgments",
+          "type": "string",
+          "required": false,
+          "description": "Acknowledgments entered by the researcher for the open native preview."
+        }
+      ],
+      "context": [
+        "One saved run and a complete, eligible cleanup inventory whose only target is that run."
+      ],
+      "effects": "A confirmed cleanup can remove the selected run’s files, report editions and records. Original sample inputs are retained.",
+      "confirmation": "Review the preview, enter the required native acknowledgments, continue deletion and confirm the exact action.",
+      "verification": "Binds the job to the preview plan and run. Reports deletion as complete only after the matching completed receipt and removal of the run record.",
+      "examples": [
+        "Permanently delete this run",
+        "Continue deletion",
+        "Cancel deletion"
+      ],
+      "tests": [
+        "tests/test_lucy_run_management.py::test_delete_reviews_one_native_plan_with_typed_acknowledgments_and_verified_receipt",
+        "tests/test_lucy_run_management.py::test_delete_never_uses_mixed_or_blocked_cleanup_plan",
+        "tests/test_browser_lucy.py::test_lucy_reaches_and_reviews_single_run_actions"
+      ],
+      "native_refs": [
+        "ui:preview-cleanup",
+        "field:cleanup-acknowledged",
+        "field:cleanup-confirmation",
+        "ui:execute-cleanup",
+        "backend:execute_storage_cleanup"
+      ]
+    },
+    {
+      "id": "cleanup_receipt",
+      "title": "Check the status of a reviewed run deletion",
+      "description": "Look up the cleanup job and its recorded outcome for the deletion started in this conversation.",
+      "domain": "Storage",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_run_management.py:answer",
+      "inputs": [],
+      "context": [
+        "A prior reviewed cleanup with its run ID, plan ID and job ID recorded in chat."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Checks that the job and plan or receipt match the intended run. Returns current job status until a receipt is available.",
+      "examples": [
+        "Check cleanup status",
+        "Show the deletion receipt"
+      ],
+      "tests": [
+        "tests/test_lucy_run_management.py::test_delete_reviews_one_native_plan_with_typed_acknowledgments_and_verified_receipt"
+      ],
+      "native_refs": [
+        "ui:cleanup-receipt",
+        "backend:inspect_storage_cleanup_receipt"
+      ]
+    },
+    {
+      "id": "email_run_results",
+      "title": "Compose an email draft with a run’s results",
+      "description": "Prepare an Outlook or downloadable .eml draft for the selected run using Bactologix’s Methods and report ZIP.",
+      "domain": "Results",
+      "operation": "compose",
+      "route": null,
+      "source": "src/bactologix/lucy_run_management.py:answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        }
+      ],
+      "context": [
+        "One identified saved run with an available native email action."
+      ],
+      "effects": "Creates an email draft. The researcher selects recipients and sends it from their mail client.",
+      "confirmation": "Review and approve the native email action for the individual run.",
+      "verification": "Checks the returned run ID and whether Bactologix opened Outlook or prepared an .eml file.",
+      "examples": [
+        "Email the results for this run"
+      ],
+      "tests": [
+        "tests/test_lucy_run_management.py::test_email_composes_only_after_single_run_native_receipt",
+        "tests/test_browser_lucy.py::test_lucy_reaches_and_reviews_single_run_actions"
+      ],
+      "native_refs": [
+        "ui:email-results",
+        "backend:email_results"
+      ]
+    },
+    {
+      "id": "host_capacity",
+      "title": "Read host CPU, available RAM, swap and workspace disk space",
+      "description": "Read the host’s usable logical cores, currently available memory and swap, free space on the workspace filesystem, and a summary of running workspace jobs.",
+      "domain": "Resources",
+      "operation": "read",
+      "route": "host_capacity",
+      "source": "src/bactologix/lucy_resource_status.py:answer",
+      "inputs": [],
+      "context": [
+        "The host-capacity probe and workspace filesystem are accessible. Individual unavailable readings are identified."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reports the capacity check time and observed units. Displays zero and unavailable measurements distinctly.",
+      "examples": [
+        "Check resources",
+        "How much RAM is available?",
+        "How much disk space is left?",
+        "How much headroom does this workstation have?"
+      ],
+      "tests": [
+        "tests/test_lucy_resource_status.py::test_live_capacity_only_counts_running_jobs_and_preserves_zero_and_unknown",
+        "tests/test_lucy_resource_status.py::test_stale_missing_and_historical_values_are_never_reported_as_current",
+        "tests/test_lucy_read_routes.py::test_model_read_routes_use_the_original_question_and_have_no_side_effects"
+      ],
+      "native_refs": [
+        "page:resources"
+      ]
+    },
+    {
+      "id": "job_resource_usage",
+      "title": "Read observed resource use for a job or run",
+      "description": "Read timestamped CPU use and process RSS from the native observer for a named job, or list jobs for one saved run.",
+      "domain": "Resources",
+      "operation": "read",
+      "route": "job_resource_usage",
+      "source": "src/bactologix/lucy_resource_status.py:answer",
+      "inputs": [
+        {
+          "name": "target",
+          "type": "string",
+          "required": false,
+          "description": "One named job or run, or the currently selected run."
+        }
+      ],
+      "context": [
+        "The job or saved run exists. The native observer may have a live, stale, historical or missing measurement."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Identifies the job, state, measurement time and any partial process tree. Stale or completed jobs can have a recorded peak RSS and observed CPU time.",
+      "examples": [
+        "Check resource usage for this run",
+        "How much CPU is job-example using?",
+        "What is the memory footprint of this run?"
+      ],
+      "tests": [
+        "tests/test_lucy_resource_status.py::test_live_capacity_only_counts_running_jobs_and_preserves_zero_and_unknown",
+        "tests/test_lucy_resource_status.py::test_stale_missing_and_historical_values_are_never_reported_as_current",
+        "tests/test_lucy_read_routes.py::test_model_read_routes_use_the_original_question_and_have_no_side_effects"
+      ],
+      "native_refs": [
+        "page:resources",
+        "page:jobs"
+      ]
+    },
+    {
+      "id": "read_mode_advice",
+      "title": "Review the input declarations and settings for an assembly draft",
+      "description": "Explain which read mode, sequencing platform, polishing and AWARE options the saved HybAs setup identifies. State what the available input evidence can establish.",
+      "domain": "Settings",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_settings_advice.py:conversation_answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false,
+          "description": "Read configuration, recorded chemistry, polishing, AWARE or input sufficiency."
+        }
+      ],
+      "context": [
+        "A HybAs saved run or current assembly plan with its frozen configuration, source and platform declarations."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Checks the selected read layout, source and any recorded chemistry or file inventory. Labels unsupported or missing evidence.",
+      "examples": [
+        "Why would I choose Polypolish?",
+        "Is the data sufficient?",
+        "Which instrument produced these reads?"
+      ],
+      "tests": [
+        "tests/test_lucy_settings_advice.py::test_illumina_fit_explains_why_and_distinguishes_evidence_from_configuration",
+        "tests/test_lucy_settings_advice.py::test_manifest_advice_checks_the_selected_layout_and_records_chemistry"
+      ]
+    },
+    {
+      "id": "annotation_settings",
+      "title": "Review BaSIS or GeneScope draft settings",
+      "description": "Explain annotation-pipeline settings from the selected run, including available evidence presets or the configured reference database when applicable.",
+      "domain": "Settings",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_settings_advice.py:conversation_answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false,
+          "description": "The option, reference resource or fit to inputs to discuss."
+        }
+      ],
+      "context": [
+        "A saved BaSIS or GeneScope run with its configuration and native parameter definitions."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Uses the selected pipeline’s own parameter definitions and frozen record. Missing configuration is reported explicitly.",
+      "examples": [
+        "What settings can I change for this draft?",
+        "What better strategy for this input?"
+      ],
+      "tests": [
+        "tests/test_lucy_settings_advice.py::test_annotation_pipelines_get_their_own_settings",
+        "tests/test_lucy_settings_advice.py::test_visible_run_and_previous_reference_are_distinct_in_chat"
+      ]
+    },
+    {
+      "id": "offpage_control",
+      "title": "Find a named native control from another page",
+      "description": "Resolve a named UI action or field from the catalogue, navigate available prerequisite pages and simple dialog openers, and bind to the current native control.",
+      "domain": "Workspace",
+      "operation": "navigate",
+      "route": null,
+      "source": "src/bactologix/lucy_offpage.py:resolve",
+      "inputs": [
+        {
+          "name": "control",
+          "type": "string",
+          "required": true,
+          "description": "Unique control label, known alias or qualified action or field name."
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "required": false,
+          "description": "Optional record qualifier when several rows have the same control."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "Value supplied by the researcher for editable controls."
+        }
+      ],
+      "context": [
+        "A recognized navigation or control request, a fresh native capture, and a reachable page or dialog with the correct target."
+      ],
+      "effects": "Navigates to prerequisites and can propose the requested control when eligible. Dynamic selection, required input or missing controls can require another turn.",
+      "confirmation": "Uses enabled native navigation for intermediate steps. The destination action keeps its native confirmation and manual-input requirements.",
+      "verification": "Reacquires the control on each surface, checks its identity and selected target, and observes the resulting native state.",
+      "examples": [
+        "Open Register report",
+        "Click Pause queue"
+      ],
+      "tests": [
+        "tests/test_lucy_offpage.py::test_offpage_navigation_to_registered_report_form_and_queue"
+      ],
+      "native_refs": [
+        "ui:register-report",
+        "ui:pause-queue"
+      ]
+    },
+    {
+      "id": "save_pipeline_sequence",
+      "title": "Build and save an ordered pipeline sequence",
+      "description": "Build a sequence for one or more registered samples, collect the supported pipeline steps in order, and save the reviewed draft.",
+      "domain": "Sequences",
+      "operation": "create",
+      "route": null,
+      "source": "src/bactologix/lucy_sequences.py:answer",
+      "inputs": [
+        {
+          "name": "steps",
+          "type": "array",
+          "required": true,
+          "description": "Distinct pipeline names in execution order. Supported steps are HybAs, BaSIS and GeneScope."
+        },
+        {
+          "name": "samples",
+          "type": "array",
+          "required": true,
+          "description": "Registered sample IDs for the sequence, supplied as exact names or resolved from the displayed shortlist."
+        },
+        {
+          "name": "pilot",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether the first isolate runs before reviewing the remaining isolates."
+        }
+      ],
+      "context": [
+        "Registered samples and a sequence supported by the native builder. HybAs comes first when used as the source assembly."
+      ],
+      "effects": "Persists a sequence draft with the reviewed steps, samples and pipeline defaults.",
+      "confirmation": "Review the step order, samples and pilot behavior before confirming the draft.",
+      "verification": "Checks the saved sequence ID and exact reviewed content. A request to start uses the saved sequence’s own native control.",
+      "examples": [
+        "Create a pipeline sequence",
+        "HybAs then BaSIS",
+        "Create a pipeline sequence for all registered samples"
+      ],
+      "tests": [
+        "tests/test_lucy_sequences.py::test_sequence_saves_ordered_steps_and_starts_reviewed_native_target",
+        "tests/test_lucy_sequences.py::test_sequence_collects_stages_and_strict_sample_identity"
+      ],
+      "native_refs": [
+        "page:sequences",
+        "ui:new-sequence",
+        "ui:save-sequence",
+        "backend:save_sequence"
+      ]
+    },
+    {
+      "id": "start_pipeline_sequence",
+      "title": "Start an identified saved pipeline sequence",
+      "description": "Find the exact saved sequence in Pipeline sequences and request its native Start action.",
+      "domain": "Sequences",
+      "operation": "submit",
+      "route": null,
+      "source": "src/bactologix/lucy_sequences.py:answer",
+      "inputs": [
+        {
+          "name": "sequence",
+          "type": "string",
+          "required": false,
+          "description": "Exact sequence ID or the saved sequence in the conversation."
+        }
+      ],
+      "context": [
+        "An existing sequence in an eligible state, with a current native Start control tied to that sequence."
+      ],
+      "effects": "An approved start runs the saved sequence under its recorded step order and pilot policy.",
+      "confirmation": "Approving a draft save and confirming the native start are separate decisions.",
+      "verification": "Reads the native sequence state and available active job IDs for the identified sequence.",
+      "examples": [
+        "Run this sequence",
+        "Start the saved pipeline"
+      ],
+      "tests": [
+        "tests/test_lucy_sequences.py::test_sequence_saves_ordered_steps_and_starts_reviewed_native_target",
+        "tests/test_lucy_offpage.py::test_sequence_chat_native_launch_waits_for_exact_confirmation"
+      ],
+      "native_refs": [
+        "page:sequences",
+        "ui:sequence-start",
+        "backend:control_sequence"
+      ]
+    },
+    {
+      "id": "checked_run",
+      "title": "Validate a saved run, check its environments and launch it",
+      "description": "Review the three-step preflight for one saved run. Native validation runs first, then the environment check, then execution if both prerequisites pass.",
+      "domain": "Jobs",
+      "operation": "submit",
+      "route": null,
+      "source": "src/bactologix/lucy_run_lifecycle.py:answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        }
+      ],
+      "context": [
+        "One eligible saved run with a native checked-run action and the required prerequisites."
+      ],
+      "effects": "Queues the approved sequence in dependency order. Each stage checks current prerequisites and the same saved run revision.",
+      "confirmation": "Confirm the native action scoped to the identified run and the ordered sequence.",
+      "verification": "Tracks each native job and rechecks environment evidence and run state before allowing the next step.",
+      "examples": [
+        "Do all three",
+        "Validate this draft, check environments, then run it"
+      ],
+      "tests": [
+        "tests/test_lucy_run_lifecycle.py::test_preflight_chain_orders_real_jobs_and_rechecks_environment",
+        "tests/test_lucy_run_lifecycle.py::test_run_it_offers_individual_checks_or_all_three"
+      ],
+      "native_refs": [
+        "ui:start-checked-run",
+        "backend:start_checked_run"
+      ]
+    },
+    {
+      "id": "assembly_metrics",
+      "title": "Read saved HybAs assembly measurements",
+      "description": "Read specific final-assembly measurements, including GC percentage, N50, L50, contig count, largest contig and assembly length, from a compatible saved HybAs report. The report reader can also return a recorded BUSCO completion percentage or estimated ONT coverage.",
+      "domain": "Results",
+      "operation": "read",
+      "route": "assembly_metrics",
+      "source": "src/bactologix/lucy_report_values.py:answer",
+      "inputs": [
+        {
+          "name": "run_or_isolate",
+          "type": "string",
+          "required": false,
+          "description": "The saved run ID or identifiable isolate. A previous report selection can supply the target on a follow-up."
+        },
+        {
+          "name": "metric",
+          "type": "array",
+          "required": true,
+          "description": "The requested saved measurement or set of measurements."
+        }
+      ],
+      "context": [
+        "One identified isolate and compatible saved output containing a HybAs summary or results JSON. The researcher chooses among ambiguous matches."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Checks saved run and isolate identity, cites the originating report field, formats its units and identifies missing measurements.",
+      "examples": [
+        "What is the GC content of isolate 1?",
+        "What about its N50?",
+        "How many contigs does this assembly have?",
+        "How much of that assembly is guanine and cytosine?"
+      ],
+      "tests": [
+        "tests/test_lucy_report_values.py::test_read_saved_values_and_follow_up",
+        "tests/test_lucy_report_values.py::test_selected_run_precedence_and_mismatched_report",
+        "tests/test_lucy_report_values.py::test_registered_folder_and_disappearing_shortlist",
+        "tests/test_lucy_read_routes.py::test_model_read_routes_use_the_original_question_and_have_no_side_effects"
+      ],
+      "native_refs": [
+        "page:reports"
+      ]
+    },
+    {
+      "id": "checked_run_status",
+      "title": "Check the status of a saved run’s preflight chain",
+      "description": "Read the most recent validation, environment check and execution chain recorded for an identified run.",
+      "domain": "Jobs",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_run_lifecycle.py:answer",
+      "inputs": [
+        {
+          "name": "run",
+          "type": "string",
+          "required": false,
+          "description": "An exact saved run ID, the run in view, a previous chat selection, or an isolate whose matching runs Lucy can show."
+        }
+      ],
+      "context": [
+        "A selected saved run. Its latest recorded preflight chain supplies the job IDs."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads native job states for the recorded chain. Tells the researcher if no chain has been recorded for the run.",
+      "examples": [
+        "Show preflight status",
+        "Check the run chain status"
+      ],
+      "tests": [
+        "tests/test_lucy_run_lifecycle.py::test_preflight_chain_orders_real_jobs_and_rechecks_environment",
+        "tests/test_lucy_run_lifecycle.py::test_run_it_offers_individual_checks_or_all_three"
+      ],
+      "native_refs": [
+        "page:jobs"
+      ]
+    },
+    {
+      "id": "basis_amr_report",
+      "title": "Read a saved BaSIS AMR summary",
+      "description": "Read the recorded AMR result for one identified BaSIS run or eligible isolate folder from its supported saved report.",
+      "domain": "Results",
+      "operation": "read",
+      "route": "basis_amr_report",
+      "source": "src/bactologix/lucy_report_values.py:answer",
+      "inputs": [
+        {
+          "name": "run_or_isolate",
+          "type": "string",
+          "required": false,
+          "description": "The saved run ID or identifiable isolate. A previous report selection can supply the target on a follow-up."
+        }
+      ],
+      "context": [
+        "One identified BaSIS run or supported saved output with compatible records."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Separates matched, partial, unavailable and measured zero counts when the file supports them. Reports missing evidence explicitly.",
+      "examples": [
+        "What AMR results were recorded for this isolate?",
+        "What does its AMRFinder report say?",
+        "What antibiotic resistance markers did it have?"
+      ],
+      "tests": [
+        "tests/test_lucy_report_values.py::test_basis_follow_up_reads_the_same_run_and_preserves_score_scale",
+        "tests/test_lucy_basis_results.py::test_amr_counts_only_matching_category_and_distinguishes_partial_unavailable_and_zero",
+        "tests/test_lucy_read_routes.py::test_model_read_routes_use_the_original_question_and_have_no_side_effects"
+      ],
+      "native_refs": [
+        "page:reports"
+      ]
+    },
+    {
+      "id": "basis_pf2_report",
+      "title": "Read a saved PathogenFinder2 report",
+      "description": "Look up the saved PathogenFinder2 (PF2) result and any reported model summary for an identified BaSIS output.",
+      "domain": "Results",
+      "operation": "read",
+      "route": "basis_pf2_report",
+      "source": "src/bactologix/lucy_report_values.py:answer",
+      "inputs": [
+        {
+          "name": "run_or_isolate",
+          "type": "string",
+          "required": false,
+          "description": "The saved run ID or identifiable isolate. A previous report selection can supply the target on a follow-up."
+        }
+      ],
+      "context": [
+        "One identified BaSIS run or supported saved output with compatible records."
+      ],
+      "effects": "Read only.",
+      "confirmation": "No confirmation required.",
+      "verification": "Checks single-run report identity, the in-scope model result and recorded status. Reports missing evidence explicitly.",
+      "examples": [
+        "What did PathogenFinder2 report?",
+        "What is its PF2 result?",
+        "What score did that pathogenicity predictor give it?"
+      ],
+      "tests": [
+        "tests/test_lucy_report_values.py::test_basis_follow_up_reads_the_same_run_and_preserves_score_scale",
+        "tests/test_lucy_basis_results.py::test_aggregate_identity_scope_and_saved_pf2_prediction",
+        "tests/test_lucy_read_routes.py::test_model_read_routes_use_the_original_question_and_have_no_side_effects"
+      ],
+      "native_refs": [
+        "page:reports"
       ]
     }
   ]

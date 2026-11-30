@@ -337,7 +337,9 @@ def test_lucy_catalogue_in_chat(installed, tmp_path, monkeypatch):
         chat = page.get_by_role('dialog', name='Lucy', exact=True)
         say = workspace_turns(page, workspace, chat, chat.get_by_role('textbox', name='Message Lucy'))
         saved, _ = say(f'Create a HybAs draft for {sample_id}')
-        draft, = workspace.all('runs')
+        drafts = workspace.all('runs')
+        assert len(drafts) == 1, saved
+        draft, = drafts
         assert draft['id'] in saved
 
         overview, _ = say('Show the command catalogue')
@@ -354,6 +356,12 @@ def test_lucy_catalogue_in_chat(installed, tmp_path, monkeypatch):
         assert 'acknowledge_control' in guarded and re.search(r'manual|human|user', guarded, re.I), guarded
         native, _ = say('Explain command ui:new-sample')
         assert 'ui:new-sample' in native and 'native ui action' in native.lower(), native
+        storage, _ = say('List native controls in Storage')
+        assert 'native controls in Storage' in storage and 'ui:' in storage, storage
+        field, _ = say('What does the Sample ID field do?')
+        assert 'field:sample-id' in field and 'Available when' in field, field
+        hold, _ = say('What does Hold job do?')
+        assert 'ui:hold-job' in hold and 'Confirmation' in hold, hold
         unknown, _ = say('Search the catalogue for zzzzz')
         assert 'no catalogue entries match' in unknown.lower(), unknown
         status, _ = say('What is the status of my last draft?')

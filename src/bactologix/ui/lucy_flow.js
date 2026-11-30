@@ -2,7 +2,7 @@
 // Planner replies describe a single proposed control. The browser rechecks and
 // activates it, then the next step receives the actual resulting workspace.
 function createLucyFlow({state, controls, busy, send, pendingId, activity, render,
-                         chatFocused, restoreFocus, isCurrent}) {
+                         chatFocused, restoreFocus, isCurrent, reviewRun, cancelRunReview}) {
  const limit = 12;
  const current = () => state.turns.find(turn => turn.status === 'working');
  const bounded = (value, length) => String(value ?? '').slice(0, length);
@@ -80,6 +80,8 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    }
    state.controlConfirmation = null;
    if (cancel.test(message)) {
+    const review=state.context?.run_management;
+    if(review){cancelRunReview?.(review);delete state.context.run_management;}
     finish(turn, 'Cancelled.'); wake(); return;
    }
   }
@@ -98,9 +100,21 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  }
 
  function receive(turn, reply) {
+  const pendingReview=state.context?.run_management;
+  if(reply.cancel_run_review)cancelRunReview?.(pendingReview);
   if (reply.context && typeof reply.context === 'object') state.context = reply.context;
+  if (reply.run_review) {
+   const {id,action}=reply.run_review;
+   if(!turn.flow?.captured || !reviewRun || typeof id!=='string' || !id || !['archive','restore','delete','email','start-checked-run'].includes(action) ||
+      turn.flow?.history.some(row=>row.run_action==='review-'+action && row.run_id===id)) {
+    fail(turn,'Bactologix could not open this run review.');return;
+   }
+   turn.flow.review={id,action};turn.flow.phase='open-review';return;
+  }
   if (!reply.control) {
    turn.runId = reply.run_id;
+   turn.savedRunLink=!!pendingReview && pendingReview.id===turn.runId;
+   turn.receiptId=reply.receipt_id;
    finish(turn, reply.text || 'The workspace returned no message.');
    return;
   }
@@ -108,6 +122,37 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   // and the previous transport lock has been released.
   turn.flow.step = reply.control;
   turn.flow.phase = 'proposed';
+ }
+
+ function beginReview(turn) {
+  const flow=turn.flow;
+  if(controls.capture().surface!==flow.captured.surface){
+   fail(turn,'The workspace changed before the run review opened. Ask again from the current page.');return;
+  }
+  flow.phase='opening-review';
+  const focus=!!chatFocused?.();
+  const error=reviewRun(flow.review);
+  if(focus)restoreFocus?.();
+  if(error){fail(turn,error);return;}
+  flow.nativeId=flow.review.action==='delete'?pendingId?.():null;
+  flow.phase='reviewing';wake();
+ }
+
+ function reviewed(turn) {
+  const flow=turn.flow, {id,action}=flow.review;
+  if(flow.waitingTask)return;
+  if(flow.receipt?.ok===false){fail(turn,flow.receipt.message||'The run review failed.');return;}
+  const snapshot=controls.capture();
+  const target=snapshot.controls.find(row=>row.run_id===id && (row.run_action===action && row.requires_confirmation ||
+     action==='start-checked-run' && row.run_action==='more'));
+  if(!target || action==='delete' && (!flow.nativeId || !flow.receipt?.planId ||
+      snapshot.cleanup_plan_id!==flow.receipt.planId || target.plan_id!==snapshot.cleanup_plan_id)){
+   fail(turn,'The native review for '+id+' is unavailable or changed. Check the workspace before continuing.');return;
+  }
+  flow.history.push({op:'click',run_action:'review-'+action,run_id:id,
+   ...(target.plan_id?{plan_id:target.plan_id}:{}),outcome:'Opened '+action+' review for '+id+'.'});
+  delete flow.review;delete flow.receipt;delete flow.nativeId;
+  plan(turn);
  }
 
  function applyStep(turn) {
@@ -155,14 +200,18 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  // A queued or running workflow is an accepted submission, not a finished run.
  function observe(response) {
   const turn = current(), flow = turn?.flow;
-  if (flow?.phase !== 'observing' || !flow.nativeId) return;
+  if (!['observing','reviewing'].includes(flow?.phase) || !flow.nativeId) return;
   const task = response.async_task;
   if (task?.request_id === flow.nativeId) {
    if (task.status === 'running') { flow.waitingTask = true; return; }
    flow.waitingTask = false;
-   flow.receipt = {ok:task.status === 'completed', message:task.message || task.result?.message || ''};
+   flow.receipt = {ok:task.status === 'completed', message:task.message || task.result?.message || '',
+                   planId:task.result?.cleanup_plan?.id};
   } else if (response.id === flow.nativeId) {
-   flow.receipt = {ok:response.ok !== false, message:response.message || '', jobId:response.workflow_job_id};
+   flow.receipt = {ok:response.ok !== false, message:response.message || '', jobId:response.workflow_job_id,
+    cleanupJob:response.job_id, planId:response.cleanup_plan?.id,
+    archived:response.archived_runs, restored:response.restored_runs, email:response.email_draft,
+    fileName:response.download?.name, fileType:response.download?.type};
   }
  }
 
@@ -200,9 +249,26 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   }
   const entry = {op:step.op, id:step.id, label:bounded(control.label, 200), target:bounded(control.target, 240),
                  location:bounded(after.location, 120), outcome:bounded(outcome, 500)};
+  if(before.page_id)entry.from_page=before.page_id;
+  if(control.native_page)entry.native_page=control.native_page;
+  if(control.native_action)entry.native_action=control.native_action;
+  if(control.sequence_id)entry.sequence_id=control.sequence_id;
+  if(control.native_field)entry.native_field=control.native_field;
   if(control.run_action && control.run_id){
    entry.run_action=control.run_action;entry.run_id=control.run_id;
-   if(flow.receipt?.jobId)entry.job_id=flow.receipt.jobId;
+   const receipt=flow.receipt, id=control.run_id;
+   if (['archive','restore','delete','email'].includes(control.run_action)) {
+    const ids=control.run_action==='archive'?receipt?.archived:receipt?.restored;
+    if(['archive','restore'].includes(control.run_action) && ids?.length===1 && ids[0]===id)entry.receipt_id=id;
+    else if(control.run_action==='delete' && control.plan_id && receipt?.cleanupJob){
+     entry.plan_id=control.plan_id;entry.job_id=receipt.cleanupJob;
+    }else if(control.run_action==='email' && receipt?.email?.run_id===id && receipt.email.mode==='eml' &&
+             receipt.fileName===id+'.eml' && receipt.fileType==='message/rfc822'){
+     entry.receipt_id=id;entry.email_mode='eml';
+    }else if(control.run_action==='email' && receipt?.email?.run_id===id && receipt.email.mode==='outlook'){
+     entry.receipt_id=id;entry.email_mode='outlook';
+    }else{fail(turn,'Bactologix did not return the expected '+control.run_action+' receipt for '+id+'. Check the workspace before retrying.');return;}
+   }else if(receipt?.jobId)entry.job_id=receipt.jobId;
   }
   if (step.op === 'set' && String(step.value).length <= 240) entry.value = step.value;
   flow.history.push(entry);
@@ -220,6 +286,8 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   if (!turn) return;
   try {
    if (turn.status === 'queued') start(turn);
+   else if (turn.flow?.phase === 'open-review') beginReview(turn);
+   else if (turn.flow?.phase === 'reviewing') reviewed(turn);
    else if (turn.flow?.phase === 'proposed') applyStep(turn);
    else if (turn.flow?.phase === 'observing') observed(turn);
   } catch (error) {

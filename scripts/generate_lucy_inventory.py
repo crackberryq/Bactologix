@@ -80,22 +80,75 @@ def python_rows(root):
     for name, tree in trees.items():
         path = PKG / f'{name}.py'
         functions = {fn.name: fn for fn in tree.body if isinstance(fn, ast.FunctionDef)}
+        dispatch_statements = {stmt for fn in ('dispatch', 'handle_request') if fn in functions for stmt in functions[fn].body}
+
+        def visit_block(statements, owners, active):
+            for statement in statements:
+                visit(statement, owners, active)
+                # Once an exact dispatch branch has returned, its other command
+                # siblings alone can reach later statements in this shared body.
+                if (owners and isinstance(statement, ast.If) and isinstance(statement.test, ast.Compare)
+                        and isinstance(statement.body[-1], (ast.Return, ast.Raise))):
+                    owners = owners - command_test(statement.test, groups)
+                    if not owners:
+                        break
 
         def visit(node, owners, active):
             if isinstance(node, ast.If):
                 ids = command_test(node.test, groups)
                 if ids:
                     rows.extend({'kind':'backend_commands','id':v,'source':location(path, node)} for v in ids)
+                    if (node in dispatch_statements and isinstance(node.test, ast.Compare)
+                            and len(node.body) == 1 and isinstance(node.body[0], ast.Raise)):
+                        exc = node.body[0].exc
+                        if isinstance(exc, ast.Call) and exc.args and isinstance(exc.args[0], ast.Constant):
+                            rows.extend({'kind':'backend_commands','id':v,'source':location(path, node.body[0]),
+                                         'unavailable_reasons':[exc.args[0].value]} for v in ids)
                 visit(node.test, ids or owners, active)
-                for child in node.body:
-                    visit(child, ids or owners, active)
-                for child in node.orelse:
-                    visit(child, owners, active)
+                visit_block(node.body, ids or owners, active)
+                remaining = owners - ids if isinstance(node.test, ast.Compare) else owners
+                if not owners or remaining:
+                    visit_block(node.orelse, remaining, active)
                 return
+            if owners and isinstance(node, ast.IfExp) and isinstance(node.test, ast.Compare):
+                ids = command_test(node.test, groups)
+                if ids:
+                    if matches := owners & ids:
+                        visit(node.body, matches, active)
+                    if remaining := owners - ids:
+                        visit(node.orelse, remaining, active)
+                    return
             fields = local_fields(node)
             if fields:
                 rows.extend({'kind':'backend_commands','id':v,'source':location(path, node),
                              'payload_fields':sorted(fields)} for v in owners)
+            if owners and isinstance(node, ast.Return) and isinstance(node.value, ast.Dict):
+                keys = {k.value for k in node.value.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+                if keys:
+                    rows.extend({'kind':'backend_commands','id':v,'source':location(path, node),
+                                 'response_fields':sorted(keys)} for v in owners)
+                for key, value in zip(node.value.keys, node.value.values):
+                    if isinstance(key, ast.Constant) and key.value == 'message':
+                        notes = strings(value)
+                        if isinstance(value, ast.IfExp):
+                            notes = strings(value.body) | strings(value.orelse)
+                        if notes and len(owners) == 1:
+                            rows.extend({'kind':'backend_commands','id':v,'source':location(path, node),
+                                         'response_notes':sorted(notes)} for v in owners)
+            if owners and isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                obj = node.func.value
+                if isinstance(obj, ast.Name) and obj.id in library_calls:
+                    rows.extend({'kind':'backend_commands','id':v,'source':location(path, node),
+                                 'implementation_calls':[obj.id + '.' + node.func.attr]} for v in owners)
+            if owners and isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                jobs = set()
+                if node.func.id == 'enqueue' and len(node.args) > 1:
+                    jobs = strings(node.args[1])
+                if node.func.id == 'enqueue_workflows':
+                    jobs = {'workflow'}
+                if jobs:
+                    rows.extend({'kind':'backend_commands','id':v,'source':location(path, node),
+                                 'job_types':sorted(jobs)} for v in owners)
             if (owners and isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                     and node.func.id.startswith('_') and node.func.id in functions and node.func.id not in active
                     and any(isinstance(arg, ast.Name) and arg.id in {'p','payload'} for arg in node.args)):
@@ -105,6 +158,10 @@ def python_rows(root):
             for child in ast.iter_child_nodes(node):
                 visit(child, owners, active)
 
+        library_calls = {'store'}
+        for branch in ast.walk(tree):
+            if isinstance(branch, ast.ImportFrom) and branch.level and branch.module is None:
+                library_calls.update(part.asname or part.name for part in branch.names)
         for fn_name in ('dispatch', 'handle_request'):
             if fn_name in functions:
                 visit(functions[fn_name], set(), {fn_name})
@@ -116,6 +173,8 @@ class Shell(HTMLParser):
         super().__init__()
         self.path = path.as_posix()
         self.rows = []
+        self.button = None
+        self.caption = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -123,8 +182,21 @@ class Shell(HTMLParser):
             if kind == 'ui_fields' and tag not in ('input','select','textarea'):
                 continue
             if name := attrs.get(key):
-                self.rows.append({'kind':kind, 'id':name, 'source':f'{self.path}:{self.getpos()[0]}',
-                                  'label':attrs.get('aria-label') or attrs.get('title')})
+                row = {'kind':kind, 'id':name, 'source':f'{self.path}:{self.getpos()[0]}',
+                       'label':attrs.get('aria-label') or attrs.get('title'), 'renderer':'workspaceShell'}
+                self.rows.append(row)
+                if tag in ('button','a') and not row['label']:
+                    self.button = row
+                    self.caption = []
+
+    def handle_data(self, text):
+        if self.button is not None:
+            self.caption.append(text)
+
+    def handle_endtag(self, tag):
+        if tag in ('button', 'a') and self.button is not None:
+            self.button['label'] = ' '.join(''.join(self.caption).split())
+            self.button = None
 
 
 def generate(root=ROOT):
@@ -146,7 +218,14 @@ def generate(root=ROOT):
             record['labels'].add(row['label'])
         if row.get('backend_request'):
             record['backend_requests'].add(row['backend_request'])
-        record['payload_fields'].update(row.get('payload_fields', []))
+        for source, target in [('opens_dialog','opens_dialogs'), ('opens_page','opens_pages'),
+                               ('renderer','renderers'), ('review_policy','review_policies'),
+                               ('description','descriptions')]:
+            if row.get(source):
+                record[target].add(row[source])
+        for key in ('payload_fields', 'labels', 'field_types', 'choices', 'in_dialogs', 'in_pages', 'request_fields', 'transit_dialogs',
+                    'response_fields', 'response_notes', 'implementation_calls', 'job_types', 'unavailable_reasons'):
+            record[key].update(row.get(key, []))
     paths += [shell_path, *(PKG / f'{name}.py' for name in BACKEND)]
     output = {
         'schema_version': 1,
@@ -158,6 +237,8 @@ def generate(root=ROOT):
             'Backend commands are positive native dispatch comparisons and delegated action sets. Payload fields are observed literal reads in branches/shared handlers, not required fields or an exhaustive validation schema.',
             'UI actions include named handler branches and literal rendered buttons or data-action attributes. Labels come from native source. Backend requests are possible direct calls in the native branch; indirect callbacks and runtime-only expressions have no verified target here.',
             'Runtime-matched action prefixes are separate families. Dynamic sites identify expressions that need the current rendered UI. Data-bound fields, modal variants, and native form state require live inspection.',
+            'Renderer names and enclosing dialog branches locate native controls. Literal dialog/page targets, request fields, response keys and queued job types are observations of possible branches. Runtime conditions still determine the effect and outcome.',
+            'Static action confirmation and review-opener tags mirror Lucy’s native bridge. A captured element may additionally require local input, an acknowledgement, or link confirmation in its active state.',
             'Paths and line numbers refer to UTF-8 source files identified by SHA-256 with LF line endings. Runtime permissions, validation, confirmation and execution stay with the native app.',
         ],
     }

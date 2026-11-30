@@ -1,5 +1,5 @@
 // Bind Lucy to native Bactologix controls. The model never supplies DOM selectors or event code.
-function createLucyControls(root, getLocation, getActionRevision, savedDraftLink) {
+function createLucyControls(root, getLocation, getActionRevision, savedDraftLink, runContext) {
  const state = root._lucyControlsState ||= {captures:new Map(), approvals:new Map(), serial:0};
  const doc = root.ownerDocument;
  const literalUserInput=Symbol('direct human input');
@@ -88,15 +88,29 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   const row={kind,label,target:targetOf(node,area),
    disabled:!!(node.matches(':disabled,[readonly]')||node.closest('[aria-disabled="true"],[aria-busy="true"],.is-busy')),
    requires_confirmation:consequence(node,kind)};
-  if(node.dataset.action)row.native_action=node.dataset.action;
+  if(node.dataset.action){row.native_action=node.dataset.action;row.native_target_id=node.dataset.id||'';}
+  if(node.dataset.action==='sequence-start' && node.dataset.id)row.sequence_id=node.dataset.id;
   if (manual) row.manual=true;
   if (manual==='acknowledgement')row.acknowledgement=true;
-  if (node.dataset.nav) row.nav=true;
+  if (node.dataset.nav) {row.nav=true;row.native_page=node.dataset.nav;}
+  if (fieldKinds.has(kind) && node.id) row.native_field=node.id;
   if(node.dataset.action==='run-detail' && node.dataset.id) {
    row.run_action='open';row.run_id=node.dataset.id;
   }
+  const action = node.dataset.action;
+  if (['archive-run','restore-run','email-results'].includes(action) && node.dataset.id) {
+   row.run_id=node.dataset.id;
+   row.run_action={'archive-run':'archive','restore-run':'restore','email-results':'email'}[action];
+  }
+  if (action==='execute-cleanup' && area.dataset.modalKind==='cleanup-preview') {
+   const context=runContext?.();
+   if(context?.cleanup_plan_id && context.run_id) {
+    row.run_action='delete';row.run_id=context.run_id;row.plan_id=context.cleanup_plan_id;
+    row.target=context.run_id+' · '+row.target;
+   }
+  }
   const checks=node.closest('.run-readiness');
-  if(checks && ['run','dry-run','check-run-environments'].includes(node.dataset.action)){
+  if(checks && ['run','dry-run','check-run-environments','start-checked-run'].includes(node.dataset.action)){
    row.run_action=node.dataset.action==='check-run-environments'?'check-environments':node.dataset.action;
    row.run_id=node.dataset.id;
   }
@@ -166,7 +180,8 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   }
   const location=title(area), screen=surface(area);
   boundedSet(state.captures,snapshot,{screen,bindings},12);
-  return {snapshot,surface:screen,location,text:readable(area),controls};
+  return {snapshot,surface:screen,...(runContext?.()||{}),location,dialog_kind:area.dataset.modalKind||'',
+          page_id:root.querySelector('.nav-item[aria-current="page"]')?.dataset.nav||'',text:readable(area),controls};
  }
  function revisionOf(node){
   const owner=node.closest('[data-revision],[data-signature],[data-generation]');
