@@ -78,7 +78,10 @@ def enqueue_workflows(store, payloads):
     checked = []
     for payload in payloads:
         run = validate_launch(store, payload["run_id"], payload["action"], full_inputs=False)
-        checked.append((payload, run.get("draft_generation", 0)))
+        generation = run.get("draft_generation", 0)
+        if payload.get('expected_draft_generation', generation) != generation:
+            raise ValueError('The saved draft changed. Review its current settings before starting this job.')
+        checked.append(({k: v for k, v in payload.items() if k != 'expected_draft_generation'}, generation))
     queued = []
     try:
         for payload, generation in checked:

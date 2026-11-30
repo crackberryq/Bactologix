@@ -1,5 +1,6 @@
 """Lucy can save a draft and finish a conversation without changing the active page."""
 import os
+import re
 
 import pytest
 
@@ -97,4 +98,30 @@ def test_lucy_saves_in_chat_and_remembers_late_reply(workspace, installation, sa
         assert len(workspace.all('runs')) == 1
         assert not workspace.jobs()
         assert not errors, errors
+        browser.close()
+
+
+def test_an_earlier_draft_link_selects_its_run_for_the_next_turn(workspace, installation, sample, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+    from test_browser_lucy_controls import workspace_turns
+
+    monkeypatch.setenv('BACTOLOGIX_UPDATE_CHECKS', '0')
+    register_sample(workspace, 'other-isolate', sample['path'], 'illumina_only')
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            headless=True, executable_path=os.environ.get('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page = browser.new_page(viewport={'width': 1440, 'height': 1000})
+        render_component(page, workspace)
+        page.get_by_role('button', name='Open Lucy assistant').click()
+        chat = page.get_by_role('dialog', name='Lucy', exact=True)
+        say = workspace_turns(page, workspace, chat, chat.get_by_role('textbox', name='Message Lucy'))
+        say('Create a HybAs draft for sample using Illumina only')
+        first, = workspace.all('runs')
+        say('Create a HybAs draft for other-isolate using Illumina only')
+        assert len(workspace.all('runs')) == 2
+        chat.get_by_role('button', name='Open saved draft '+first['id'], exact=True).click()
+        expect(page).to_have_url(re.compile(re.escape(first['id'])))
+        answer, _ = say('Which isolate did I select earlier?')
+        assert 'sample' in answer.casefold() and 'other-isolate' not in answer, answer
+        assert not workspace.jobs()
         browser.close()

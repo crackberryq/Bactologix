@@ -32,7 +32,7 @@ def test_count_uses_only_live_register(workspace, tmp_path, message):
     result = ask(workspace, message, context=ctx)
     assert result['text'] == 'You have 3 registered samples in this workspace.'
     names = ask(workspace, 'Which ones?', context=result['context'])
-    assert names['text'].splitlines()[1:] == ['input-0', 'input-1', 'input-2']
+    assert names['text'].splitlines()[1:] == ['1. input-0', '2. input-1', '3. input-2']
     assert result['context']['sample'] == 'previous' and result['context']['root'] == str(tmp_path)
 
 
@@ -89,3 +89,19 @@ def test_register_sample_uses_native_submit_and_observed_receipt(workspace):
     outcome = ask(workspace, 'Register sample', context=result['context'], location='Samples',
                   history=[dict(result['control'], label='Register sample', outcome=receipt)])
     assert receipt in outcome['text'] and 'control' not in outcome
+
+
+def test_count_then_numbered_register_list_selects_from_exact_display(workspace):
+    for i in range(53):
+        name = f'sample-{i:03}'
+        workspace.put('samples', name, {'id': name, 'mode':'illumina_only'})
+    count = ask(workspace, 'How many samples?', context={'root':'/previous-scan', 'choices':['folder']})
+    assert count['context']['choices'] == ['folder']
+    listing = ask(workspace, 'List them', context=count['context'])
+    assert '50. sample-049' in listing['text'] and 'first 50 of 53' in listing['text']
+    assert 'root' not in listing['context']
+    invalid = ask(workspace, '51', context=listing['context'])
+    assert '50 displayed options' in invalid['text']
+    choice = ask(workspace, 'number 50 in the list', context=invalid['context'])
+    assert choice['context']['sample'] == 'sample-049'
+    assert not workspace.all('runs') and not workspace.jobs()

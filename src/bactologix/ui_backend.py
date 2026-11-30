@@ -1006,8 +1006,17 @@ def dispatch(store, kind, p):
         action = p.get("action")
         if action not in {"dry-run", "prepare", "run", "check-environments", "continue"}:
             raise ValueError("Unknown workflow action")
-        queued = enqueue_workflows(store, [{"run_id": rid, "action": action} for rid in ids])
-        return {"message": f"Queued {len(queued)} jobs in order.", "navigate": "jobs"}
+        payloads = [{"run_id": rid, "action": action} for rid in ids]
+        generation = p.get('draft_generation')
+        if generation is not None:
+            if len(ids) != 1 or type(generation) is not int or generation < 0:
+                raise ValueError('Review the current saved draft before starting its job.')
+            payloads[0]['expected_draft_generation'] = generation
+        queued = enqueue_workflows(store, payloads)
+        result = {"message": f"Queued {len(queued)} jobs in order.", "navigate": "jobs"}
+        if len(queued) == 1:
+            result['workflow_job_id'] = queued[0]
+        return result
     if kind == "clone":
         raise ValueError("Independent polishing clones have been replaced. Open a completed run and choose Create variant to reuse results.")
     if kind == "create_followup":

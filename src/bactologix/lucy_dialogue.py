@@ -84,7 +84,7 @@ def _plan_settings_question(message):
 
 def _intent(message, ctx, path, *, classify=True):
     q = message.casefold().strip(' .!?')
-    if ctx.get('await') == 'confirm' and re.fullmatch(r'(?:please )?(?:create|make|save|prepare) (?:it|the draft|that draft|the draft we discussed)', q):
+    if ctx.get('await') == 'confirm' and re.fullmatch(r'(?:please )?(?:create|make|save|prepare) (?:it|draft|the draft|that draft|the draft we discussed)', q):
         return 'confirm'
     if ctx.get('await') == 'confirm' and re.fullmatch(r'(?:yes[, ]*|please )?(?:save (?:it|the draft)|do it|go ahead|okay|ok|yes|sure|please|absolutely)', q):
         return 'confirm'
@@ -129,6 +129,8 @@ def _intent(message, ctx, path, *, classify=True):
         return 'help'
     if re.match(r'(?:how|would|should|who|can|what|why|is|are|when|do|tell me more|tell me about)\b', q) or '?' in message:
         return 'question'
+    if ctx.get('choices') and _position(message, len(ctx['choices'])) is not None:
+        return 'select'
     if ctx.get('await') or ctx.get('choices') or NUMBER.search(q) or re.fullmatch(r'(?:isolate|sample)[a-z0-9_.-]+', q):
         return 'select'
     if not classify:
@@ -159,9 +161,16 @@ def _position(text, count):
     for word, index in ORDINALS.items():
         if re.fullmatch(r'(?:use |choose |select |pick )?(?:the )?' + word + r'(?: one| option| assembly| isolate)?', q):
             return index
-    match = re.fullmatch(r'(?:use |choose |select |pick )?(?:option|item|entry|choice)\s*#?\s*(\d+)', q)
+    match = re.fullmatch(r'(?:use |choose |select |pick )?(?:the )?'
+                         r'(?:option|item|entry|choice|row|position)\s*#?\s*(\d+)', q)
     if match:
         return int(match[1])
+    match = re.fullmatch(r'(?:use |choose |select |pick )?(?:the )?(?:number\s+|#\s*)?'
+                         r'(-?\d+)\s+(?:in|on|from) (?:the |that |this )?list', q)
+    if match:
+        return int(match[1])
+    if count and re.fullmatch(r'-?\d+', q):
+        return int(q)
     if count == 1 and q in {'that one', 'yes', 'this one'}:
         return 1
     return None
@@ -206,6 +215,9 @@ def reply(store, message, context, *, save_draft, saved_outputs, intent_hint=Non
         intent = 'plan'
     elif intent_hint == 'plan' and intent in {'draft','confirm','select','unsupported'}:
         return answer('Are you preparing a new HybAs assembly, or referring to an existing run?')
+    if intent in {'scan', 'list', 'outputs', 'select', 'draft', 'plan'}:
+        # A new selection/list supersedes a previous “list them” lookup.
+        ctx.pop('last_lookup', None)
     if intent == 'plan_settings':
         budget = {**run_defaults(store, 'hybas'), **ctx.get('resources', {})}
         sample = ctx.get('sample') if ctx.get('await') != 'isolate' else None
@@ -253,7 +265,7 @@ def reply(store, message, context, *, save_draft, saved_outputs, intent_hint=Non
         raw_path = next((s for s in path_match.groups() if s), '') if path_match else ctx['root']
         root = str(local_path(raw_path))
         names = assistant.folders(store, root)
-        ctx.update(root=root, choices=names, kind='isolate')
+        ctx.update(root=root, choices=names, displayed_count=min(25, len(names)), kind='isolate')
         for key in ('await', 'sample', 'source', 'mode'):
             ctx.pop(key, None)
         if resume and names:
@@ -280,7 +292,8 @@ def reply(store, message, context, *, save_draft, saved_outputs, intent_hint=Non
             return answer('I can save the draft here. Ask me to create just the draft, and you can launch it from Runs when ready.')
         tool = 'basis' if intent != 'plan' and (re.search(r'\bbasis\b|saved (?:hybas )?(?:output|assembly)', message, re.I) or
                            (ctx.get('kind') == 'output' and ctx.get('source') and not re.search(r'\bhybas\b', message, re.I))) else 'hybas'
-        ctx.pop('resources', None)
+        for key in ('resources', 'draft_edit'):
+            ctx.pop(key, None)
         ctx['draft'] = tool
         ctx['planning'] = intent == 'plan'
         ctx.pop('await', None)
@@ -321,6 +334,7 @@ def reply(store, message, context, *, save_draft, saved_outputs, intent_hint=Non
         elif not is_output and selector:
             candidates = _isolate_matches(candidates, selector[1], allow_model=False)
         ctx['choices'] = candidates
+        ctx['displayed_count'] = min(25, len(candidates))
         return answer(('Available HybAs assemblies' if is_output else 'Available isolates') + '\n' + _numbered([labels[c] for c in candidates])
                       if candidates else ('I found no eligible saved assemblies.' if is_output else 'I found no isolates. Give me an input folder to scan.'))
     if not candidates:
@@ -337,11 +351,15 @@ def reply(store, message, context, *, save_draft, saved_outputs, intent_hint=Non
     previous = ctx.get('source' if is_output else 'sample')
     position = _position(message, len(displayed))
     if position is not None:
-        if not 1 <= position <= min(len(displayed), 25):
-            return answer('That option isn’t in the displayed list. Choose a listed name or option number.')
+        if not displayed:
+            return answer('I haven’t shown a numbered list for that selection yet. Ask me to list the isolates or saved assemblies.')
+        count = min(len(displayed), ctx.get('displayed_count', 25))
+        if not 1 <= position <= count:
+            return answer(f'That list has {count} displayed options. Choose one of those positions, or give the exact isolate or assembly name.')
         selected = displayed[position-1]
         if selected not in candidates:
             ctx['choices'] = candidates
+            ctx['displayed_count'] = min(25, len(candidates))
             return answer('That option is no longer available. Here are the current choices.\n' +
                           _numbered([labels[c] for c in candidates]))
         matches = [selected]
@@ -374,6 +392,7 @@ def reply(store, message, context, *, save_draft, saved_outputs, intent_hint=Non
         ctx['await'] = kind
         visible = matches or candidates
         ctx['choices'] = visible
+        ctx['displayed_count'] = min(25, len(visible))
         question = 'Which saved assembly should I use?' if is_output else 'Which isolate should I use?'
         if not matches and not is_output:
             number = NUMBER.search(message)

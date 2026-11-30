@@ -53,10 +53,13 @@ def answer(store, message, context, snapshot, history, *, intent_hint=None):
         ctx['last_lookup'] = 'registered_samples'
         noun = 'sample' if total == 1 else 'samples'
         text = f'You have {total} registered {noun} in this workspace.'
-        if list_names and names:
-            text += '\n' + '\n'.join(names)
+        if list_names:
+            ctx.pop('root', None)
+            ctx.update(kind='isolate', choices=names, displayed_count=len(names))
+            if names:
+                text += '\n' + '\n'.join(f'{i}. {name}' for i, name in enumerate(names, 1))
             if total > len(names):
-                text += f'\n{total - len(names)} more are listed under Samples.'
+                text += f'\nShowing the first {len(names)} of {total}. The remaining samples are listed under Samples.'
         return {'text': text, 'context': ctx}
     continuing = bool(history and context.get('registration_goal') == message)
     if history and not continuing:

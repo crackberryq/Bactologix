@@ -214,10 +214,13 @@ class Store:
             if receipt:
                 # The acknowledgement and draft commit together. A duplicate delivery
                 # rolls back the competing batch, whose caller removes its staged files.
-                request_id, signature = receipt
+                request_id, signature, *recovery = receipt
+                record = {'signature': signature, 'run_id': runs[0]['id'],
+                          'sample': runs[0]['sample']['id'], 'tool': runs[0]['tool']}
+                if recovery:
+                    record['recovery_digest'] = recovery[0]
                 db.execute("INSERT INTO items VALUES ('lucy_draft_receipts',?,?)",
-                           (request_id, json.dumps({'signature': signature, 'run_id': runs[0]['id'],
-                                                    'sample': runs[0]['sample']['id'], 'tool': runs[0]['tool']})))
+                           (request_id, json.dumps(record)))
             for run in runs:
                 row = db.execute("SELECT body FROM items WHERE kind='installs' AND id=?", (run['installation'],)).fetchone()
                 installed = json.loads(row[0]) if row else {}

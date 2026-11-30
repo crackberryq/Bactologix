@@ -1,3 +1,7 @@
+## 0.1.0a165.dev1 — Keep Lucy grounded in the selected isolate, saved draft, and results
+
+Numbered replies select from the displayed shortlist. Lucy explains settings using the draft’s recorded inputs and workflow version, previews supported HybAs edits, and saves them to the same draft. Run checks and launches use the selected run and its native readiness checks. Ask which isolates have HybAs results to find recorded outputs.
+
 ## 0.1.0a164.dev1 — Ask Lucy about samples and start an assembly in chat
 
 Lucy answers registered-sample counts from the current workspace, opens sample registration on request, and recognizes assembly requests such as “run an assmble on isolate 1.” These requests work with Ollama offline. Assembly setup resolves the isolate and lets you review the draft before launching.

@@ -122,3 +122,43 @@ def test_chat_budgets_belong_only_to_the_requested_new_draft(workspace, installa
     assert (old['cores'], old['memory_mb']) == (defaults['cores'], defaults['memory_mb'])
     assert run_defaults(workspace, 'hybas') == defaults
     assert not workspace.jobs()
+
+
+def test_pending_file_progress_and_read_only_receipt_after_reconnect(workspace, installation, sample, monkeypatch):
+    from threading import Event
+    from bactologix import lucy_tasks
+    from bactologix.ui_backend import handle_request
+
+    entered, release = Event(), Event()
+    report = lucy_tasks._read_input
+
+    def pause_after_read(path, consumed, size):
+        report(path, consumed, size)
+        if consumed and not entered.is_set():
+            entered.set()
+            assert release.wait(5)
+
+    monkeypatch.setattr(lucy_tasks, '_read_input', pause_after_read)
+    turn = 'a' * 32
+    session = {}
+    def request(owner, kind, sequence, **payload):
+        return handle_request(workspace, {'id': sequence, 'kind': kind,
+                              'payload': {'request_id': turn, **payload}}, owner)
+
+    try:
+        assert request(session, 'lucy_chat', 'submit', message='Create a HybAs draft for sample', context={})['ok']
+        assert entered.wait(3)
+        pending = request(session, 'lucy_poll', 'first')['lucy_progress']
+        assert pending['sample'] == 'sample' and pending['tool'] == 'hybas'
+        assert pending['filename'] and 0 < pending['consumed'] <= pending['size']
+        key = pending['recovery']
+        assert request({}, 'lucy_poll', 'resume-while-reading', recovery=key)['lucy_pending'] == turn
+        assert not request({}, 'lucy_poll', 'other-session')['ok']
+        assert not workspace.all('runs')
+    finally:
+        release.set()
+    result = session['lucy-turn']['future'].result(timeout=5)['lucy_reply']['run_id']
+    assert request({}, 'lucy_poll', 'after-restart', recovery=key)['lucy_reply']['run_id'] == result
+    assert not request({}, 'lucy_poll', 'wrong-key', recovery='x' * 48)['ok']
+    assert [row['id'] for row in workspace.all('runs')] == [result]
+    assert not workspace.jobs()

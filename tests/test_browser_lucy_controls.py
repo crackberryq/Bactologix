@@ -2,6 +2,7 @@
 import os
 import re
 import time
+from pathlib import Path
 
 import pytest
 
@@ -9,6 +10,7 @@ from bactologix.runs import register_sample
 from bactologix.store import Store
 from bactologix.ui_backend import handle_request, snapshot
 from test_browser import render_component
+from test_maintenance import installed
 
 pytestmark = pytest.mark.skipif(os.environ.get('BACTOLOGIX_BROWSER_TESTS') != '1',
                                 reason='Enable the browser acceptance job to run Chromium')
@@ -197,5 +199,110 @@ def test_lucy_registered_sample_questions_and_assembly_from_home(tmp_path, monke
         assert 'isolate001QC' in plan and 'draft' in plan.casefold(), plan
         assert len(workspace.all('samples')) == len(registered)
         assert not workspace.all('runs') and not workspace.jobs()
+        expect(chat).to_be_visible()
+        browser.close()
+
+
+def test_lucy_follows_one_draft_from_advice_through_validation(installed, tmp_path, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+    import yaml
+    from bactologix import engine, isolate_assistant
+    from bactologix.catalog import PIPELINES
+    from bactologix.runs import create_run, parse_config, template
+
+    def offline(_prompt):
+        raise ValueError('Ollama unavailable')
+
+    monkeypatch.setattr(isolate_assistant, 'local_json', offline)
+    monkeypatch.setenv('BACTOLOGIX_UPDATE_CHECKS', '0')
+    # Let the native queue retain the submitted validation so its pending receipt
+    # and draft binding can be examined without executing a scientific workflow.
+    monkeypatch.setattr(engine, 'launch_worker', lambda store: None)
+    workspace, installation = installed
+    commit = '780ee7086c15c49f2825800ec463327f009f14a6'
+    monkeypatch.setitem(PIPELINES['hybas'], 'commit', commit)
+    installation.update(source=os.environ['BACTOLOGIX_HYBAS_SOURCE'],
+                        version={'ref': 'HybAs 9', 'commit': commit})
+    workspace.put('installs', installation['id'], installation)
+    selected = 'isolate1_illumina_Only'
+    ids = ['isolate001A', 'isolate001B', selected, 'isolate3'] + [f'isolate{i}' for i in range(21, 33)]
+    for sid in ids:
+        root = tmp_path / 'registered reads' / sid
+        reads = root / 'raw' / 'illumina'
+        reads.mkdir(parents=True)
+        for mate in ('R1', 'R2'):
+            (reads / f'{sid}_{mate}.fastq').write_text('@fixture\nA\n+\nI\n')
+        register_sample(workspace, sid, str(root), 'illumina_only')
+    original_config = parse_config(template('hybas'))
+    original_config.update(polish_mode='none', run_polypolish=False)
+    workspace.put('configs', 'hybas', yaml.safe_dump(original_config))
+    old = create_run(workspace, 'hybas', workspace.get('samples', ids[-1]), template('hybas'))
+    report = Path(old['output']) / 'reports' / 'hybas' / 'report.html'
+    report.parent.mkdir(parents=True)
+    report.write_text('<h1>Software fixture report</h1>')
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True,
+            executable_path=os.environ.get('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page = browser.new_page(viewport={'width': 1440, 'height': 1000})
+        page.route('https://workspace.test/**', lambda route: route.fulfill(body='<html></html>'))
+        page.goto('https://workspace.test/')
+        render_component(page, workspace)
+        page.get_by_role('button', name='Open Lucy assistant').click()
+        chat = page.get_by_role('dialog', name='Lucy', exact=True)
+        say = workspace_turns(page, workspace, chat, chat.get_by_role('textbox', name='Message Lucy'))
+        total, _ = say('how many samples do i have')
+        assert '16' in total
+        listing, _ = say('list them')
+        assert all(sid in listing for sid in ids)
+        choices, _ = say('i wanna assemble isolate 1 illumina only')
+        assert re.search(r'\b3[.)]\s+' + re.escape(selected), choices), choices
+        selection, _ = say('3')
+        assert selected in selection and 'draft' in selection.lower(), selection
+        saved, _ = say('yes')
+        active, = (r for r in workspace.all('runs') if r['id'] != old['id'])
+        rid = active['id']
+        assert rid in saved and active['sample']['id'] == selected
+        assert not parse_config(active['config'])['run_polypolish']
+        assert parse_config(active['config'])['run_kraken']
+
+        for question in ('what specs can i change and propose whats the best for me',
+                         'what can i do as settings in this draft'):
+            advice, _ = say(question)
+            assert rid in advice and re.search(r'CPU|cores?|threads?|memory|RAM', advice, re.I), advice
+        advice, _ = say('how about plishing and aware?')
+        assert rid in advice and 'polish' in advice.lower() and 'aware' in advice.lower(), advice
+
+        say('this is illumina only so we only need polipolish and i want aware off')
+        say('turn off aware for this draft')
+        launch, _ = say('ok run the draft')
+        assert rid in launch and re.search('sav|validat|prepare|check|dry.run', launch, re.I), launch
+        assert not workspace.jobs()
+        updated, _ = say('save draft')
+        assert rid in updated, updated
+        assert len(workspace.all('runs')) == 2
+        changed = workspace.get('runs', rid)
+        config = parse_config(changed['config'])
+        assert config['run_polypolish'] and config['polish_mode'] == 'tripolish'
+        assert not config['run_kraken'] and config['kraken_decision_mode'] == 'off'
+        assert parse_config((Path(changed['folder']) / 'config.yaml').read_text()) == config
+        envs, _ = say('now check enviroments')
+        assert rid in envs and re.search(r'validat|dry.run', envs, re.I), envs
+        assert not workspace.jobs()
+
+        check, _ = say('validate run')
+        assert rid in check and 'confirm' in check.lower(), check
+        assert not workspace.jobs()
+        result, _ = say('confirm')
+        jobs = workspace.jobs()
+        assert len(jobs) == 1 and jobs[0]['payload']['run_id'] == rid
+        assert jobs[0]['payload']['action'] == 'dry-run'
+        assert re.search(r'queued|pending', result, re.I), result
+        for question in ('list the isolates with hybas results', 'list the samples with hybas resuls'):
+            matches, _ = say(question)
+            assert set(ids).intersection(re.findall(r'[\w.-]+', matches)) == {ids[-1]}, matches
+        advice, _ = say('what can i do as settings in this draft')
+        assert rid in advice and old['id'] not in advice
+        assert workspace.get('runs', old['id']) == old
         expect(chat).to_be_visible()
         browser.close()

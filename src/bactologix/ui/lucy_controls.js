@@ -1,5 +1,5 @@
 // Bind Lucy to native Bactologix controls. The model never supplies DOM selectors or event code.
-function createLucyControls(root, getLocation, getActionRevision) {
+function createLucyControls(root, getLocation, getActionRevision, savedDraftLink) {
  const state = root._lucyControlsState ||= {captures:new Map(), approvals:new Map(), serial:0};
  const doc = root.ownerDocument;
  const literalUserInput=Symbol('direct human input');
@@ -91,6 +91,17 @@ function createLucyControls(root, getLocation, getActionRevision) {
   if (manual) row.manual=true;
   if (manual==='acknowledgement')row.acknowledgement=true;
   if (node.dataset.nav) row.nav=true;
+  if(node.dataset.action==='run-detail' && node.dataset.id) {
+   row.run_action='open';row.run_id=node.dataset.id;
+  }
+  const checks=node.closest('.run-readiness');
+  if(checks && ['run','dry-run','check-run-environments'].includes(node.dataset.action)){
+   row.run_action=node.dataset.action==='check-run-environments'?'check-environments':node.dataset.action;
+   row.run_id=node.dataset.id;
+  }
+  if(checks && node.matches('.more-run-actions > summary')){
+   row.run_action='more';row.run_id=checks.querySelector('[data-action="refresh-run-checks"]')?.dataset.id;
+  }
   if (node.hasAttribute('aria-current')) row.current=node.getAttribute('aria-current');
   if (node.hasAttribute('aria-pressed')) row.pressed=node.getAttribute('aria-pressed')==='true';
   if (node.hasAttribute('aria-selected')) row.selected=node.getAttribute('aria-selected')==='true';
@@ -108,7 +119,13 @@ function createLucyControls(root, getLocation, getActionRevision) {
    row.kind==='radio'?node.value:null]);
  }
  function entries(area) {
-  return Array.from(area.querySelectorAll(selector)).filter(node=>!node.closest('pre, code') && visible(node)).map(node=>{
+  const nodes=Array.from(area.querySelectorAll(selector)).filter(node=>!node.closest('pre, code') && visible(node));
+  // The one assistant control that can navigate on behalf of the chat is the
+  // saved-draft receipt. Never include a composer, Send or arbitrary chat link.
+  const link=savedDraftLink?.();
+  if(link && !area.matches('[role=dialog]') && link.matches('#lucy-root button[data-action="run-detail"]') &&
+     !nodes.some(node=>node.dataset.action==='run-detail' && node.dataset.id===link.dataset.id))nodes.push(link);
+  return nodes.map(node=>{
    const row=read(node,area);
    return {node,row,key:identity(node,row)};
   }).filter(entry=>entry.row.label);

@@ -12,7 +12,18 @@ const $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
 const U=root._workspaceState ||= {view:'overview',modal:null,drafts:{},selected:[],tool:'hybas',filter:'',handled:null,pending:null,fields:{}};
 const S=data.workspace;
 const lucyLauncher=root._lucyLauncher||=root.querySelector('[data-action="assistant-open"]');
-if(U.lucy?.workspace!==S.workspace)U.lucy={workspace:S.workspace,turns:[],context:{},composer:''};
+const lucyReceiptKey='bactologix:lucy-pending-draft:'+S.workspace;
+if(U.lucy?.workspace!==S.workspace){
+ U.lucy={workspace:S.workspace,turns:[],context:{},composer:''};
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(lucyReceiptKey));
+  if(saved&&/^[a-f0-9]{32}$/.test(saved.id)&&/^[a-f0-9]{48}$/.test(saved.key)){
+   U.lucy.pollId=saved.id;U.lucy.recovery=saved.key;
+   U.lucy.turns.push({id:saved.id,transportId:saved.id,status:'working',recovered:true,
+                      progressText:'Checking the receipt for your draft…'});
+  }
+ }catch{/* The live chat also works when browser storage is unavailable. */}
+}
 
 U.asyncTasks ||= {};
 const asyncActions=new Set(['basis_catalog_doi','basis_deep_inventory','scan_databases','check_database','edit_run_settings','factory_reset_preview','database_redownload_preview','recommend_swap','inspect_storage','inspect_storage_cleanup','scan_storage','preview_storage_cleanup']);
@@ -2093,8 +2104,9 @@ function schedulePoll(){
  if(S.workspace_busy){pollTimer=setTimeout(()=>request('refresh',{},true),2000);return;}
  const task=Object.values(U.asyncTasks).find(task=>task.token);
  if(U.lucy.pollId&&(!task||U.requestOrigin?.kind!=='lucy_poll')){
-  const request_id=U.lucy.pollId;
-  pollTimer=setTimeout(()=>request('lucy_poll',{request_id},true),1000);return;
+  const payload={request_id:U.lucy.pollId};
+  if(U.lucy.recovery)payload.recovery=U.lucy.recovery;
+  pollTimer=setTimeout(()=>request('lucy_poll',payload,true),1000);return;
  }
  const activeJobs=S.jobs.some(j=>['queued','running'].includes(j.status));
  const activeSequence=U.view==='sequences'&&!U.sequenceOpen&&(S.sequences||[]).some(p=>['active','stopping'].includes(p.state));
@@ -2261,7 +2273,8 @@ function supportPanel(){
 
 function identificationMatches(){const d=U.identification;return !!d&&val('identification-mode',d.mode)===d.mode&&(d.mode==='aware'||String(val('identification-taxid',d.taxid)).trim()===d.taxid);}
 function syncIdentification(){for(const b of $$('[data-action="save-identification"],[data-action="continue-identification"]'))b.disabled=!U.identification?.valid||!identificationMatches();}
-function lucyActionRevision(action){
+function lucyActionRevision(action,id){
+ if(['dry-run','run','check-run-environments'].includes(action)&&runBy(id))return runCheckRevision(runBy(id));
  if(['pause-queue','resume-queue','resume-empty-queue','queue-up','queue-down','release-job','hold-job'].includes(action))return S.queue?.revision;
  const plan={
   'execute-cleanup':U.cleanupPlan,'execute-factory-reset':U.resetPlan,'unlock-workflow':U.unlockPlan,
@@ -2272,7 +2285,10 @@ function lucyActionRevision(action){
  return plan?.signature;
 }
 const lucyFlow=createLucyFlow({
- state:U.lucy,controls:createLucyControls(root,asyncContext,lucyActionRevision),
+ state:U.lucy,controls:createLucyControls(root,asyncContext,lucyActionRevision,()=>{
+  const id=U.lucy.context?.last_run;
+  return id && runBy(id) && $$('#lucy-root button[data-action="run-detail"]').find(node=>node.dataset.id===id);
+ }),
  isCurrent:session=>root._workspaceState?.lucy===session&&root.isConnected,
  busy:()=>!!(U.pending||U.queuedRequest||U.lucy.pollId||S.workspace_busy),
  send:payload=>request('lucy_chat',payload,true),pendingId:()=>U.pending,
@@ -2289,6 +2305,43 @@ function sendLucyMessage(){
  composer.value='';U.lucy.composer='';
  lucyFlow.tick();renderLucy();composer.focus();
  const log=$('#lucy-transcript');log.scrollTop=log.scrollHeight;
+}
+function updateLucyProgress(turn,status){
+ if(!status)return;
+ const elapsed=Number(status.elapsed_seconds)||0;
+ if(status.recovery){
+  if(U.lucy.recovery!==status.recovery){
+   U.lucy.recovery=status.recovery;
+   try{sessionStorage.setItem(lucyReceiptKey,JSON.stringify({id:turn.transportId,key:status.recovery}));}catch{}
+  }
+  const tool=status.tool==='basis'?'BaSIS':'HybAs';
+  turn.progressText='Saving the '+tool+' draft for '+status.sample+'.';
+ }else{
+  turn.progressText=status.filename?'Bactologix is checking input files.':'Waiting for Bactologix to answer.';
+ }
+ if(status.filename){
+  turn.progressText+=' '+(status.consumed<status.size?'Reading ':'Read ')+status.filename+
+     ' ('+storageBytes(status.consumed)+' of '+storageBytes(status.size)+').';
+ }
+ if(elapsed)turn.progressText+=' '+elapsed+' s elapsed.';
+}
+function selectLucyDraft(run){
+ const ctx=U.lucy.context;
+ if(ctx.last_run===run.id&&ctx.sample===run.sample.id&&!ctx.planning&&!ctx.draft&&!ctx.await)return;
+ U.lucy.context={sample:run.sample.id,last_run:run.id,kind:'isolate',choices:[run.sample.id]};
+ if(run.tool==='basis'&&run.parent)Object.assign(U.lucy.context,{kind:'output',source:run.parent,choices:[run.parent]});
+ U.lucy.controlConfirmation=null;
+ for(const turn of U.lucy.turns){
+  if(turn.status==='working'){
+   turn.selectionChanged=true;
+   if(turn.flow&&turn.flow.phase!=='planning'){
+    turn.status='done';turn.reply='I stopped further steps for the earlier request. Check that run for any work already submitted.';delete turn.flow;
+   }
+  }
+  if(turn.status==='queued'){
+   turn.status='error';turn.reply='Your draft selection changed. Send this message again to use '+run.id+'.';
+  }
+ }
 }
 function placeLucyLauncher(){
  const slot=$('#lucy-dialog-anchor')||$('#lucy-toolbar-anchor');
@@ -2324,13 +2377,14 @@ function renderLucy(){
  for(const turn of U.lucy.turns){
   let bubble=$('#lucy-turn-'+turn.id);
   if(!bubble){
-   log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble lucy-user"><strong>You</strong><p>${e(turn.message)}</p></div><div class="lucy-bubble" id="lucy-turn-${turn.id}"><strong>Lucy</strong><div class="lucy-answer"></div></div>`);
+   if(!turn.recovered)log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble lucy-user"><strong>You</strong><p>${e(turn.message)}</p></div>`);
+   log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble" id="lucy-turn-${turn.id}"><strong>Lucy</strong><div class="lucy-answer"></div></div>`);
    bubble=$('#lucy-turn-'+turn.id);
   }
-  const text=turn.reply||(turn.status==='queued'?'Waiting to send…':'Working…');
+  const text=turn.reply||turn.progressText||(turn.status==='queued'?'Waiting to send…':'Sending your request to Bactologix…');
   if(bubble.dataset.status===turn.status&&bubble.querySelector('p')?.textContent===text)continue;
   bubble.dataset.status=turn.status;
-  bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+(turn.runId?btn('run-detail','Open saved draft',false,turn.runId,'arrow'):'');
+  bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+(turn.runId?btn('run-detail','Open saved draft '+turn.runId,false,turn.runId,'arrow'):'');
  }
  $('[data-action="lucy-send"]').disabled=!$('#lucy-message').value.trim();
  if(follow)log.scrollTop=log.scrollHeight;
@@ -3156,14 +3210,23 @@ else if(action==='create-runs'){
   ...(tool==='hybas'?{auto_swap:automatic}:{}),...(automatic?{}:{swap_mb:draftSwap('run')})});
 }
 else if(action==='clear-selection'){U.selected=[];render();}
-else if(action==='run-detail')openRun(id);
+else if(action==='run-detail'){
+ if(a.closest('#lucy-root')){
+  const run=runBy(id);
+  if(!run){toast('This saved draft is no longer in the workspace.',true);return;}
+  selectLucyDraft(run);
+ }
+ openRun(id);
+}
 else if(action==='refresh-run-checks')request('inspect_run',{id});
 else if(action==='review-identification'){U.identification=null;for(const k of Object.keys(U.drafts))if(k.startsWith('identification-'))delete U.drafts[k];modal('identification',id);request('inspect_identification',{id});}
 else if(['preview-identification','search-identification'].includes(action)){request('inspect_identification',{id,mode:val('identification-mode',U.identification?.mode||'aware'),taxid:v('identification-taxid')||U.identification?.taxid||'',query:v('identification-query')||''});}
 else if(['save-identification','continue-identification'].includes(action)){if(!identificationMatches())return;request(action.replaceAll('-','_'),{id,mode:U.identification.mode,taxid:U.identification.taxid,signature:U.identification.signature});}
 else if(action==='continue-reviewed')request('workflow',{ids:[id],action:'continue'});
-else if(action==='check-run-environments')request('workflow',{ids:[id],action:'check-environments'});
-else if(['dry-run','prepare','run'].includes(action))request('workflow',{ids:[id],action});
+else if(['dry-run','prepare','run','check-run-environments'].includes(action))request('workflow',{
+ ids:[id],action:action==='check-run-environments'?'check-environments':action,
+ draft_generation:runBy(id)?.draft_generation??0
+});
 else if(action.startsWith('batch-'))request('workflow',{ids:U.selected,action:action.slice(6)});
 else if(action==='saved-run-tab'){U.runDetailTab=id;writeRoute(true);render();if(id==='methods')request('inspect_methods',{id:U.runId});if(id==='results')request('inspect_results',{id:U.runId});}
 else if(action==='open-methods'){U.runDetailTab='methods';writeRoute(true);render();request('inspect_methods',{id});}
@@ -3328,9 +3391,18 @@ if(newResponse&&U.requestOrigin?.lucyTurnId&&response.id===U.pending){
   const reply=response.lucy_reply;
   if(response.ok&&response.lucy_pending===turn.transportId){
    U.lucy.pollId=turn.transportId;
+   updateLucyProgress(turn,response.lucy_progress);
   }else{
    U.lucy.pollId=null;
-   if(response.ok&&reply)lucyFlow.receive(turn,reply);
+   if(U.lucy.recovery){
+    delete U.lucy.recovery;
+    try{sessionStorage.removeItem(lucyReceiptKey);}catch{}
+   }
+   delete turn.progressText;
+   if(turn.selectionChanged){
+    const text=reply?.control?'Your selected draft changed before this action could be applied.':reply?.text||response.message||'The earlier request could not be verified.';
+    lucyFlow.receive(turn,{text,context:U.lucy.context,run_id:reply?.run_id});
+   }else if(response.ok&&reply)lucyFlow.receive(turn,reply);
    else lucyFlow.fail(turn,response.message||'I couldn’t get a reply from the workspace.');
   }
  }

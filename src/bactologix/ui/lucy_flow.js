@@ -162,7 +162,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    flow.waitingTask = false;
    flow.receipt = {ok:task.status === 'completed', message:task.message || task.result?.message || ''};
   } else if (response.id === flow.nativeId) {
-   flow.receipt = {ok:response.ok !== false, message:response.message || ''};
+   flow.receipt = {ok:response.ok !== false, message:response.message || '', jobId:response.workflow_job_id};
   }
  }
 
@@ -200,6 +200,10 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   }
   const entry = {op:step.op, id:step.id, label:bounded(control.label, 200), target:bounded(control.target, 240),
                  location:bounded(after.location, 120), outcome:bounded(outcome, 500)};
+  if(control.run_action && control.run_id){
+   entry.run_action=control.run_action;entry.run_id=control.run_id;
+   if(flow.receipt?.jobId)entry.job_id=flow.receipt.jobId;
+  }
   if (step.op === 'set' && String(step.value).length <= 240) entry.value = step.value;
   flow.history.push(entry);
   delete flow.step;

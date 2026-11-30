@@ -1,4 +1,4 @@
-"""Execute Lucy's two draft commands through the workspace's normal draft writer."""
+"""Resolve Lucy messages against workspace records and native run controls."""
 import hashlib
 import json
 import re
@@ -96,20 +96,34 @@ def handle(store, payload, make_drafts):
             params['cores'] = cores
         if memory_mb is not None:
             params['memory_mb'] = memory_mb
-        drafts = make_drafts(store, params, receipt=(request_id, signature), folder_sample=folder_sample)
+        from .lucy_tasks import begin_draft
+        recovery = begin_draft(params['tool'], sample_id)
+        receipt = (request_id, signature, recovery) if recovery else (request_id, signature)
+        drafts = make_drafts(store, params, receipt=receipt, folder_sample=folder_sample)
         return drafts[0]['id']
 
     answer = previous()
     if answer is None:
         try:
-            from . import lucy_sample_inventory
-            answer = lucy_sample_inventory.answer(store, message, context, payload.get('snapshot'), payload.get('history', []))
+            from . import lucy_results, lucy_sample_inventory, lucy_saved_draft
+            snapshot, history = payload.get('snapshot'), payload.get('history', [])
+            answer = None if history else lucy_results.answer(store, message, context)
+            if answer is None:
+                answer = lucy_saved_draft.answer(store, message, context, snapshot, history)
+            if answer is None:
+                answer = lucy_sample_inventory.answer(store, message, context, snapshot, history)
             if answer is None and 'snapshot' in payload:
                 from .lucy_workspace import route
                 answer = route(message.strip(), context, payload['snapshot'], payload.get('history', []))
             # The planner can only return these internal capabilities. Each is
             # resolved against the workspace; the capability itself never reaches the UI.
             intent_hint = answer.get('capability') if isinstance(answer, dict) else None
+            if intent_hint == 'hybas_results':
+                answer = lucy_results.answer(store, message, context, inferred=True)
+            if intent_hint == 'draft_settings':
+                from .lucy_settings_advice import answer as explain_settings
+                advice = explain_settings(store, 'What settings would you recommend for this draft?', context)
+                answer = {'text': advice or 'Which saved run should I review?', 'context': context}
             if intent_hint in ('count_samples', 'add_samples'):
                 answer = lucy_sample_inventory.answer(store, message, context, payload.get('snapshot'),
                                                       payload.get('history', []), intent_hint=intent_hint)

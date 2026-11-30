@@ -151,3 +151,59 @@ def test_semantic_assembly_hint_preserves_real_identifier_without_writing(chat, 
     assert result['context']['planning'] and result['context']['sample'] == 'isolate008TB'
     assert 'save the draft?' in result['text']
     save.assert_not_called()
+
+
+def test_exact_numbered_shortlist_uses_visible_position_and_preserves_plan():
+    store = Mock()
+    names = [f'isolate{i:03}TB' for i in range(14)] + ['isolate1','isolate1_illumina_Only']
+    store.all.return_value = [dict(id=name, mode='illumina_only') for name in names]
+    store.get.side_effect = lambda kind, key, default=None: default
+    save = Mock(return_value='run-new')
+    def ask(message, ctx):
+        return reply(store, message, ctx, save_draft=save, saved_outputs=lambda:[])
+    previous = {'last_run':'run-older', 'draft_edit':{'id':'run-older'}, 'last_lookup':'registered_samples'}
+    first = ask('i wanna assemble isolate 1 illumina only', previous)
+    assert first['context']['choices'] == ['isolate001TB','isolate1','isolate1_illumina_Only']
+    assert '3. isolate1_illumina_Only' in first['text']
+    assert 'draft_edit' not in first['context'] and 'last_lookup' not in first['context']
+    invalid = ask('16', first['context'])
+    assert '3 displayed options' in invalid['text'] and invalid['context']['choices'] == first['context']['choices']
+    choice = ask('3', invalid['context'])
+    assert 'isolate1_illumina_Only' in choice['text'] and 'Illumina' in choice['text']
+    assert choice['context']['mode'] == 'illumina_only' and choice['context']['await'] == 'confirm'
+    save.assert_not_called()
+    saved = ask('save draft', choice['context'])
+    assert saved['run_id'] == saved['context']['last_run'] == 'run-new'
+    save.assert_called_once_with('isolate1_illumina_Only', '', 'illumina_only', '')
+
+
+@pytest.mark.parametrize('utterance', ['16', 'number 16 in the list', 'use number 16 from the list'])
+def test_numbered_registered_list_uses_displayed_name_not_digits(utterance):
+    store = Mock()
+    names = [f'isolate{i:03}TB' for i in range(14)] + ['isolate1','isolate1_illumina_Only']
+    store.all.return_value = [dict(id=name, mode='illumina_only') for name in names]
+    save = Mock()
+    def ask(message, ctx):
+        return reply(store, message, ctx, save_draft=save, saved_outputs=lambda:[])
+    listing = ask('List my registered isolates', {})
+    assert '16. isolate1_illumina_Only' in listing['text']
+    assert ask(utterance, listing['context'])['context']['sample'] == names[15]
+    explicit = ask('use isolate 16', listing['context'])
+    assert 'no isolate numbered 16' in explicit['text'] and 'sample' not in explicit['context']
+    save.assert_not_called()
+
+
+def test_numbered_saved_output_removed_between_turns_never_shifts_the_selection():
+    store = Mock()
+    store.all.return_value = []
+    outputs = [dict(id=f'run-{i}', sample='sample', label=f'Assembly {i}', description='AWARE off') for i in range(4)]
+    save = Mock()
+    def ask(message, ctx):
+        return reply(store, message, ctx, save_draft=save, saved_outputs=lambda:outputs)
+    first = ask('List available saved assemblies', {})
+    del outputs[2]
+    expired = ask('3', first['context'])
+    assert 'no longer available' in expired['text'] and 'source' not in expired['context']
+    assert expired['context']['choices'] == ['run-0','run-1','run-3']
+    assert ask('3', expired['context'])['context']['source'] == 'run-3'
+    save.assert_not_called()

@@ -124,6 +124,9 @@ def route(message, context, raw, history):
     if any(item.get('ok') is False for item in history):
         return answer('The workspace stopped the request. ' + history[-1]['outcome'][:500])
     snapshot = _snapshot(raw)
+    snapshot['conversation'] = {'has_draft': bool(ctx.get('last_run') or ctx.get('planning')),
+                                'draft_is_saved': bool(ctx.get('last_run') and not ctx.get('planning')),
+                                'previous_lookup': ctx.get('last_lookup') if ctx.get('last_lookup') in {'registered_samples', 'hybas_results'} else None}
     if not history and not pending and re.fullmatch(
             r'(?:hi|hello|hey)(?: lucy)?|help|what can you do|thanks|thank you', message.strip(' .!?'), re.I):
         page = snapshot['location'] or 'this workspace'
@@ -155,7 +158,7 @@ def route(message, context, raw, history):
         step = next_step(goal, snapshot, history=history)
     op = step.get('op') if isinstance(step, dict) else None
     if op == 'capability' and not history and not clarification and not EXPLANATION.match(message):
-        if step.get('name') in ('count_samples', 'add_samples', 'plan_assembly'):
+        if step.get('name') in ('count_samples', 'add_samples', 'plan_assembly', 'draft_settings', 'hybas_results'):
             return {'capability': step['name']}
     if op == 'ask' and isinstance(step.get('text'), str) and step['text'].strip():
         ctx['workspace_question'] = {'goal': goal, 'question': step['text'][:350]}

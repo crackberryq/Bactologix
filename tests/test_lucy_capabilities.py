@@ -45,3 +45,15 @@ def test_model_cannot_supply_data_to_capability_or_switch_mid_flow(monkeypatch):
     history = [dict(op='click', id='activity', label='Activity', outcome='Opened Activity')]
     assert next_step('Another specimen just arrived', VIEW, history) == {'op':'unhandled'}
     assert next_step('Click Activity', VIEW) == {'op':'click', 'id':'activity'}
+
+
+def test_draft_advice_route_is_offered_only_with_draft_context(monkeypatch):
+    def model(prompt):
+        if '"draft_settings":' in prompt:
+            return {'op':'capability', 'name':'draft_settings'}
+        return {'op':'unhandled'}
+    monkeypatch.setattr(isolate_assistant, 'local_json', model)
+    message = 'Any suggestions for the configuration I have here?'
+    assert next_step(message, VIEW) == {'op':'unhandled'}
+    view = {**VIEW, 'conversation': {'has_draft': True, 'draft_is_saved': True}}
+    assert next_step(message, view) == {'op':'capability', 'name':'draft_settings'}
