@@ -53,7 +53,7 @@ def editor(store, rid):
 
 
 @mutation
-def apply(store, payload):
+def apply(store, payload, *, plan_receipt=None):
     if payload.get("variant") and payload.get("in_place"):
         raise ValueError("Choose a separate result variant or save an editable draft.")
     if payload.get("variant"):
@@ -71,10 +71,10 @@ def apply(store, payload):
                     db.execute("DELETE FROM items WHERE kind='runs' AND id=?", (child["id"],))
                 raise
     parent = source(store, payload.get('id'), recheck_input_content=False)
-    return _apply(store, parent, payload)
+    return _apply(store, parent, payload, plan_receipt=plan_receipt)
 
 
-def _apply(store, parent, payload):
+def _apply(store, parent, payload, *, plan_receipt=None):
     # A separate draft verifies every parent fingerprint as create_run stages
     # its inputs. In-place edits retain the original hashes for native launch.
     config = payload.get('config')
@@ -101,7 +101,8 @@ def _apply(store, parent, payload):
     if not 1 <= cores <= 512 or not 512 <= memory <= 2000000:
         raise ValueError('CPU or memory budget is outside the supported range')
     if payload.get('in_place') is True:
-        return draft_edits.save(store, parent, text, cores, memory, payload.get('signature'))
+        kwargs = {'plan_receipt': plan_receipt} if plan_receipt else {}
+        return draft_edits.save(store, parent, text, cores, memory, payload.get('signature'), **kwargs)
     child = create_run(store, parent['tool'], parent['sample'], text, cores, memory,
                        parent['id'], parent['label'] + ' · revised', parent['installation'],
                        expected_inputs=parent['inputs'], register=not payload.get('variant'))

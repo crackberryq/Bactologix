@@ -2,13 +2,15 @@
 // Planner replies describe a single proposed control. The browser rechecks and
 // activates it, then the next step receives the actual resulting workspace.
 function createLucyFlow({state, controls, busy, send, pendingId, activity, render,
-                         chatFocused, restoreFocus, isCurrent, reviewRun, cancelRunReview}) {
+                         chatFocused, restoreFocus, isCurrent, reviewRun, cancelRunReview, rememberPlan}) {
  const limit = 12;
  const current = () => state.turns.find(turn => turn.status === 'working');
  const bounded = (value, length) => String(value ?? '').slice(0, length);
  const nextId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
                                   n => n.toString(16).padStart(8, '0')).join('');
  const confirm = /^(?:yes(?:[, ]+(?:please|proceed|confirm|do it|go ahead))?|confirm(?:ed)?|go ahead|proceed|do it)[.!]?$/i;
+ const approvePlan = /^(?:approve(?: (?:the |this )?(?:plan|revision))?|yes(?: please)?|confirm(?: plan)?|go ahead|proceed)[.!? ]*$/i;
+ const cancelPlan = /^(?:cancel(?: (?:the |this )?(?:plan|review))?|discard (?:the |this )?plan|no|never ?mind)[.!? ]*$/i;
  const cancel = /^(?:no(?: thanks)?|cancel(?: it)?|stop|never ?mind)[.!]?$/i;
 
  function finish(turn, text, status = 'done') {
@@ -18,6 +20,13 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   if (state.open) render();
  }
  function fail(turn, text) {
+  // Transport failure can happen after an approval reached the coordinator.
+  // Query its durable status before another approval button can appear.
+  if (turn.planMode && turn.reviewId && state.planPreview?.id===turn.reviewId && approvePlan.test(turn.message.trim())) {
+   state.recoverId=turn.reviewId;
+   delete state.planPreview;
+   rememberPlan?.(turn.reviewId);
+  }
   finish(turn, text, 'error');
   for (const queued of state.turns.filter(item => item.status === 'queued')) {
    finish(queued, 'The previous request failed. Send this message again to continue.', 'error');
@@ -33,6 +42,27 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   }, delay);
  }
 
+ // Keep complete recent exchanges when possible. Credentials and unfinished
+ // messages must never enter a subsequent request through the transcript.
+ function recentDialogue(turn) {
+  const before = state.turns.slice(0, state.turns.indexOf(turn));
+  const pairs = [];
+  let remaining = 8000;
+  for (let i=before.length-1; i>=0 && pairs.length<6 && remaining>64; --i) {
+   const prior=before[i];
+   if (prior.conversationId!==turn.conversationId || prior.localBlock || prior.sensitive ||
+       !prior.message || !prior.reply || !['done','error'].includes(prior.status)) continue;
+   const details=prior.preview?.steps.map((step,index)=>(index+1)+'. '+step).join('\n');
+   const user=bounded(prior.message,Math.min(2000,remaining));
+   const references=prior.sources?.map(source=>[source.id,source.title,source.version,source.path].filter(Boolean).join(' · ')).join('\n');
+   const assistant=bounded([prior.reply,details,references].filter(Boolean).join('\n'),Math.min(2400,remaining-user.length));
+   if (!assistant) break;
+   pairs.unshift([{role:'user',content:user},{role:'assistant',content:assistant}]);
+   remaining-=user.length+assistant.length;
+  }
+  return pairs.flat();
+ }
+
  function plan(turn) {
   const flow = turn.flow;
   const snapshot = controls.capture();
@@ -40,14 +70,31 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   turn.transportId = flow.history.length ? nextId() : turn.id;
   flow.phase = 'planning';
   send({message:flow.goal, context:state.context || {}, request_id:turn.transportId,
-        snapshot, history:flow.history});
+        snapshot, history:flow.history, ...(turn.planMode ? {
+         plan_mode:true, workspace_guided:true, conversation_id:turn.conversationId, turns:recentDialogue(turn),
+         ...(turn.guided ? {guided:turn.guided} : {}),
+         ...(turn.reviewId ? {plan_id:turn.reviewId} : {})
+        } : {})});
   if (state.open) render();
  }
 
  // Only the message as entered by the user may fill a native acknowledgement.
  // Bind these words to what was visible when Send was pressed, before planning.
  function prepareUserTurn(turn) {
+  // The catalogue button reads the built-in index. It cannot approve or revise
+  // the conversation's plan, and the model need not reproduce its contents.
+  turn.planMode=(state.reviewPlans===true||state.guidedSession===true||!!state.planPreview||!!state.recoverId) && !turn.catalogueHelp;
+  turn.conversationId=state.conversationId;
+  // Bind the decision at Send. Another turn can replace a preview while queued.
+  if (turn.planMode && state.planPreview) turn.reviewId=state.planPreview.id;
+  if (turn.planMode && turn.recoverReview && state.recoverId) turn.reviewId=state.recoverId;
   const text = turn.message.trim();
+  if (turn.planMode && approvePlan.test(text) && state.planPreview?.id===turn.reviewId &&
+      state.planPreview?.actions?.at(-1)?.action==='use_native_control')
+   turn.nativeApproval=turn.reviewId;
+  if (/\bsk-[A-Za-z0-9_-]{12,}/.test(text)){
+   turn.message='[Sensitive input omitted]';turn.localBlock='Enter your API key in Lucy settings.';return;
+  }
   if (/^(?:type|fill|enter|set|my)\b/i.test(text) &&
       /\b(?:password|passphrase|otp|one.time (?:code|password)|api[ _-]?key|secret|credentials?)\b/i.test(text)) {
    turn.message = '[Sensitive input omitted]';
@@ -56,14 +103,31 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   }
   if (controls.humanInput && /^(?:type|set|check|uncheck)\s/i.test(text)) {
    const snapshot = controls.capture();
-   if (snapshot.controls.some(row => row.manual || row.acknowledgement)) turn.userCapture = snapshot;
+   if (snapshot.controls.some(row => row.manual || row.acknowledgement)) {
+    if (turn.planMode) {
+     turn.message='[Manual input omitted]';
+     turn.localBlock='Enter that value directly in the workspace field.';
+    } else turn.userCapture=snapshot;
+   }
   }
  }
  function start(turn) {
   turn.status = 'working';
   if (turn.localBlock) { finish(turn, turn.localBlock); wake(); return; }
   const pending = state.controlConfirmation;
-  if (pending) {
+  if (turn.planMode && state.recoverId && !state.planPreview && !turn.recoverReview &&
+      (approvePlan.test(turn.message.trim()) || cancelPlan.test(turn.message.trim()))) {
+   finish(turn,'Use Recover last review to see the saved plan before you approve or cancel it.');
+   wake();return;
+  }
+  const displayed=turn.recoverReview ? state.recoverId : state.planPreview?.id;
+  if (turn.planMode && (turn.reviewId!==displayed) &&
+      (turn.reviewId || approvePlan.test(turn.message.trim()) || cancelPlan.test(turn.message.trim()))) {
+   finish(turn,'The plan changed after you sent this message. Review the current plan and reply again.');
+   wake();return;
+  }
+  if (pending && turn.planMode) delete state.controlConfirmation;
+  if (pending && !turn.planMode && !turn.catalogueHelp) {
    const message = turn.message.trim();
    if (confirm.test(message)) {
     // A "yes" already waiting in the chat queue predates this specific preview.
@@ -85,11 +149,11 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
     finish(turn, 'Cancelled.'); wake(); return;
    }
   }
-  if (turn.userCapture) {
+  if (!turn.planMode && turn.userCapture) {
    const result = controls.humanInput(turn.message, turn.userCapture);
    delete turn.userCapture;
    if (result) {
-    if (result.sensitive) turn.message = '[Sensitive input omitted]';
+    if (result.sensitive) {turn.message='[Sensitive input omitted]';turn.sensitive=true;}
     if (result.ok) { finish(turn, result.message); wake(); }
     else fail(turn, result.message);
     return;
@@ -102,7 +166,38 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  function receive(turn, reply) {
   const pendingReview=state.context?.run_management;
   if(reply.cancel_run_review)cancelRunReview?.(pendingReview);
-  if (reply.context && typeof reply.context === 'object') state.context = reply.context;
+  if (!turn.catalogueHelp && reply.context && typeof reply.context === 'object') state.context = reply.context;
+  // Never let a model proposal itself click a control. An issued native step
+  // belongs only to an approval that was composed against the displayed plan.
+  const authorizedNative=turn.planMode && reply.control && !reply.run_review && turn.nativeApproval &&
+   turn.nativeApproval===reply.native_plan_id && turn.nativeApproval===state.planPreview?.id;
+  if ((turn.planMode || turn.catalogueHelp) && (reply.control || reply.run_review) && !authorizedNative) {
+   delete state.planPreview;delete state.recoverId;rememberPlan?.(null);
+   fail(turn,'The plan review returned an unexpected workspace control. Ask Lucy to propose the plan again.');
+   return;
+  }
+  if (authorizedNative) turn.flow.nativePlanId=turn.nativeApproval;
+  if (turn.planMode && !authorizedNative && !turn.selectionChanged) {
+   state.guided=reply.guided;
+   if(!reply.plan_review&&reply.guided?.actions?.some(action=>action.id==='assembly')&&!state.context?.last_run)delete state.guidedSession;
+   const preview=reply.plan_review;
+   if (preview && typeof preview.id==='string' && preview.id && Array.isArray(preview.steps) &&
+       preview.steps.length && preview.steps.every(step=>typeof step==='string')) {
+    const actions=Array.isArray(preview.actions) && preview.actions.length===preview.steps.length &&
+         preview.actions.every(item=>item && typeof item.action==='string') ? preview.actions : [];
+    turn.preview={id:preview.id,steps:preview.steps.slice(),actions};
+    state.planPreview=turn.preview;
+    delete state.recoverId;rememberPlan?.(preview.id);
+   } else if (reply.plan_recovery===true && turn.reviewId) {
+    delete state.planPreview;
+    state.recoverId=turn.reviewId;
+    rememberPlan?.(turn.reviewId);
+   } else {
+    delete state.planPreview;delete state.recoverId;rememberPlan?.(null);
+   }
+   if (Array.isArray(reply.sources))
+    turn.sources=reply.sources.filter(row=>row && typeof row.id==='string' && typeof row.title==='string');
+  }
   if (reply.run_review) {
    const {id,action}=reply.run_review;
    if(!turn.flow?.captured || !reviewRun || typeof id!=='string' || !id || !['archive','restore','delete','email','start-checked-run'].includes(action) ||
@@ -155,6 +250,22 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   plan(turn);
  }
 
+ // A reviewed native action may have already reached the desktop. Failure to
+ // observe it must reach the coordinator as an outcome, never as a retry.
+ function stopStep(turn, message) {
+  const flow=turn.flow;
+  if (!flow?.nativePlanId || !flow.step || !flow.captured) {fail(turn,message);return;}
+  const control=flow.captured.controls.find(c=>c.id===flow.step.id);
+  if (!control) {fail(turn,message);return;}
+  const entry={op:flow.step.op,id:flow.step.id,label:control.label,target:control.target||'',
+   native_plan_id:flow.nativePlanId,ok:false,outcome:bounded(message,500)};
+  for(const key of ['native_page','native_action','native_field','native_target_id'])
+   if(key in control)entry[key]=control[key];
+  if('value' in flow.step)entry.value=flow.step.value;
+  flow.history.push(entry);
+  delete flow.step;delete flow.captured;
+  plan(turn);
+ }
  function applyStep(turn) {
   const flow = turn.flow, step = flow.step, before = flow.captured;
   const control = before.controls.find(row => row.id === step.id);
@@ -165,6 +276,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   const key = JSON.stringify([control.requires_confirmation ? null : before.location,
                               control.kind, control.label, control.target, step.op, step.value]);
   if (flow.keys.includes(key)) {
+   if(flow.nativePlanId){stopStep(turn,'The same native action was already issued.');return;}
    finish(turn, 'I already tried ' + control.label + '. ' + flow.history.at(-1).outcome);
    wake(); return;
   }
@@ -174,17 +286,23 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   const focus = !!chatFocused?.();
   flow.phase = 'applying'; // native events can immediately rerender the workspace
   flow.previousActivity = activity?.();
-  const result = controls.apply(step, before, flow.approval);
+  if (flow.nativePlanId && (control.manual || control.acknowledgement || control.requires_confirmation)) {
+   stopStep(turn,'Use the native workspace control to review this action.');return;
+  }
+  const result = controls.apply(step, before, flow.nativePlanId ? undefined : flow.approval);
   delete flow.approval;
   if (focus) restoreFocus?.();
   if (!result.ok) {
+   if (result.confirmation && flow.nativePlanId) {
+    stopStep(turn,'A native confirmation is required. Review this action in Bactologix.');return;
+   }
    if (result.confirmation) {
     flow.phase = 'confirming';
     const prompt = result.message + ' Reply yes to proceed or cancel to stop.';
     state.controlConfirmation = {flow, token:result.confirmation, prompt, after:state.turns.length};
     finish(turn, prompt); wake(); return;
    }
-   fail(turn, result.message || 'Bactologix could not use that control.'); return;
+   stopStep(turn, result.message || 'Bactologix could not use that control.'); return;
   }
   flow.keys.push(key);
   flow.nativeId = pendingId?.();
@@ -219,11 +337,11 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   const flow = turn.flow;
   if (flow.waitingTask) return;
   if (flow.nativeId && !flow.receipt) {
-   fail(turn, 'Bactologix has not confirmed the result of that action. Check the workspace before trying it again.');
+   stopStep(turn, 'Bactologix has not confirmed the result of that action. Check the workspace before trying it again.');
    return;
   }
   if (flow.receipt && !flow.receipt.ok) {
-   fail(turn, flow.receipt.message || 'Bactologix could not finish that action.'); return;
+   stopStep(turn, flow.receipt.message || 'Bactologix could not finish that action.'); return;
   }
   const after = controls.capture(), before = flow.captured, step = flow.step;
   const control = before.controls.find(item => item.id === step.id);
@@ -244,6 +362,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   }
   if (!outcome && Date.now() < flow.observeUntil) { wake(100); return; }
   if (!outcome) {
+   if(flow.nativePlanId){stopStep(turn,'The workspace showed no observable result for '+control.label+'.');return;}
    finish(turn, 'I activated ' + control.label + ', but the workspace showed no change or confirmation.');
    wake(); return;
   }
@@ -254,6 +373,10 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   if(control.native_action)entry.native_action=control.native_action;
   if(control.sequence_id)entry.sequence_id=control.sequence_id;
   if(control.native_field)entry.native_field=control.native_field;
+  if(flow.nativePlanId) {
+   entry.native_plan_id=flow.nativePlanId;entry.label=control.label;entry.target=control.target||'';
+   if('native_target_id' in control)entry.native_target_id=control.native_target_id;
+  }
   if(control.run_action && control.run_id){
    entry.run_action=control.run_action;entry.run_id=control.run_id;
    const receipt=flow.receipt, id=control.run_id;
@@ -270,7 +393,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
     }else{fail(turn,'Bactologix did not return the expected '+control.run_action+' receipt for '+id+'. Check the workspace before retrying.');return;}
    }else if(receipt?.jobId)entry.job_id=receipt.jobId;
   }
-  if (step.op === 'set' && String(step.value).length <= 240) entry.value = step.value;
+  if (step.op === 'set' && (flow.nativePlanId || String(step.value).length <= 240)) entry.value = step.value;
   flow.history.push(entry);
   delete flow.step;
   delete flow.captured;

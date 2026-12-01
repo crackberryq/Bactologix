@@ -28,6 +28,43 @@ def _normalize(message):
     return ' '.join(re.findall(r"[\w]+", message.casefold())).strip()
 
 
+def registered_samples(store, context, *, list_names, include_read_modes=False, sample_ids=None):
+    """Read counts and displayed rows from the same snapshot of the Samples register."""
+    select = "SELECT id, json_extract(body, '$.mode') FROM items WHERE kind='samples'"
+    with store.connect() as db:
+        db.execute('BEGIN')
+        if sample_ids is not None:
+            placeholders = ','.join('?' for _ in sample_ids)
+            modes = dict(db.execute(select + f' AND id IN ({placeholders})', sample_ids))
+            if any(sid not in modes for sid in sample_ids):
+                raise ValueError('A requested sample is no longer registered. Review the sample list again.')
+            rows = [(sid, modes[sid]) for sid in sample_ids]
+            total = len(rows)
+        else:
+            total, = db.execute("SELECT COUNT(*) FROM items WHERE kind='samples'").fetchone()
+            rows = db.execute(select + ' ORDER BY id COLLATE NOCASE, id LIMIT 50').fetchall() if list_names else []
+    ctx = {k: v for k, v in context.items() if k not in ('workspace_question', 'registration_goal')}
+    ctx['last_lookup'] = 'registered_samples'
+    noun = 'sample' if total == 1 else 'samples'
+    text = (f'Registered inputs for {total} requested {noun}.' if sample_ids is not None
+            else f'You have {total} registered {noun} in this workspace.')
+    if list_names:
+        ctx.pop('root', None)
+        ctx.update(kind='isolate', choices=[sid for sid, _ in rows], displayed_count=len(rows))
+        if include_read_modes:
+            from .lucy_answers import MODES
+        for index, (sid, mode) in enumerate(rows, 1):
+            text += f'\n{index}. {sid}'
+            if include_read_modes:
+                text += ' · ' + MODES.get(mode, 'read type unavailable')
+        if total > len(rows):
+            text += f'\nShowing the first {len(rows)} of {total}. The remaining samples are listed under Samples.'
+    result = {'text': text, 'context': ctx}
+    if include_read_modes:
+        result['samples'] = [{'sample_id': sid, 'read_mode': mode} for sid, mode in rows]
+    return result
+
+
 def answer(store, message, context, snapshot, history, *, intent_hint=None):
     query = _normalize(message)
     words = set(query.split())
@@ -42,25 +79,7 @@ def answer(store, message, context, snapshot, history, *, intent_hint=None):
     if not history and (count or list_names):
         # The Samples page uses this same register. Scanned folders and run
         # records can have different membership and never contribute to this count.
-        with store.connect() as db:
-            db.execute('BEGIN')
-            total, = db.execute("SELECT COUNT(*) FROM items WHERE kind='samples'").fetchone()
-            names = []
-            if list_names:
-                names = [row[0] for row in db.execute("SELECT id FROM items WHERE kind='samples' "
-                                                      "ORDER BY id COLLATE NOCASE LIMIT 50")]
-        ctx = {k: v for k, v in context.items() if k not in ('workspace_question', 'registration_goal')}
-        ctx['last_lookup'] = 'registered_samples'
-        noun = 'sample' if total == 1 else 'samples'
-        text = f'You have {total} registered {noun} in this workspace.'
-        if list_names:
-            ctx.pop('root', None)
-            ctx.update(kind='isolate', choices=names, displayed_count=len(names))
-            if names:
-                text += '\n' + '\n'.join(f'{i}. {name}' for i, name in enumerate(names, 1))
-            if total > len(names):
-                text += f'\nShowing the first {len(names)} of {total}. The remaining samples are listed under Samples.'
-        return {'text': text, 'context': ctx}
+        return registered_samples(store, context, list_names=list_names)
     continuing = bool(history and context.get('registration_goal') == message)
     if history and not continuing:
         return None

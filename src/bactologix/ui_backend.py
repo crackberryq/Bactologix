@@ -143,13 +143,26 @@ def workspace_label():
     return f"{name}'s workspace"
 
 
+def _lucy_preferences(store, state):
+    if store.channel == 'dev':
+        from . import lucy_connection
+        settings = lucy_connection.public_settings(store)
+        state['lucy_connection'] = settings
+        enabled = settings['provider'] == 'openai' or (
+            settings['provider'] == 'ollama' and state['lucy_model_enabled'])
+        state['lucy_model'] = {'plan_mode': settings['configured'] and enabled}
+    return state
+
+
 def snapshot(store, *, cached=False):
     # Background observations must not trigger another full workspace/source
     # inspection merely to poll their progress. This is display data only;
     # dispatch and workers still perform fresh authorization checks.
     if cached and store.home in _SNAPSHOTS:
-        return copy.deepcopy(_SNAPSHOTS[store.home])
+        state = copy.deepcopy(_SNAPSHOTS[store.home])
+        return _lucy_preferences(store, state)
     from . import disk_pause, notifications, sequences, supervision, workflow_unlock
+    from .isolate_assistant import model_settings
     from .queue import reconcile_interrupted
     reconcile_interrupted(store)
     jobs = store.jobs()
@@ -216,6 +229,7 @@ def snapshot(store, *, cached=False):
         report_rows.append(report)
     hardware_panel = hardware.panel(store)
     result = {"channel": store.channel, "application_title": "Bactologix Dev" if store.channel == "dev" else "Bactologix", "version": __version__, "workspace": str(store.home), "workspace_label": workspace_label(), "doctor": doctor(store),
+            "lucy_model_enabled": model_settings().enabled,
             "desktop_close_available": desktop.close_directory() is not None,
             "wsl_distribution": os.environ.get("WSL_DISTRO_NAME"),
             "notifications": notifications.panel(store, jobs, runs),
@@ -242,6 +256,7 @@ def snapshot(store, *, cached=False):
             "citations": {f.name: f.read_text() for f in DATA.glob("CITATION.*")}}
     if len(_SNAPSHOTS) >= 8:
         _SNAPSHOTS.pop(next(iter(_SNAPSHOTS)))
+    _lucy_preferences(store, result)
     _SNAPSHOTS[store.home] = copy.deepcopy(result)
     return result
 
@@ -717,7 +732,11 @@ def dispatch(store, kind, p):
         rows = manifest_inputs.commit(store, str(local_path(p["path"])), p.get("token"))
         return {"message": f"Imported {len(rows)} manifest samples.", "navigate": "samples"}
     if kind == 'lucy_chat':
-        from . import lucy_actions
+        from . import lucy_actions, lucy_provider
+        if store.channel == 'dev' and lucy_provider.current() is None:
+            from . import lucy_connection
+            with lucy_provider.active(lucy_connection.planner(store)):
+                return lucy_actions.handle(store, p, _create_run_drafts)
         return lucy_actions.handle(store, p, _create_run_drafts)
     if kind == 'assistant_saved_matches':
         from .isolate_assistant import saved_matches

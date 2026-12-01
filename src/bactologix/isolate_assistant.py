@@ -1,12 +1,16 @@
 """Read local folder names and propose candidates for a reviewed HybAs draft."""
 import base64
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
-from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .local import browse_folders, local_path
 from .runs import register_sample, valid_id
@@ -46,6 +50,12 @@ class ModelSettings:
 
 
 def model_settings():
+    # Classic Lucy can ask Ollama as a fallback. Honor the desktop provider
+    # preference for this turn without changing other sessions or processes.
+    from . import lucy_provider
+    selected = lucy_provider.current()
+    if selected and selected.name in ('off', 'openai'):
+        return ModelSettings('off', DEFAULT_CONTEXT, 'Local model assistance is turned off.')
     name = os.environ.get('BACTOLOGIX_LUCY_MODEL', DEFAULT_MODEL).strip()
     if name.lower() == 'off':
         return ModelSettings('off', DEFAULT_CONTEXT, 'Local model assistance is turned off.')
@@ -58,21 +68,200 @@ def model_settings():
     return ModelSettings(name, int(context))
 
 
-def _ollama_post(endpoint, data):
-    # The endpoint is selected by the caller from two fixed local routes.
-    url = 'http://127.0.0.1:11434/api/' + endpoint
-    payload = json.dumps(data)
-    ps = shutil.which('powershell.exe')
-    if ps:
-        # Ollama is on Windows loopback while the desktop backend runs in WSL.
-        command = "$ErrorActionPreference='Stop';$body=[Console]::In.ReadToEnd();(Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri '" + url + "' -Method Post -ContentType 'application/json' -Body $body).Content"
-        result = subprocess.run([ps, '-NoProfile', '-NonInteractive', '-EncodedCommand',
-            base64.b64encode(command.encode('utf-16-le')).decode()], input=payload,
-            text=True, capture_output=True, check=True, timeout=95).stdout
+class OllamaError(ValueError):
+    """A safe diagnostic for chat and logs. Raw provider text can contain user data."""
+    def __init__(self, code, route, message, status=None):
+        super().__init__(message)
+        self.code = code
+        self.route = route
+        self.status = status
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# A workspace prompt must stay on the selected machine's loopback, including
+# on a machine with an HTTP proxy or an unexpected server redirect.
+urlopen = build_opener(ProxyHandler({}), _NoRedirect()).open
+_OLLAMA_BASE = 'http://127.0.0.1:11434/api/'
+_OLLAMA_TIMEOUT = 90
+_MAX_REPLY = 1_000_000
+
+
+def _server_error(route, status, body):
+    try:
+        detail = str(json.loads(body).get('error', '')).lower()
+    except (ValueError, TypeError, AttributeError, UnicodeError):
+        detail = ''
+    # Only match known diagnostic categories. Never display raw request/server
+    # text, URLs, paths, prompt fragments or unrecognised subprocess stderr.
+    if ('context length' in detail or 'context window' in detail or 'input length' in detail or
+            ('input' in detail and ('too long' in detail or 'exceeds' in detail))):
+        code, hint = 'context', 'The request exceeds the model context. Try a shorter conversation or a larger configured context.'
+    elif 'model' in detail and ('not found' in detail or 'does not exist' in detail):
+        code, hint = 'model_missing', 'The selected model was not found on this Ollama server. Check its exact name in the connection test.'
+    elif any(term in detail for term in ('memory', 'out of vram', 'out of ram')):
+        code, hint = 'memory', 'Ollama reported insufficient memory for this request. Close other GPU or memory-intensive work and retry.'
+    elif any(term in detail for term in ('schema', 'grammar', 'invalid format', 'unmarshal', 'thinking', 'think value', 'does not support think')):
+        code, hint = 'request_format', 'This Ollama version or model rejected the requested output format or model option. Check the Ollama version.'
+    elif any(term in detail for term in ('runner', 'failed to load', 'unable to load')):
+        code, hint = 'runner', 'Ollama reported a model runner or loading failure. Check the Ollama server log.'
+    elif status == 404:
+        code, hint = 'missing', 'Ollama could not find this endpoint or model. Check the selected model and Ollama version.'
     else:
-        with urlopen(Request(url, payload.encode(), {'Content-Type': 'application/json'}), timeout=90) as response:
-            result = response.read(1000000)
-    return json.loads(result)
+        code, hint = 'server', 'Check the Ollama server log for this request.'
+    return OllamaError(code, route, f'Ollama returned HTTP {status} via {route}. {hint}', status)
+
+
+def _timeout(route):
+    return OllamaError('timeout', route, f'Ollama did not finish within {_OLLAMA_TIMEOUT} seconds via {route}. '
+                       'Try a short message after the model has loaded.')
+
+
+def _unreachable(route):
+    return OllamaError('unreachable', route, f'Lucy could not connect to {route} on port 11434. '
+                       'Open Ollama on that machine, then use Test Ollama connection.')
+
+
+def _windows_program(name, relative):
+    found = shutil.which(name)
+    if found and Path(found).name.lower() == name.lower():
+        return found
+    # WSL can turn off Windows PATH import or use a custom drive mount root.
+    if 'WSL_DISTRO_NAME' in os.environ or 'WSL_INTEROP' in os.environ:
+        from .disk_capacity import _drvfs_mounts, _mapped_path
+        system32 = _mapped_path(r'C:\Windows\System32', _drvfs_mounts())
+        candidate = (system32 or Path('/mnt/c/Windows/System32')) / relative
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def _windows_http(executable, url, payload, use_curl):
+    route = 'Windows localhost via ' + ('curl.exe' if use_curl else 'PowerShell')
+    if use_curl:
+        args = [executable, '-q', '--silent', '--show-error', '--noproxy', '*',
+                '--connect-timeout', '5', '--max-time', str(_OLLAMA_TIMEOUT),
+                '--write-out', r'\n%{http_code}', '--header', 'Content-Type: application/json; charset=utf-8']
+        if payload is not None:
+            args.extend(['--data-binary', '@-'])
+        args.append(url)
+    else:
+        # Windows PowerShell 5.1 may decode Console.ReadToEnd()/web output with
+        # an OEM code page. Move both HTTP bodies across WSL as uninterpreted bytes.
+        script = (
+            "$ErrorActionPreference='Stop';$r=[Net.HttpWebRequest]::Create('" + url + "');"
+            f"$r.Proxy=$null;$r.AllowAutoRedirect=$false;$r.Timeout={_OLLAMA_TIMEOUT * 1000};$r.ReadWriteTimeout=$r.Timeout;try{{"
+        )
+        if payload is not None:
+            script += (
+                "$r.Method='POST';$r.ContentType='application/json; charset=utf-8';"
+                "$b=New-Object IO.MemoryStream;[Console]::OpenStandardInput().CopyTo($b);"
+                "$r.ContentLength=$b.Length;$o=$r.GetRequestStream();$b.Position=0;$b.CopyTo($o);$o.Close();"
+            )
+        script += (
+            "$res=$r.GetResponse()}catch [Net.WebException]{$res=$_.Exception.Response;"
+            "if($null -eq $res){if($_.Exception.Status -eq 'Timeout'){exit 28};exit 7}};"
+            "$res.GetResponseStream().CopyTo([Console]::OpenStandardOutput());"
+            "if([int]$res.StatusCode -ge 300){[Console]::Error.Write([int]$res.StatusCode);exit 22}"
+        )
+        args = [executable, '-NoProfile', '-NonInteractive', '-EncodedCommand',
+                base64.b64encode(script.encode('utf-16-le')).decode('ascii')]
+    try:
+        proc = subprocess.run(args, input=payload if payload is not None else b'',
+                              capture_output=True, check=True, timeout=_OLLAMA_TIMEOUT + 5)
+    except subprocess.TimeoutExpired as exc:
+        raise _timeout(route) from exc
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode == 28:
+            raise _timeout(route) from exc
+        if exc.returncode == 7:
+            raise _unreachable(route) from exc
+        if not use_curl and exc.returncode == 22 and re.fullmatch(rb'[1-5]\d\d', (exc.stderr or b'').strip()):
+            raise _server_error(route, int(exc.stderr), exc.stdout) from exc
+        raise OllamaError('bridge', route, f'{route} exited with code {exc.returncode}. '
+                          'Check that Windows programs can run from WSL.') from exc
+    body = proc.stdout
+    if use_curl:
+        body, marker, code = body.rpartition(b'\n')
+        if not marker or not re.fullmatch(rb'[1-5]\d\d', code):
+            raise OllamaError('bridge', route, f'{route} did not return a valid HTTP status.')
+        if int(code) >= 300:
+            raise _server_error(route, int(code), body)
+    return body, route
+
+
+def _ollama_request(endpoint, data=None):
+    if endpoint not in ('tags', 'show', 'generate'):
+        raise ValueError('Unsupported local Ollama endpoint.')
+    url = _OLLAMA_BASE + endpoint
+    payload = json.dumps(data, ensure_ascii=True).encode('ascii') if data is not None else None
+    unavailable_bridge = False
+    for name, relative, use_curl in (
+        ('curl.exe', 'curl.exe', True),
+        ('powershell.exe', 'WindowsPowerShell/v1.0/powershell.exe', False),
+    ):
+        program = _windows_program(name, relative)
+        if program:
+            try:
+                body, route = _windows_http(program, url, payload, use_curl)
+            except OSError:
+                # The executable is present but Windows interop cannot start
+                # it. Only this pre-dispatch case can safely try another route.
+                unavailable_bridge = True
+                continue
+            break
+    else:
+        route = 'Linux localhost'
+        try:
+            with urlopen(Request(url, payload, {'Content-Type': 'application/json; charset=utf-8'}), timeout=_OLLAMA_TIMEOUT) as response:
+                body = response.read(_MAX_REPLY + 1)
+        except HTTPError as exc:
+            raise _server_error(route, exc.code, exc.read(4096)) from exc
+        except (OSError, URLError) as exc:
+            if isinstance(getattr(exc, 'reason', exc), TimeoutError):
+                raise _timeout(route) from exc
+            if unavailable_bridge or os.environ.get('WSL_DISTRO_NAME'):
+                raise OllamaError('bridge', route, 'Lucy could not start a Windows HTTP client from WSL or connect to '
+                                  'Ollama on Linux localhost. Check that Windows programs such as curl.exe can run from WSL.') from exc
+            raise _unreachable(route) from exc
+    if len(body) > _MAX_REPLY:
+        raise OllamaError('invalid_response', route, f'The response from {route} was too large to read.')
+    try:
+        result = json.loads(body)
+        if not isinstance(result, dict):
+            raise TypeError()
+    except (ValueError, TypeError, UnicodeError) as exc:
+        raise OllamaError('invalid_response', route, f'Ollama answered via {route} with an unreadable API response.') from exc
+    if result.get('error'):
+        raise _server_error(route, 200, body)
+    return result
+
+
+def _ollama_post(endpoint, data):
+    return _ollama_request(endpoint, data)
+
+
+def ollama_models():
+    models = _ollama_request('tags').get('models')
+    if not isinstance(models, list):
+        raise OllamaError('invalid_response', 'model listing', 'Ollama answered but did not return its installed model list.')
+    return [row['name'] for row in models if isinstance(row, dict) and isinstance(row.get('name'), str)]
+
+
+_RESPONSE_SCHEMA = ContextVar('lucy_response_schema', default=None)
+
+
+@contextmanager
+def response_schema(schema):
+    """Scope structured decoding to this model call; other consumers still request ordinary JSON."""
+    token = _RESPONSE_SCHEMA.set(schema)
+    try:
+        yield
+    finally:
+        _RESPONSE_SCHEMA.reset(token)
 
 
 def local_json(prompt):
@@ -81,7 +270,8 @@ def local_json(prompt):
         raise ValueError(settings.unavailable_reason)
     if len(prompt.encode('utf-8')) > settings.prompt_bytes:
         raise ValueError('This request exceeds the configured local model context budget.')
-    data = dict(model=settings.model, stream=False, keep_alive=0, truncate=False, format='json', prompt=prompt,
+    data = dict(model=settings.model, stream=False, keep_alive=0, truncate=False,
+                format=_RESPONSE_SCHEMA.get() or 'json', prompt=prompt,
                 options={'temperature': 0, 'num_ctx': settings.context_tokens})
     try:
         # An alias on a local Ollama server can point to a cloud model. Check
@@ -96,7 +286,18 @@ def local_json(prompt):
             thinking = details.get('thinking') or {}
             if isinstance(thinking, dict) and False in (thinking.get('values') or []):
                 data['think'] = False
-        return json.loads(_ollama_post('generate', data)['response'])
+        response = _ollama_post('generate', data)
+        if response.get('done_reason') == 'length':
+            raise OllamaError('context', 'generation', 'Ollama reached its output or context limit before finishing the reply.')
+        try:
+            reply = json.loads(response['response'])
+            if not isinstance(reply, dict):
+                raise TypeError()
+        except (KeyError, ValueError, TypeError) as exc:
+            raise OllamaError('invalid_model_json', 'generation', 'Ollama generated a reply, but the model did not return a JSON object.') from exc
+        return reply
+    except OllamaError:
+        raise
     except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError, AttributeError) as exc:
         raise ValueError('The local Ollama model could not answer.') from exc
 

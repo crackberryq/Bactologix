@@ -130,3 +130,17 @@ def test_open_sample_dialog_does_not_take_the_current_assembly_answers(workspace
     explicit = ask('Set Sample ID to AFB02', chosen['context'])
     assert explicit['control'] == {'op':'set', 'id':'c1', 'value':'AFB02'}
     assert not workspace.jobs() and not workspace.all('runs')
+
+
+def test_classic_chat_reports_an_ollama_failure_for_unmatched_wording(workspace, monkeypatch):
+    from bactologix import isolate_assistant
+
+    cause = isolate_assistant.OllamaError(
+        'timeout', 'Windows localhost via curl.exe', 'Ollama timed out on Windows localhost.')
+    def timed_out(_prompt):
+        raise cause
+
+    monkeypatch.setattr(isolate_assistant, 'local_json', timed_out)
+    reply = turn(workspace, "how many isdolates do i have'", [control('r', 'Runs', 'nav')])
+    assert reply['text'] == str(cause)
+    assert 'control' not in reply

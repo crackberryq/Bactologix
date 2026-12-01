@@ -98,7 +98,7 @@ def recover(store):
             _restore_pending(store, db)
 
 
-def save(store, parent, text, cores, memory, expected):
+def save(store, parent, text, cores, memory, expected, *, plan_receipt=None):
     from .run_revisions import signature
     if expected != signature(parent):
         raise ValueError('This run changed while the editor was open. Reopen Edit settings.')
@@ -121,6 +121,15 @@ def save(store, parent, text, cores, memory, expected):
                 raise ValueError('This run is no longer an editable draft. Reopen Edit settings.')
             from .runs import current_controller
             current_controller(store, current)
+            def record_approved_edit(after):
+                if plan_receipt:
+                    response = {'run_id': after['id'], 'signature': plan_receipt[1],
+                                'run_signature': signature(after)}
+                    db.execute("INSERT INTO items VALUES ('lucy_plan_edit_receipts',?,?)",
+                               (plan_receipt[0], json.dumps(response)))
+            if plan_receipt and current['config'] == frozen and (cores, memory) == (current['cores'], current['memory_mb']):
+                record_approved_edit(current)
+                return current
             previous_jobs = current.get('previous_draft_jobs', [])
             job_ids = [j['id'] for j in jobs if j['kind'] == 'workflow' and j['id'] not in previous_jobs]
             keys = ('config', 'submitted', 'config_sha256', 'cores', 'memory_mb', 'validated', 'validated_controller')
@@ -141,6 +150,7 @@ def save(store, parent, text, cores, memory, expected):
             _write(folder / 'submitted.yaml', text)
             _write(folder / 'bactologix-run.json', json.dumps(updated, indent=2) + '\n')
             db.execute("UPDATE items SET body=? WHERE kind='runs' AND id=?", (json.dumps(updated), current['id']))
+            record_approved_edit(updated)
             db.execute("DELETE FROM items WHERE kind='run_environment_checks' AND id=?", (current['id'],))
         return updated
     finally:

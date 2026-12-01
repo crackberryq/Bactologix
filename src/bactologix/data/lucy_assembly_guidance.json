@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "workflow": "hybas",
+  "release": "v10.0.0a13",
+  "commit": "92bf128b99f89913a7ccb33d9d9c90df9ec80af3",
+  "manual": "docs/lucy-scientific-rationale.md",
+  "topics": {
+    "overview": ["polishing-strategy", "why-aware-reviews-identification-before-filtering"],
+    "aware": ["why-aware-reviews-identification-before-filtering"],
+    "polishing": ["polishing-strategy"],
+    "racon": ["what-one-round-of-racon-means"],
+    "medaka": ["why-medaka-asks-about-the-basecaller"],
+    "polypolish": ["when-polypolish-can-use-illumina-reads"]
+  },
+  "by_read_mode": {
+    "illumina_only": {
+      "overview": ["why-hybas-skips-racon-with-illumina-only-reads", "why-aware-reviews-identification-before-filtering"],
+      "polishing": ["why-hybas-skips-racon-with-illumina-only-reads", "when-polypolish-can-use-illumina-reads"],
+      "racon": ["why-hybas-skips-racon-with-illumina-only-reads"]
+    },
+    "ont_only": {
+      "polishing": ["polishing-strategy", "why-medaka-asks-about-the-basecaller"]
+    },
+    "hybrid": {},
+    "pacbio_only": {},
+    "illumina_pacbio": {}
+  }
+}

@@ -26,6 +26,12 @@ def begin_draft(tool, sample):
     return hashlib.sha256(task['recovery'].encode()).hexdigest()
 
 
+def plan_progress(stage):
+    task = _worker.get()
+    if task is not None:
+        task['stage'] = stage
+
+
 def _read_input(path, consumed, size):
     task = _worker.get()
     if task is not None:
@@ -34,6 +40,8 @@ def _read_input(path, consumed, size):
 
 def _pending(task):
     progress = {'elapsed_seconds': int(monotonic() - task['started'])}
+    if task.get('stage'):
+        progress['stage'] = task['stage']
     if task.get('draft'):
         progress.update(**task['draft'], recovery=task['recovery'])
     if task.get('file'):

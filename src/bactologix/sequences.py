@@ -1,5 +1,6 @@
 """Schedule ordered pipeline runs and explicit, isolate-scoped output handoffs."""
 import fcntl
+import hashlib
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -181,6 +182,11 @@ def _check_revision(plan, expected):
         raise ValueError('Another window changed this sequence. Reopen it before saving your edits.')
 
 
+def revision_signature(plan):
+    encoded = json.dumps(plan, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def save_inputs(store, isolates, steps, pilot, *, configs=None, folders=None, sid=None, revision=None, receipt=None):
     _choices(isolates)
     if (not isinstance(steps, list) or not steps or any(not isinstance(t, str) or t not in TOOLS for t in steps)
@@ -208,10 +214,13 @@ def save_inputs(store, isolates, steps, pilot, *, configs=None, folders=None, si
                 'settings': _specs(store, steps, rows, configs or {}, (old or {}).get('settings', {})),
                 'rows': rows, 'state': 'draft', 'pilot': bool(pilot and len(rows) > 1)}
         if receipt:
+            record = {'signature': signature, 'sequence': plan['id']}
+            if key.startswith('lucy-plan-'):
+                record['sequence_signature'] = revision_signature(plan)
             with store.connect() as db:
                 db.executemany("INSERT INTO items(kind,id,body) VALUES (?,?,?)", [
                     ('sequences', plan['id'], json.dumps(plan)),
-                    ('lucy_sequence_receipts', key, json.dumps({'signature': signature, 'sequence': plan['id']}))])
+                    ('lucy_sequence_receipts', key, json.dumps(record))])
         else:
             store.put('sequences', plan['id'], plan)
     return plan
@@ -303,12 +312,25 @@ def _end_sequence(store, sid, action, revision):
                 pass  # The worker also checks the committed cancellation flag.
 
 
-def control(store, sid, action, *, revision=None):
+def control(store, sid, action, *, revision=None, receipt=None):
+    if receipt is not None and action != 'start':
+        raise ValueError('A sequence start receipt is only valid when starting the reviewed draft.')
     if action in {'cancel', 'delete'}:
         return _end_sequence(store, sid, action, revision)
     from .engine import launch_worker
     with locked(store):
         plan = store.get('sequences', sid)
+        if receipt:
+            token, signature = receipt
+            previous = store.get('lucy_sequence_starts', token)
+            if previous:
+                if previous != {'sequence': sid, 'signature': signature}:
+                    raise ValueError('This launch receipt already belongs to another reviewed sequence.')
+                if plan and plan['state'] == 'active':
+                    # Recover the short interval between committing the start
+                    # and waking the worker. Worker ownership is single-process.
+                    launch_worker(store)
+                return
         allowed = {'start': 'draft', 'release': 'review', 'retry': 'attention', 'hold': 'active', 'resume': 'held', 'wake': 'active'}
         if not plan or action not in allowed or plan['state'] != allowed[action]:
             raise ValueError('Refresh the sequence to see its current action.')
@@ -322,7 +344,15 @@ def control(store, sid, action, *, revision=None):
         if action == 'release':
             plan['pilot'] = False
         plan['state'] = 'held' if action == 'hold' else 'active'
-        store.put('sequences', sid, plan)
+        if receipt:
+            # A retry after process restart can identify its own launch even
+            # after the sequence has progressed beyond the initial active state.
+            with store.connect() as db:
+                db.execute("UPDATE items SET body=? WHERE kind='sequences' AND id=?", (json.dumps(plan), sid))
+                db.execute("INSERT INTO items VALUES ('lucy_sequence_starts',?,?)",
+                           (token, json.dumps({'sequence': sid, 'signature': signature})))
+        else:
+            store.put('sequences', sid, plan)
     if action != 'hold':
         launch_worker(store)
 

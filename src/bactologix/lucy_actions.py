@@ -37,6 +37,11 @@ def handle(store, payload, make_drafts):
     encoded = json.dumps([message, context], sort_keys=True, allow_nan=False).encode()
     if len(encoded) > 140000:
         raise ValueError('The conversation context is too large. Start a new selection.')
+    if payload.get('plan_mode') is True:
+        from .lucy_plan_review import handle as review
+        return {'lucy_reply': review(store, payload), 'keep_modal': True}
+    if payload.get('plan_id'):
+        raise ValueError('Return to the reviewed plan before approving it.')
     signature = hashlib.sha256(encoded).hexdigest()
 
     def previous():

@@ -1,3 +1,7 @@
+## 0.1.0a171.dev1 — Lucy in the Dev workspace
+
+Open Lucy from the top bar to select a provider and save an OpenAI key for the signed-in Linux or WSL account. Guided assembly and chat use the current workspace. Lucy shows the sample and effective draft settings before approval and reports the saved run ID.
+
 ## 0.1.0a169.dev1 — Find saved results and build a pipeline sequence in chat
 
 Ask Lucy “Check my results,” “Any assembly results ready?” or simply “Reports.” Lucy checks the workspace for saved outputs even when Ollama is offline. “Isolate 13 results” looks up that isolate’s outputs. If several isolates match, choosing a numbered option completes the lookup. A follow-up such as “reports” keeps the selected isolate.

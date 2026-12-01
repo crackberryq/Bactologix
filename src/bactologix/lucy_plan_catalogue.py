@@ -1,0 +1,98 @@
+"""Read catalogue evidence for plan discovery. Search never grants execution rights."""
+from functools import cache
+
+from . import __version__, lucy_catalog, lucy_plan_native
+
+
+# These entries describe the same operation as the corresponding reviewed tool.
+# Other commands may be implemented by the classic conversation, or by a live
+# form. Never promote a backend name or an example into a callable plan action.
+SEMANTIC = {
+    'count_samples': 'list_samples', 'list_samples': 'list_samples',
+    'save_hybas_draft': 'save_assembly_draft', 'list_saved_drafts': 'list_drafts',
+    'list_isolate_runs': 'list_runs', 'workspace_results': 'find_results',
+    'draft_settings': 'inspect_assembly_settings', 'apply_draft_changes': 'edit_assembly_draft',
+    'host_capacity': 'check_resources', 'job_resource_usage': 'check_resources',
+    'assembly_metrics': 'read_assembly_metrics', 'save_pipeline_sequence': 'save_sequence',
+    'start_pipeline_sequence': 'start_sequence', 'checked_run': 'run_checked',
+    'catalogue_help': 'search_catalogue',
+}
+QUALIFIED = {'ui','page','field'}
+FILLER = {'show','could','would','please','existing','already','about','does','help','available','use',
+          'get','give','want','look','up','all','some','our','us','ability','option','capability'}
+ALIASES = {'remove':'delete','erase':'delete','discard':'delete','emailing':'email',
+           'mail':'email','assemblies':'assembly','environements':'environment',
+           'drafted':'draft'}
+
+
+def _catalogue_file(kind):
+    return {'Lucy command':'lucy_commands.json','Feature guide':'lucy_features.json'}.get(kind,'lucy_native_inventory.json')
+
+
+@cache
+def _index():
+    return lucy_catalog._index()
+
+
+def _summary(identifier):
+    from .lucy_plan_tools import catalogue
+
+    kind, row = _index()[identifier]
+    source = _catalogue_file(kind)
+    scope = row.get('scope') or ', '.join(lucy_catalog._domains(row))
+    item = {'id':identifier, 'title':row['title'], 'action_kind':row.get('effect_type') or row.get('operation') or kind,
+            'scope':scope, 'description':(row.get('intent') or row.get('description') or '')[:420],
+            'path':'src/bactologix/data/'+source, 'version':__version__, 'source_id':'catalogue:'+identifier}
+    semantic = SEMANTIC.get(identifier)
+    if semantic and semantic in catalogue():
+        item.update(execution='semantic_tool',tool=semantic)
+    elif kind == 'Feature guide':
+        item['execution'] = 'feature_guide'
+    elif kind == 'Lucy command':
+        item['execution'] = 'conversation_command'
+    else:
+        prefix = identifier.partition(':')[0]
+        if row['coverage'] == 'unavailable':
+            item['execution'] = 'unavailable'
+        elif prefix == 'backend':
+            item['execution'] = 'backend_reference_only'
+        elif prefix in QUALIFIED and row['coverage'] != 'assistant_interface':
+            if row['coverage'] == 'human_input' or lucy_plan_native._manual(identifier,row,None,{'value':True}):
+                item['execution'] = 'manual_in_workspace'
+            else:
+                item['execution'] = 'live_native_control'
+            if 'use_native_control' in catalogue():
+                item['tool'] = 'use_native_control'
+        else:
+            item['execution'] = 'catalogue_reference_only'
+    if kind in ('Feature guide','Lucy command'):
+        native_ids = [key for key in row.get('native_refs',[]) if key.partition(':')[0] in QUALIFIED]
+        if native_ids:
+            item['native_ids'] = native_ids[:3]
+    return item
+
+
+def search(query, *, limit=5, area=None):
+    """Return ranked, versioned catalogue summaries. Live controls still require a fresh snapshot."""
+    if not isinstance(query,str) or len(query)>2000 or type(limit) is not int or limit < 1:
+        return []
+    area = area.strip() if isinstance(area,str) else ''
+    query = query.strip()
+    if ':' in query and not any(letter.isspace() for letter in query):
+        key = query.casefold()
+        return [_summary(key)] if key in lucy_catalog.browse(area=area) else []
+    ids = lucy_catalog.search(query,area=area) if query else lucy_catalog.browse(area=area)
+    if not ids and query:
+        # Native catalogue search ranks complete word matches. Retry only
+        # equivalent wording and conversational filler, never invent an action.
+        terms = lucy_catalog._keywords(query) - FILLER
+        normalized = ' '.join(ALIASES.get(term,term) for term in sorted(terms))
+        list_query = query.casefold().startswith(('show ', 'list ')) and set(normalized.split()) & {'draft','sample','run','report'}
+        ids = lucy_catalog.search('list '+normalized,area=area) if list_query else []
+        if not ids:
+            ids = lucy_catalog.search(normalized,area=area)
+        if not ids and terms:
+            roots = set(normalized.split()) - {'saved','recorded','current'}
+            if roots:
+                ids = lucy_catalog.search(' '.join(sorted(roots)),area=area)
+    return [_summary(identifier) for identifier in ids[:min(limit,25)]]

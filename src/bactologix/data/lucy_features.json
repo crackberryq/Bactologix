@@ -422,6 +422,35 @@
         "for support",
         "support snapshot"
       ]
+    },
+    {
+      "id": "feature:lucy-plan-review",
+      "title": "Review the local model’s plan in Lucy",
+      "domain": "Workspace",
+      "description": "Ask Lucy for an outcome, inspect which workspace actions the local model proposed and approve the ordered steps from the chat.",
+      "context": [
+        "Open Lucy and enable Review LLM plans. Describe the outcome in chat. For a follow-up about “the second one,” keep the earlier list in this conversation."
+      ],
+      "effects": "Preparing or revising a plan shows its proposed steps. Approval allows Bactologix to execute that plan against the reviewed targets.",
+      "confirmation": "Review the target IDs, action order and settings. Approve the plan to execute, explain a correction to review a replacement, or cancel.",
+      "verification": "Read the outcome for each step and the saved run, sequence or job ID when Bactologix returns one. Follow queued jobs in Activity.",
+      "native_refs": [
+        "ui:assistant-open",
+        "backend:lucy_chat",
+        "backend:lucy_poll",
+        "page:jobs"
+      ],
+      "examples": [
+        "How do I see the steps Lucy wants to run?",
+        "How do I revise a proposed plan?"
+      ],
+      "topics": [
+        "review llm plans",
+        "review lucy plans",
+        "lucy plan review",
+        "proposed plan",
+        "steps lucy wants to run"
+      ]
     }
   ]
 }

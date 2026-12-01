@@ -106,9 +106,21 @@ def on_action():
         if bar is not None:
             draft_progress_slot.empty()
 
+def on_lucy_settings():
+    from bactologix import lucy_connection
+    event = st.session_state["workspace-ui"].get("lucy_settings")
+    if event is not None:
+        try:
+            st.session_state["lucy-settings-result"] = lucy_connection.handle_settings(store, event, st.session_state)
+        finally:
+            if isinstance(event, dict):
+                event.pop("key", None)
+
+
 response = st.session_state.get('ui-response') or {}
 workspace_state = display_snapshot(store, cached=bool(response.get('async_task') or response.get('lucy_pending')))
 if workspace_state is None:
     wait_for_workspace()
-workspace_component()(key="workspace-ui", data={"workspace": workspace_state, "response": st.session_state.get("ui-response")},
-                      on_action_change=on_action, width="stretch", height="content")
+workspace_component()(key="workspace-ui", data={"workspace": workspace_state, "response": st.session_state.get("ui-response"),
+                      "lucy_settings_result": st.session_state.get("lucy-settings-result")},
+                      on_action_change=on_action, on_lucy_settings_change=on_lucy_settings, width="stretch", height="content")
