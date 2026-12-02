@@ -18,6 +18,8 @@ METRICS = {
     'busco': ('Complete BUSCOs', 'busco_complete_percent', '%', r'\b(?:busco(?: completeness)?|assembly completeness)\b'),
     'coverage': ('Estimated ONT coverage', 'estimated_ont_coverage_x', '×', r'\b(?:ont|nanopore) coverage\b'),
 }
+ASSEMBLY_SOURCES = ('metadata/run_summary.json', 'reports/hybas/results.json')
+
 AMR = re.compile(r'\b(?:amr|amrfinder(?:plus)?|resistance genes?|antimicrobial resistance|card\s*/\s*rgi)\b', re.I)
 PF2 = re.compile(r'\bpathogen[\s_-]*(?:finder|fibeder|fider|fineder)\s*2?\b|\bpf2\b', re.I)
 RUN_ID = re.compile(r'\brun-[a-z0-9_]+(?:-[a-z0-9_]+)*\b', re.I)
@@ -26,7 +28,7 @@ COMMON_FIELDS = {('schema_version',), ('bactologix',), ('provenance','bactologix
                  *(('provenance', k) for k in ('config_sha256','source_commit','workflow_commit','workflow_sha256'))}
 
 
-def _formatted(value, unit):
+def _number(value, unit):
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
         return None
     try:
@@ -35,7 +37,14 @@ def _formatted(value, unit):
         return None
     if not math.isfinite(number) or number < 0 or unit == '%' and number > 100:
         return None
-    return (f'{int(number):,}' if number.is_integer() else str(number)) + unit
+    return int(number) if number.is_integer() else number
+
+
+def _formatted(value, unit):
+    number = _number(value, unit)
+    if number is None:
+        return None
+    return (f'{number:,}' if isinstance(number, int) else str(number)) + unit
 
 
 def _assembly(run, keys):
@@ -44,31 +53,39 @@ def _assembly(run, keys):
     fields.add(('tables', 'workflow_provenance', '*', 'field'))
     fields.add(('tables', 'workflow_provenance', '*', 'value'))
     pending = list(keys)
-    lines = []
-    for rel in ('metadata/run_summary.json', 'reports/hybas/results.json'):
+    facts = []
+    for rel in ASSEMBLY_SOURCES:
         result = metadata_stream.read(run['output'], rel, fields)
         if result is None:
             continue
-        data, _ = result
+        data, file = result
         summary = data.get('summary', data)
         if not isinstance(summary, dict) or summary.get('isolate') != run['sample']['id']:
             raise ValueError('The report isolate does not match the selected isolate.')
         validate_native(run, data)
         for k in list(pending):
             label, field, unit, _ = METRICS[k]
-            value = _formatted(summary.get(field), unit)
-            if value is not None:
-                lines.append(f'{label}: {value} ({rel}, {field}).')
+            number = _number(summary.get(field), unit)
+            if number is not None:
+                facts.append({'metric': k, 'value': number, 'unit': unit.strip() or 'count',
+                              'scope': 'final_assembly', 'sample_id': run['sample']['id'],
+                              'run_id': run.get('id') or None, 'source': rel, 'field': field,
+                              'sha256': file['sha256']})
                 pending.remove(k)
         if not pending:
             break
+    lines = []
+    for fact in facts:
+        label, _, unit, _ = METRICS[fact['metric']]
+        value = _formatted(fact['value'], unit)
+        lines.append(f"{label}: {value} ({fact['source']}, {fact['field']}).")
     if pending:
         lines.append('No saved final-assembly value for ' + ', '.join(METRICS[k][0] for k in pending)
                      + ' in the HybAs run summary or results JSON.')
-    return lines
+    return lines, facts
 
 
-def _show(run, keys, context):
+def _show(run, keys, context, *, with_measurements=False):
     ctx = {key: value for key, value in context.items()
            if key not in ('report_choices', 'sequence_builder', 'sequence_start_goal', 'last_subject')}
     ctx['sample'] = run['sample']['id']
@@ -78,17 +95,21 @@ def _show(run, keys, context):
     else:
         ctx['last_run'] = run['id']
         title = f"{run['sample']['id']} · {run['id']} · {'HybAs' if run['tool']=='hybas' else 'BaSIS'}"
+    facts = []
     try:
         if not isinstance(run.get('output'), str) or not Path(run['output']).is_absolute():
             raise ValueError('No verified output location is recorded for this run.')
         if run['tool'] == 'hybas':
-            lines = _assembly(run, keys)
+            lines, facts = _assembly(run, keys)
         else:
             from .lucy_basis_results import read
             lines = read(run, keys)
     except (KeyError, OSError, ValueError, TypeError, AttributeError) as exc:
         lines = [f'I could not verify the saved report for this run. {str(exc)[:300]}']
-    return {'text': '\n'.join([title, *lines]), 'context': ctx}
+    response = {'text': '\n'.join([title, *lines]), 'context': ctx}
+    if with_measurements:
+        response['measurements'] = facts
+    return response
 
 
 def _requested(message):

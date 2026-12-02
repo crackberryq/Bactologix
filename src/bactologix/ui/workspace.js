@@ -13,8 +13,23 @@ const U=root._workspaceState ||= {view:'overview',modal:null,drafts:{},selected:
 const S=data.workspace;
 const lucyLauncher=root._lucyLauncher||=root.querySelector('[data-action="assistant-open"]');
 const lucyReceiptKey='bactologix:lucy-pending-draft:'+S.workspace;
+const lucyReviewKey='bactologix:lucy-reviewed-plan:'+S.workspace;
+const lucyModeKey='bactologix:lucy-review-plans:'+S.workspace+(S.lucy_connection?':'+S.lucy_connection.provider:'');
+const lucyId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
 if(U.lucy?.workspace!==S.workspace){
- U.lucy={workspace:S.workspace,turns:[],context:{},composer:''};
+ U.lucy={workspace:S.workspace,turns:[],context:{},composer:'',conversationId:lucyId(),reviewPlans:S.lucy_model?.plan_mode===true};
+ try{
+  const stored=localStorage.getItem(lucyModeKey);
+  if(S.lucy_connection&&!S.lucy_connection.configured&&(stored==='on'||stored==='off'))U.lucy.reviewPlans=stored==='on';
+ }catch{/* Browser storage is optional. */}
+ try{
+  const review=JSON.parse(sessionStorage.getItem(lucyReviewKey));
+  // The token can retrieve the server's review. Only the preview subsequently
+  // shown in chat can authorize a user approval.
+  if(S.lucy_connection && (U.lucy.reviewPlans||review?.guided===true) && review && /^[a-f0-9]{32}$/.test(review.id) && /^[a-f0-9]{32}$/.test(review.conversation)){
+   U.lucy.conversationId=review.conversation;U.lucy.recoverId=review.id;U.lucy.guidedSession=review.guided===true;
+  }
+ }catch{/* A fresh conversation still works without session storage. */}
  try{
   const saved=JSON.parse(sessionStorage.getItem(lucyReceiptKey));
   if(saved&&/^[a-f0-9]{32}$/.test(saved.id)&&/^[a-f0-9]{48}$/.test(saved.key)){
@@ -243,7 +258,7 @@ function defaultPipelineVersion(tool){
  return (recommended&&visible(recommended)?recommended:ordered.find(r=>r.supported&&visible(r)))?.id||'';
 }
 function browse(target,path='',nearest=false){U.browserReturn=U.modal?{...U.modal}:null;U.browser=null;U.drafts['folder-query']='';U.drafts['folder-hidden']=false;modal('folders',target);request('browse_folders',{path,nearest});}
-function draftInputs(){const familyDetails=$('.family-coverage-details');if(familyDetails)U.familyCoverageOpen=familyDetails.open?familyDetails.closest('[data-inventory-key]').dataset.inventoryKey:null;if($('#basis-catalog-editor'))U.catalogEditorOpen=$('#basis-catalog-editor').open;for(const el of $$('[data-sequence-details]'))(U.sequenceDetails||={})[el.dataset.sequenceDetails]=el.open;if($('.notification-preferences'))U.notificationPreferencesOpen=$('.notification-preferences').open;const compute=$('.run-wizard .compute-summary');if(compute)U.runComputeOpen=compute.open;if($('[data-cleanup-history]'))U.cleanupHistoryOpen=$('[data-cleanup-history]').open;if($('[data-storage-details]'))U.storageDetailsOpen=$('[data-storage-details]').open;U.recoveryOpen ||= {};for(const el of $$('.recovery-panel'))U.recoveryOpen[el.dataset.recoveryJob]=el.open;for(const el of $$('input[id],textarea[id],select[id]')){if(el.type==='file')continue;U.drafts[el.id]=el.type==='checkbox'?el.checked:el.value;}if(wizardKind()==='new-run'&&U.runBudgetTool&&$('#run-cores')){U.runBudgets||={};U.runBudgets[U.runBudgetTool]={cores:val('run-cores'),memory_mb:val('run-memory'),swap_mb:draftSwap('run')};}}
+function draftInputs(){const familyDetails=$('.family-coverage-details');if(familyDetails)U.familyCoverageOpen=familyDetails.open?familyDetails.closest('[data-inventory-key]').dataset.inventoryKey:null;if($('#basis-catalog-editor'))U.catalogEditorOpen=$('#basis-catalog-editor').open;for(const el of $$('[data-sequence-details]'))(U.sequenceDetails||={})[el.dataset.sequenceDetails]=el.open;if($('.notification-preferences'))U.notificationPreferencesOpen=$('.notification-preferences').open;const compute=$('.run-wizard .compute-summary');if(compute)U.runComputeOpen=compute.open;if($('[data-cleanup-history]'))U.cleanupHistoryOpen=$('[data-cleanup-history]').open;if($('[data-storage-details]'))U.storageDetailsOpen=$('[data-storage-details]').open;U.recoveryOpen ||= {};for(const el of $$('.recovery-panel'))U.recoveryOpen[el.dataset.recoveryJob]=el.open;for(const el of $$('input[id],textarea[id],select[id]')){if(el.type==='file'||el.type==='password'||el.closest('#lucy-root'))continue;U.drafts[el.id]=el.type==='checkbox'?el.checked:el.value;}if(wizardKind()==='new-run'&&U.runBudgetTool&&$('#run-cores')){U.runBudgets||={};U.runBudgets[U.runBudgetTool]={cores:val('run-cores'),memory_mb:val('run-memory'),swap_mb:draftSwap('run')};}}
 function draftBudget(tool){U.runBudgets||={};return U.runBudgets[tool]||={...(S.resource_defaults?.[tool]||{cores:4,memory_mb:16000,swap_mb:0})};}
 function draftSwap(prefix,fallback=0){return val(prefix+'-swap-enabled',Number(fallback)>0)?Number(val(prefix+'-swap',fallback)):0;}
 function swapDraftError(prefix){if(autoSwapSelected(prefix,val('run-tool','hybas')))return '';const enabled=val(prefix+'-swap-enabled',false),swap=draftSwap(prefix),memory=Number(val(prefix+'-memory',0));return enabled&&(!Number.isInteger(swap)||swap<1||!Number.isFinite(memory)||swap+memory>2000000)?'Enter a positive whole-number swap allowance. RAM plus swap must not exceed 2,000,000 MB.':'';}
@@ -2312,7 +2327,15 @@ function reviewLucyRun(review){
   navigate('runs');
  }
 }
+function rememberLucyPlan(id){
+ try{
+  if(id && /^[a-f0-9]{32}$/.test(id))
+   sessionStorage.setItem(lucyReviewKey,JSON.stringify({id,conversation:U.lucy.conversationId,guided:!!U.lucy.guidedSession}));
+  else sessionStorage.removeItem(lucyReviewKey);
+ }catch{/* Plan review remains usable within this page. */}
+}
 const lucyFlow=createLucyFlow({
+ rememberPlan:rememberLucyPlan,
  state:U.lucy,controls:createLucyControls(root,asyncContext,lucyActionRevision,()=>{
   const id=U.lucy.context?.last_run;
   return id && runBy(id) && $$('#lucy-root button[data-action="run-detail"]').find(node=>node.dataset.id===id);
@@ -2332,15 +2355,32 @@ const lucyFlow=createLucyFlow({
  chatFocused:()=>!!$('#lucy-root')?.contains(parentElement.activeElement||document.activeElement),
  restoreFocus:()=>{if(U.lucy.open)$('#lucy-message')?.focus({preventScroll:true});}
 });
-function sendLucyMessage(command){
+function sendLucyMessage(command,{catalogueHelp=false,recoverReview=false,guided=null}={}){
  const composer=$('#lucy-message'),message=command||composer.value.trim();
  if(!message)return;
- const id=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
- const turn={id,message,status:'queued'};
+ const rail=$('#lucy-actions');
+ const keepRailFocus=rail?.contains(parentElement.activeElement||document.activeElement)&&
+  (guided||recoverReview||command==='Approve plan'||command==='Cancel plan');
+ const turn={id:lucyId(),message,status:'queued',catalogueHelp,recoverReview,guided};
+ U.lucy.revising=false;
  lucyFlow.prepareUserTurn(turn);U.lucy.turns.push(turn);
  if(!command){composer.value='';U.lucy.composer='';}
- lucyFlow.tick();renderLucy();composer.focus();
+ lucyFlow.tick();renderLucy();
+ if(keepRailFocus)rail.focus({preventScroll:true});else composer.focus({preventScroll:true});
  const log=$('#lucy-transcript');log.scrollTop=log.scrollHeight;
+}
+function setLucyPlanMode(enabled){
+ const chat=U.lucy;
+ if(chat.turns.some(t=>t.status==='queued'||t.status==='working')){renderLucy();return;}
+ if(chat.reviewPlans===enabled&&!chat.guidedSession)return;
+ // Dropping the old conversation ID also abandons its pending server-side plan.
+ // A typed "yes" in another mode must never resume a previous approval.
+ chat.reviewPlans=enabled;chat.conversationId=lucyId();chat.revising=false;
+ delete chat.planPreview;delete chat.recoverId;delete chat.controlConfirmation;delete chat.guided;delete chat.guidedSession;rememberLucyPlan(null);
+ const current=chat.context;
+ chat.context=Object.fromEntries(['sample','last_run','last_sequence'].filter(k=>typeof current[k]==='string').map(k=>[k,current[k]]));
+ try{localStorage.setItem(lucyModeKey,enabled?'on':'off');}catch{}
+ renderLucy();$('#lucy-message')?.focus({preventScroll:true});
 }
 function updateLucyProgress(turn,status){
  if(!status)return;
@@ -2353,7 +2393,8 @@ function updateLucyProgress(turn,status){
   const tool=status.tool==='basis'?'BaSIS':'HybAs';
   turn.progressText='Saving the '+tool+' draft for '+status.sample+'.';
  }else{
-  turn.progressText=status.filename?'Bactologix is checking input files.':'Waiting for Bactologix to answer.';
+  turn.progressText=typeof status.stage==='string'&&status.stage?status.stage:
+   status.filename?'Bactologix is checking input files.':'Waiting for Bactologix to answer.';
  }
  if(status.filename){
   turn.progressText+=' '+(status.consumed<status.size?'Reading ':'Read ')+status.filename+
@@ -2367,6 +2408,7 @@ function selectLucyDraft(run){
  U.lucy.context={sample:run.sample.id,last_run:run.id,kind:'isolate',choices:[run.sample.id]};
  if(run.tool==='basis'&&run.parent)Object.assign(U.lucy.context,{kind:'output',source:run.parent,choices:[run.parent]});
  U.lucy.controlConfirmation=null;
+ delete U.lucy.planPreview;delete U.lucy.recoverId;delete U.lucy.guided;delete U.lucy.guidedSession;rememberLucyPlan(null);U.lucy.conversationId=lucyId();U.lucy.revising=false;
  for(const turn of U.lucy.turns){
   if(turn.status==='working'){
    turn.selectionChanged=true;
@@ -2385,13 +2427,210 @@ function placeLucyLauncher(){
 }
 function showLucy(open){
  U.lucy.open=open;
+ if(!open){U.lucy.settingsOpen=false;U.lucy.actionsOpen=false;}
  renderLucy();
  if(open){$('#lucy-message').focus({preventScroll:true});return;}
  const target=U.modal?$('#modal-root [data-action="assistant-open"]'):$('[data-action="assistant-open"]');
  target?.focus({preventScroll:true});
 }
+function lucySourceUrl(value){
+ if(typeof value!=='string')return '';
+ try{
+  const url=new URL(value);
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return '';
+  if(url.hostname==='doi.org' && /^\/10\.\d{4,9}\/[^\s]+$/i.test(url.pathname))return url.href;
+  if(url.hostname==='github.com'){
+   const repo=url.pathname.split('/').slice(1,3).join('/').toLowerCase();
+   const known=['crackberryq/bactologix',...Object.values(S.pipelines||{}).map(p=>String(p.repo||'').toLowerCase())];
+   if(known.includes(repo) && /^\/[\w.-]+\/[\w.-]+\/blob\/[\w.-]+\/.+/.test(url.pathname))return url.href;
+   if(['lbcb-sci/racon','nanoporetech/medaka'].includes(repo) && url.pathname.split('/').filter(Boolean).length===2 && !url.search)return url.href;
+  }
+  if(url.hostname==='geneontology.org' && url.pathname==='/docs/guide-go-evidence-codes/' && !url.search)return url.href;
+ }catch{}
+ return '';
+}
+function lucySources(sources){
+ if(!sources?.length)return '';
+ return '<section class="lucy-sources" aria-label="Sources"><strong>Sources</strong><ul>'+
+  sources.map(source=>{
+   const url=lucySourceUrl(source.url);
+   const title=url?'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+e(source.title)+'</a>':e(source.title);
+   const references=Array.isArray(source.references)?source.references.slice(0,3):[];
+   const doi=lucySourceUrl(source.doi_url);
+   const primary=new Map();
+   if(doi && doi!==url)primary.set(doi,typeof source.doi==='string'?source.doi:'DOI');
+   for(const ref of references){
+    const href=lucySourceUrl(ref?.url);
+    if(href && href!==url && !primary.has(href) && typeof ref.title==='string')primary.set(href,ref.title);
+   }
+   const links=Array.from(primary,([href,label])=>'<a href="'+e(href)+'" target="_blank" rel="noopener noreferrer">'+e(label)+'</a>').join(' · ');
+   const location=[source.version,source.path].filter(value=>typeof value==='string' && value).map(e).join(' · ');
+   return '<li><span>['+e(source.id)+'] '+title+'</span>'+(location?'<small>'+location+'</small>':'')+(links?'<small>'+links+'</small>':'')+
+    (typeof source.excerpt==='string' && source.excerpt?'<details><summary>Excerpt</summary><blockquote>'+e(source.excerpt)+'</blockquote></details>':'')+'</li>';
+  }).join('')+'</ul></section>';
+}
+function lucyFunctionDetails(actions){
+ if(!actions?.length)return '';
+ const fields=value=>value&&Object.keys(value).length?'<pre>'+e(JSON.stringify(value,null,2))+'</pre>':'';
+ return '<details class="lucy-functions"><summary>Functions and settings</summary><ol>'+
+  actions.map(item=>'<li><code>'+e(item.action)+'</code>'+fields(item.args)+
+   (item.settings && Object.keys(item.settings).length?'<small>Effective settings</small>'+fields(item.settings):'')+'</li>').join('')+
+  '</ol></details>';
+}
+function toggleLucySettings(open){
+ U.lucy.settingsOpen=open;
+ renderLucy();
+ if(open)$('#lucy-provider')?.focus();
+ else $('#lucy-settings-toggle')?.focus();
+}
+function paintLucySettings(){
+ const button=$('#lucy-settings-toggle'),panel=$('#lucy-settings');
+ const info=S.lucy_connection;
+ button.hidden=!info;
+ const open=!!info&&U.lucy.settingsOpen===true;
+ button.setAttribute('aria-expanded',String(open));
+ panel.hidden=!open;
+ if(!open){if(panel.firstChild)panel.replaceChildren();return;}
+ const busy=!!U.lucy.settingsRequest;
+ if(!panel.firstChild){
+  panel.innerHTML=`<h3>Connection settings</h3>
+   <div class="field"><label for="lucy-provider">Chat provider</label><select id="lucy-provider" aria-describedby="lucy-sharing"><option value="offline">Offline commands</option><option value="ollama">Ollama</option><option value="openai">OpenAI</option></select></div>
+   <p id="lucy-sharing" class="muted"></p>
+   <div class="field"><label for="lucy-api-key">OpenAI API key</label><input id="lucy-api-key" type="password" aria-describedby="lucy-key-status" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="2048"></div>
+   <p id="lucy-key-status" class="muted"></p>
+   <div class="button-row">${btn('lucy-settings-save','Save settings',true)}${btn('lucy-settings-test','Test OpenAI connection')}${btn('lucy-settings-remove','Remove saved key')}</div>
+   <div id="lucy-settings-result" role="status" aria-live="polite"></div>`;
+  $('#lucy-provider').value=info.provider;
+ }
+ const selected=$('#lucy-provider').value;
+ const localInfo=selected==='ollama'?'Chat uses your local Ollama model.':'Direct commands and guided workflows work on this computer.';
+ $('#lucy-sharing').textContent=selected==='openai'?'Chat sends relevant messages, sample identifiers and results to OpenAI.':localInfo+(info.saved?' Selecting Ask GPT sends settings guidance to OpenAI.':'');
+ $('#lucy-api-key').disabled=busy||!info.available;
+ $('#lucy-provider').disabled=busy;
+ $('#lucy-api-key').placeholder=info.saved?'Enter a replacement key':'Enter your API key';
+ $('#lucy-key-status').textContent=[info.saved?'A key is saved for this account.':'No saved key.',info.detail].filter(Boolean).join(' ');
+ $('[data-action="lucy-settings-save"]').disabled=busy;
+ const test=$('[data-action="lucy-settings-test"]');
+ test.disabled=busy||!info.saved||!!$('#lucy-api-key').value;
+ const remove=$('[data-action="lucy-settings-remove"]');
+ remove.hidden=!info.saved;
+ remove.disabled=busy||!info.available;
+ $('#lucy-settings-result').textContent=busy?'Working…':U.lucy.settingsNotice||'';
+}
+function applyLucySettings(op){
+ if(U.lucy.settingsRequest||!U.lucy.settingsOpen)return;
+ const input=$('#lucy-api-key'),provider=$('#lucy-provider').value;
+ const id=lucyId(),payload={id,op};
+ if(op==='save'){
+  payload.provider=provider;
+  if(input.value.trim())payload.key=input.value.trim();
+ }
+ input.value='';
+ U.lucy.settingsRequest={id,op,provider};
+ U.lucy.settingsNotice='';
+ paintLucySettings();
+ try{setTriggerValue('lucy_settings',payload);}
+ catch{
+  delete U.lucy.settingsRequest;
+  U.lucy.settingsNotice='Could not submit the connection settings. Please try again.';
+  paintLucySettings();
+ }
+}
+function acceptLucySettingsResult(){
+ const result=data.lucy_settings_result,pending=U.lucy.settingsRequest;
+ if(!pending||result?.id!==pending.id)return;
+ delete U.lucy.settingsRequest;
+ U.lucy.settingsNotice=result.message;
+ if(result.ok&&['save','remove'].includes(pending.op)&&S.lucy_connection){
+  const provider=$('#lucy-provider');if(provider)provider.value=S.lucy_connection.provider;
+  if(!U.lucy.planPreview&&!U.lucy.recoverId)delete U.lucy.guidedSession;
+ }
+}
+const lucyWorkflows=[
+ {id:'assembly',label:'Assembly'},
+ {id:'basis',label:'BaSIS'},
+ {id:'micpscope',label:'GeneScope'}
+];
+function currentLucyChoices(){
+ if(U.lucy.guided)return U.lucy.guided.actions??[];
+ if(!S.lucy_connection||U.lucy.recoverId||U.lucy.planPreview)return [];
+ return lucyWorkflows;
+}
+function paintLucySection(section,html){
+ section.hidden=!html;
+ if(section._content!==html){section.innerHTML=html;section._content=html;}
+}
+function paintLucyGuided(sending){
+ const state=U.lucy.guided,choices=currentLucyChoices();
+ const back=U.lucy.guidedSession&&!U.lucy.reviewPlans&&!U.lucy.planPreview&&!U.lucy.recoverId;
+ const title=state?.title||'Workflows';
+ const choiceButtons=choices.map((choice,index)=>btn('lucy-guided',choice.label,false,String(index),'',sending)).join('');
+ paintLucySection($('#lucy-guided'), choices.length||back||state?.description?
+  '<h3>'+e(title)+'</h3>'+(state?.description?'<p>'+e(state.description)+'</p>':'')+
+  '<div class="lucy-action-list">'+choiceButtons+(back?btn('lucy-exit-guided','Back to commands',false,'','',sending):'')+'</div>':'');
+ const plan=U.lucy.planPreview;
+ let decisions='';
+ if(plan){
+  decisions='<h3>Plan review</h3><div class="lucy-action-list">'+
+   btn('lucy-plan-approve','Approve plan',true,plan.id,'check',sending)+
+   btn('lucy-plan-revise','Revise',false,plan.id,'',sending)+btn('lucy-plan-cancel','Cancel plan',false,plan.id,'',sending)+'</div>';
+ }else if(U.lucy.recoverId){
+  decisions='<h3>Plan review</h3>'+btn('lucy-review-status','Recover last review',false,'','',sending);
+ }
+ paintLucySection($('#lucy-decisions'),decisions);
+}
+function paintLucySavedItems(){
+ const items=new Map();
+ for(const turn of U.lucy.turns){
+  if(turn.runId)items.set(turn.runId,btn('run-detail',(turn.savedRunLink?'Open saved run ':'Open saved draft ')+turn.runId,false,turn.runId,'external'));
+  if(turn.receiptId)items.set(turn.receiptId,btn('cleanup-receipt','Open cleanup receipt',false,turn.receiptId,'external'));
+ }
+ paintLucySection($('#lucy-saved-items'),items.size?'<h3>Saved items</h3><div class="lucy-action-list">'+[...items.values()].reverse().join('')+'</div>':'');
+}
+function chooseLucyGuided(index){
+ if(U.lucy.turns.some(t=>t.status==='queued'||t.status==='working'))return;
+ const guide=U.lucy.guided,action=currentLucyChoices()[index];
+ if(!action)return;
+ U.lucy.guidedSession=true;
+ sendLucyMessage(action.label,{guided:{id:action.id,...(action.value==null?{}:{value:action.value}),...(guide?{revision:guide.revision}:{})}});
+}
+function exportLucyLog(){
+ if(U.lucy.exportRequest||!S.lucy_connection)return;
+ const id=lucyId();
+ const turns=U.lucy.turns.slice(-100).map(t=>{
+  const sensitive=t.sensitive||t.localBlock;
+  return {id:t.id,transport_id:t.transportId,message:sensitive?'[Sensitive input omitted]':String(t.message??'').slice(0,2000),
+   reply:sensitive?'[Sensitive input omitted]':String(t.reply??'').slice(0,3200),status:t.status};
+ });
+ U.lucy.exportRequest=id;U.lucy.exportNotice='';
+ try{setTriggerValue('lucy_log_export',{id,turns,total_turns:U.lucy.turns.length});}
+ catch{delete U.lucy.exportRequest;U.lucy.exportNotice='The log could not be exported. Please try again.';}
+ renderLucy();
+}
+function acceptLucyLog(){
+ const file=data.lucy_log_file;
+ if(!file||file.id!==U.lucy.exportRequest)return;
+ delete U.lucy.exportRequest;
+ if(file.error||typeof file.text!=='string'){
+  U.lucy.exportNotice=file.error||'The log could not be exported. Please try again.';return;
+ }
+ download(file.name,file.text,file.type);
+ U.lucy.exportNotice='Log exported.';
+}
+function toggleLucyActions(open){
+ const log=$('#lucy-transcript');
+ const follow=log.scrollHeight-log.scrollTop-log.clientHeight<32;
+ U.lucy.actionsOpen=open;
+ renderLucy();
+ if(follow)log.scrollTop=log.scrollHeight;
+ const first=$$('#lucy-actions button:not(:disabled)').find(node=>node.getClientRects().length);
+ if(open&&first)first.focus({preventScroll:true});
+ else $('#lucy-actions-toggle')?.focus({preventScroll:true});
+}
 function renderLucy(){
  const host=$('#lucy-root');
+ acceptLucyLog();
+ if(S.lucy_connection?.configured)U.lucy.reviewPlans=S.lucy_model?.plan_mode===true;
  lucyLauncher.setAttribute('aria-controls','lucy-root');lucyLauncher.setAttribute('aria-expanded',String(!!U.lucy.open));
  const dialog=$('#modal-root [role="dialog"]');
  if(dialog)dialog.setAttribute('aria-modal',String(!U.lucy.open));
@@ -2399,15 +2638,40 @@ function renderLucy(){
  let log=$('#lucy-transcript');
  if(!log||log.dataset.workspace!==S.workspace){
   host.innerHTML=`<section class="lucy-chat" data-modal-kind="lucy" role="dialog" aria-modal="false" aria-labelledby="lucy-title">
-   <div class="modal-head"><h2 id="lucy-title">Lucy</h2><button class="icon-btn" data-action="lucy-close" aria-label="Close Lucy">${icon('close')}</button></div>
-   <div id="lucy-transcript" role="log" aria-label="Conversation with Lucy" aria-live="polite" aria-relevant="additions text">
-    <div class="lucy-bubble"><strong>Lucy</strong><p>What would you like to do in Bactologix?</p>${btn('lucy-catalogue','Command catalogue')}</div>
+   <div class="modal-head"><h2 id="lucy-title">Lucy</h2><button type="button" id="lucy-actions-toggle" class="btn" data-action="lucy-actions" aria-expanded="false" aria-controls="lucy-actions">Actions</button><button type="button" id="lucy-settings-toggle" class="icon-btn" data-action="lucy-settings" aria-label="Lucy settings" title="Lucy settings" aria-controls="lucy-settings" aria-expanded="false">${icon('gear')}</button><button class="icon-btn" data-action="lucy-close" aria-label="Close Lucy">${icon('close')}</button></div>
+   <section id="lucy-settings" aria-label="Lucy connection settings" hidden></section>
+   <div class="lucy-workspace">
+    <div id="lucy-transcript" role="log" aria-label="Conversation with Lucy" aria-live="polite" aria-relevant="additions text">
+     <div class="lucy-bubble"><strong>Lucy</strong><p>What would you like to do in Bactologix?</p></div>
+    </div>
+    <div class="lucy-composer"><textarea id="lucy-message" rows="2" maxlength="2000" aria-label="Message Lucy" placeholder="Message Lucy…"></textarea>${btn('lucy-send','Send',true,'','arrow')}</div>
+    <aside id="lucy-actions" role="region" aria-label="Actions" tabindex="-1">
+     <section id="lucy-decisions" hidden></section>
+     <section id="lucy-guided" role="group" aria-label="Guided actions" hidden></section>
+     <section id="lucy-saved-items" hidden></section>
+     <section class="lucy-tools"><h3>Conversation</h3>
+      <div class="lucy-action-list">${btn('lucy-catalogue','Command catalogue',false,'','file')}${btn('lucy-export-log','Export log',false,'','download')}</div>
+      <label class="lucy-mode" title="Review proposed actions before running them"><input id="lucy-plan-mode" type="checkbox">Review LLM plans</label>
+      <p id="lucy-export-status" role="status" aria-live="polite"></p></section>
+    </aside>
    </div>
-   <div class="lucy-composer"><textarea id="lucy-message" rows="2" maxlength="2000" aria-label="Message Lucy" placeholder="Message Lucy…"></textarea>${btn('lucy-send','Send',true,'','arrow')}</div>
   </section>`;
   $('#lucy-message').value=U.lucy.composer;
   log=$('#lucy-transcript');log.dataset.workspace=S.workspace;
  }
+ const sending=U.lucy.turns.some(turn=>turn.status==='queued'||turn.status==='working');
+ acceptLucySettingsResult();paintLucySettings();paintLucyGuided(sending);
+ const settingsOpen=!!U.lucy.settingsOpen;
+ host.classList.toggle('lucy-show-settings',settingsOpen);
+ host.classList.toggle('lucy-actions-open',!!U.lucy.actionsOpen);
+ const actionToggle=$('#lucy-actions-toggle');
+ actionToggle.setAttribute('aria-expanded',String(!!U.lucy.actionsOpen));actionToggle.hidden=settingsOpen;
+ actionToggle.textContent=!U.lucy.actionsOpen&&U.lucy.planPreview?'Review plan':'Actions';
+ const exportButton=$('[data-action="lucy-export-log"]');exportButton.hidden=!S.lucy_connection;exportButton.disabled=!!U.lucy.exportRequest;
+ $('#lucy-export-status').textContent=U.lucy.exportRequest?'Preparing log…':U.lucy.exportNotice||'';
+ paintLucySavedItems();
+ const mode=$('#lucy-plan-mode');mode.checked=U.lucy.reviewPlans;mode.disabled=sending;mode.closest('label').hidden=!S.lucy_connection||S.lucy_connection.configured;
+ $('#lucy-message').placeholder=U.lucy.revising?'What should Lucy change in this plan?':'Message Lucy…';
  const follow=log.scrollHeight-log.scrollTop-log.clientHeight<32;
  for(const turn of U.lucy.turns){
   let bubble=$('#lucy-turn-'+turn.id);
@@ -2419,8 +2683,9 @@ function renderLucy(){
   const text=turn.reply||turn.progressText||(turn.status==='queued'?'Waiting to send…':'Sending your request to Bactologix…');
   if(bubble.dataset.status===turn.status&&bubble.querySelector('p')?.textContent===text)continue;
   bubble.dataset.status=turn.status;
-  bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+(turn.runId?btn('run-detail',(turn.savedRunLink?'Open saved run ':'Open saved draft ')+turn.runId,false,turn.runId,'arrow'):'')+
-   (turn.receiptId?btn('cleanup-receipt','Open cleanup receipt',false,turn.receiptId,'arrow'):'');
+  const steps=turn.preview?'<ol class="lucy-steps" aria-label="Proposed Bactologix actions">'+
+   turn.preview.steps.map(step=>'<li>'+e(step)+'</li>').join('')+'</ol>'+lucyFunctionDetails(turn.preview.actions):'';
+  bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+steps+lucySources(turn.sources);
  }
  $('[data-action="lucy-send"]').disabled=!$('#lucy-message').value.trim();
  if(follow)log.scrollTop=log.scrollHeight;
@@ -2878,8 +3143,11 @@ if(t.id==='yaml-upload'||t.id==='sample-upload'){
  else {setDraft('sample-table',text);syncSampleImport();}
 }
 }
-function onChange(event){if(event.target.id==='reference-upload'){const f=event.target.files[0];if(f){if(f.size>2000000){U.error='Specification exceeds 2 MB';render();return;}f.text().then(text=>{setDraft('reference-spec',text);render();});}return;}const result=change(event);persistWizard();return result;}
+function onChange(event){if(event.target.closest('#lucy-settings')){paintLucySettings();return;}if(event.target.id==='lucy-plan-mode'){setLucyPlanMode(event.target.checked);return;}
+if(event.target.id==='reference-upload'){const f=event.target.files[0];if(f){if(f.size>2000000){U.error='Specification exceeds 2 MB';render();return;}f.text().then(text=>{setDraft('reference-spec',text);render();});}return;}const result=change(event);persistWizard();return result;}
 function onInput(event){
+ if(event.target.closest('#lucy-settings')){paintLucySettings();return;}
+ if(event.target.id==='lucy-plan-mode')return;
  if(event.target.id==='lucy-message'){
   U.lucy.composer=event.target.value;$('[data-action="lucy-send"]').disabled=!event.target.value.trim();return;
  }
@@ -2908,7 +3176,22 @@ function click(event){
  const local=event.target.closest('[data-action]')?.dataset.action;
  if(local==='assistant-open'){showLucy(!U.lucy.open);return;}
  if(local==='lucy-close'){showLucy(false);return;}
- if(local==='lucy-catalogue'){sendLucyMessage('Show the command catalogue');return;}
+ if(local==='lucy-actions'){toggleLucyActions(!U.lucy.actionsOpen);return;}
+ if(local==='lucy-export-log'){exportLucyLog();return;}
+ if(local==='lucy-settings'){toggleLucySettings(!U.lucy.settingsOpen);return;}
+ if(['lucy-settings-save','lucy-settings-remove','lucy-settings-test'].includes(local)){
+  applyLucySettings(local.slice('lucy-settings-'.length));return;
+ }
+ if(local==='lucy-guided'){chooseLucyGuided(Number(event.target.closest('[data-action]').dataset.id));return;}
+ if(local==='lucy-exit-guided'&&U.lucy.guidedSession&&!U.lucy.reviewPlans&&!U.lucy.planPreview&&!U.lucy.recoverId){setLucyPlanMode(false);return;}
+ if(local==='lucy-plan-approve'||local==='lucy-plan-revise'||local==='lucy-plan-cancel'){
+  const id=event.target.closest('[data-action]').dataset.id;
+  if(id!==U.lucy.planPreview?.id)return;
+  if(local==='lucy-plan-revise'){U.lucy.actionsOpen=false;U.lucy.revising=true;renderLucy();$('#lucy-message').focus();return;}
+  sendLucyMessage(local==='lucy-plan-approve'?'Approve plan':'Cancel plan');return;
+ }
+ if(local==='lucy-review-status' && U.lucy.recoverId){sendLucyMessage('Review plan status',{recoverReview:true});return;}
+ if(local==='lucy-catalogue'){sendLucyMessage('Show the command catalogue',{catalogueHelp:true});return;}
  if(local==='lucy-send'){sendLucyMessage();return;}
  if(event.target.closest('#lucy-root')&&!local)return;
  if(!event.target.closest('.workspace-tools'))$('.workspace-tools')?.removeAttribute('open');if(event.target.closest('.skip')){event.preventDefault();closeNavigation(false);$('#main').focus();$('#main').scrollIntoView({block:'start'});return;}const nav=event.target.closest('[data-nav]');if(nav){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate(nav.dataset.nav);return;}const a=event.target.closest('[data-action]');if(!a||a.id==='support-plugin')return;if(a.tagName==='A'){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();}const action=a.dataset.action,id=a.dataset.id;draftInputs();U.error='';
@@ -3338,6 +3621,9 @@ else if(action==='open-original')request('open_original',{id});
 else if(action==='download-report'&&U.report){const r=U.report;download(r.path.split('/').pop(),Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),'text/html');}
 }
 function keydown(event){
+ if(event.key==='Escape'&&U.lucy.settingsOpen&&event.target.closest('#lucy-root')){event.preventDefault();toggleLucySettings(false);return;}
+ if(event.target.id==='lucy-api-key'&&event.key==='Enter'){event.preventDefault();if(!event.repeat)applyLucySettings('save');return;}
+ if(event.key==='Escape'&&U.lucy.actionsOpen&&$('#lucy-actions-toggle')?.getClientRects().length&&event.target.closest('#lucy-root')){event.preventDefault();toggleLucyActions(false);return;}
  if(event.key==='Escape'&&event.target.closest('#lucy-root')){
   event.preventDefault();showLucy(false);return;
  }
@@ -3347,7 +3633,7 @@ function keydown(event){
  if(event.key==='Enter'&&event.target.id==='basis-review-query'){
   event.preventDefault();$('.modal [data-action="basis-review-search"]')?.click();return;
  }
- if(['Enter',' '].includes(event.key)&&event.target.closest?.('[data-action="isolate-node"]')){event.preventDefault();event.target.closest('[data-action="isolate-node"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.key==='Escape'&&U.navOpen){event.preventDefault();closeNavigation();return;}if(event.key==='Escape'&&$('.workspace-tools[open]')){$('.workspace-tools').removeAttribute('open');$('.workspace-tools summary').focus();return;}if(event.key==='Tab'&&U.navOpen){const nodes=$$('.sidebar a,.sidebar button').filter(n=>n.getClientRects().length&&!n.disabled),first=nodes[0],last=nodes.at(-1),focused=parentElement.activeElement;if(event.shiftKey&&focused===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&focused===last){event.preventDefault();first.focus();}}if(event.key==='Escape'&&U.modal){event.preventDefault();closeModal();}if(event.key==='Tab'&&U.modal){const nodes=$$('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href],.modal summary,.modal [data-action="isolate-node"],#lucy-root button:not(:disabled),#lucy-root textarea').filter(n=>!n.disabled&&!n.hidden&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');const first=nodes[0],last=nodes[nodes.length-1],focused=parentElement.activeElement;if(event.shiftKey&&focused===first){last?.focus();event.preventDefault();}else if(!event.shiftKey&&focused===last){first?.focus();event.preventDefault();}}}
+ if(['Enter',' '].includes(event.key)&&event.target.closest?.('[data-action="isolate-node"]')){event.preventDefault();event.target.closest('[data-action="isolate-node"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}if(event.key==='Escape'&&U.navOpen){event.preventDefault();closeNavigation();return;}if(event.key==='Escape'&&$('.workspace-tools[open]')){$('.workspace-tools').removeAttribute('open');$('.workspace-tools summary').focus();return;}if(event.key==='Tab'&&U.navOpen){const nodes=$$('.sidebar a,.sidebar button').filter(n=>n.getClientRects().length&&!n.disabled),first=nodes[0],last=nodes.at(-1),focused=parentElement.activeElement;if(event.shiftKey&&focused===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&focused===last){event.preventDefault();first.focus();}}if(event.key==='Escape'&&U.modal){event.preventDefault();closeModal();}if(event.key==='Tab'&&U.modal){const nodes=$$('.modal button:not(:disabled),.modal input:not(:disabled),.modal select,.modal textarea,.modal a[href],.modal summary,.modal [data-action="isolate-node"],#lucy-root button:not(:disabled),#lucy-root input:not(:disabled),#lucy-root textarea').filter(n=>!n.disabled&&!n.hidden&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');const first=nodes[0],last=nodes[nodes.length-1],focused=parentElement.activeElement;if(event.shiftKey&&focused===first){last?.focus();event.preventDefault();}else if(!event.shiftKey&&focused===last){first?.focus();event.preventDefault();}}}
 // This watcher survives component disposal and Streamlit reconnects during an update.
 function watchAppRestart(){
  const u=S.app_update;if(!u)return;

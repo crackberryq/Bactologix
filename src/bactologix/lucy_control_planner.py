@@ -401,6 +401,8 @@ def next_step(message, snapshot, history=None):
     current = {row['id']: item for row, item in candidates}
     try:
         proposal = isolate_assistant.local_json(prompt)
+    except isolate_assistant.OllamaError as exc:
+        return _answer(observation or str(exc))
     except ValueError:
         return _answer(observation) if observation else {'op': 'unhandled', 'reason': 'model_unavailable'}
     if not isinstance(proposal, dict):

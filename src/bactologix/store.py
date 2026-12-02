@@ -190,7 +190,7 @@ class Store:
         self.register_runs([run])
 
     @mutation
-    def register_runs(self, runs, *, sources=(), receipt=None, sample=None):
+    def register_runs(self, runs, *, sources=(), receipt=None, sample=None, review_check=None):
         from .runs import register_sample_record, run_status
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -209,6 +209,9 @@ class Store:
                                       "AND json_extract(body,'$.archived')=1", (sid,)).fetchone()
                 if not row or json.loads(row[0]) != source or archived or run_status(source, related[sid], False) != 'completed':
                     raise ValueError('A source run changed while creating these drafts. Refresh and choose its outputs again.')
+            if review_check is not None:
+                for run in runs:
+                    review_check(db, run)
             if sample:
                 register_sample_record(db, sample)
             if receipt:
@@ -217,6 +220,9 @@ class Store:
                 request_id, signature, *recovery = receipt
                 record = {'signature': signature, 'run_id': runs[0]['id'],
                           'sample': runs[0]['sample']['id'], 'tool': runs[0]['tool']}
+                if request_id.startswith('lucy-plan-'):
+                    from .run_revisions import signature as run_signature
+                    record['run_signature'] = run_signature(runs[0])
                 if recovery:
                     record['recovery_digest'] = recovery[0]
                 db.execute("INSERT INTO items VALUES ('lucy_draft_receipts',?,?)",

@@ -1,3 +1,11 @@
+## 0.1.0a172.dev1 — Lucy workflow buttons and conversation diagnostics
+
+Lucy keeps the conversation and message box together, with workflow buttons and review controls in a separate actions panel. Start Assembly, BaSIS, or GeneScope from the same panel. Export the Lucy session to trace how a request was interpreted, what actions were proposed and what Bactologix returned.
+
+## 0.1.0a171.dev1 — Lucy in the Dev workspace
+
+Open Lucy from the top bar to select a provider and save an OpenAI key for the signed-in Linux or WSL account. Guided assembly and chat use the current workspace. Lucy shows the sample and effective draft settings before approval and reports the saved run ID.
+
 ## 0.1.0a169.dev1 — Find saved results and build a pipeline sequence in chat
 
 Ask Lucy “Check my results,” “Any assembly results ready?” or simply “Reports.” Lucy checks the workspace for saved outputs even when Ollama is offline. “Isolate 13 results” looks up that isolate’s outputs. If several isolates match, choosing a numbered option completes the lookup. A follow-up such as “reports” keeps the selected isolate.

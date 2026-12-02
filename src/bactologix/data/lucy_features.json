@@ -422,6 +422,88 @@
         "for support",
         "support snapshot"
       ]
+    },
+    {
+      "id": "feature:lucy-plan-review",
+      "title": "Review a proposed plan in Lucy",
+      "domain": "Workspace",
+      "description": "Ask Lucy for an outcome, inspect the proposed workspace actions and approve the ordered steps in the actions panel.",
+      "context": [
+        "Open Lucy and select a chat provider in Lucy settings to plan with a model. You can also prepare a draft with the workflow buttons. Follow-up questions use the current conversation."
+      ],
+      "effects": "Preparing or revising a plan shows its proposed steps. Approval allows Bactologix to execute that plan against the reviewed targets.",
+      "confirmation": "Review the target IDs, action order and settings. Approve the plan to execute, explain a correction to review a replacement, or cancel.",
+      "verification": "Read the outcome for each step and the saved run, sequence or job ID when Bactologix returns one. Follow queued jobs in Activity.",
+      "native_refs": [
+        "ui:assistant-open",
+        "backend:lucy_chat",
+        "backend:lucy_poll",
+        "page:jobs"
+      ],
+      "examples": [
+        "How do I see the steps Lucy wants to run?",
+        "How do I revise a proposed plan?"
+      ],
+      "topics": [
+        "review llm plans",
+        "review lucy plans",
+        "lucy plan review",
+        "proposed plan",
+        "steps lucy wants to run"
+      ]
+    },
+    {
+      "id": "feature:lucy-workflow-buttons",
+      "title": "Start a workflow with Lucy’s buttons",
+      "domain": "Workspace",
+      "description": "Prepare an Assembly, BaSIS or GeneScope draft with the guided buttons beside the conversation.",
+      "context": [
+        "Open Lucy from the top bar. In a narrow window, open Actions to see the workflow buttons."
+      ],
+      "effects": "Choosing inputs prepares a draft for review. Approving the draft saves it in Runs.",
+      "confirmation": "Check the proposed workflow and selected input before approving the draft.",
+      "verification": "Look for the saved run ID in the reply and open the draft in Runs.",
+      "native_refs": [
+        "ui:assistant-open",
+        "ui:lucy-guided",
+        "backend:lucy_chat",
+        "page:runs"
+      ],
+      "examples": [
+        "Where are the GeneScope and BaSIS buttons in Lucy?",
+        "How do I choose a workflow in Lucy?"
+      ],
+      "topics": [
+        "lucy workflow buttons",
+        "lucy guided actions",
+        "workflow buttons in lucy"
+      ]
+    },
+    {
+      "id": "feature:lucy-session-log",
+      "title": "Export a Lucy session for review",
+      "domain": "Workspace",
+      "description": "Download a diagnostic log of the conversation, routing decisions and workspace actions to investigate a specific exchange.",
+      "context": [
+        "Open the conversation you tested and choose Export log in the actions panel. In a narrow window, open Actions first."
+      ],
+      "effects": "Downloads a JSON Lines file to your computer. It can contain sample names and the messages you typed.",
+      "confirmation": "Choose Export log when you want a copy. Review it before sharing.",
+      "verification": "Open the download as text. Use the session and turn information to connect the request, proposed actions and recorded results.",
+      "native_refs": [
+        "ui:assistant-open",
+        "ui:lucy-export-log"
+      ],
+      "examples": [
+        "How do I export Lucy’s chat log?",
+        "Where do I get the Lucy tuning log?"
+      ],
+      "topics": [
+        "export lucy log",
+        "lucy session log",
+        "lucy tuning log",
+        "export lucy chat"
+      ]
     }
   ]
 }

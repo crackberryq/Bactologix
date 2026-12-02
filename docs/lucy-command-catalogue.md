@@ -23,6 +23,14 @@ In Lucy, try **“Show the command catalogue”**, **“Search the catalogue for
 
 Ask **“What can I do in Storage?”** or **“How do I check my environments?”** to get the feature guide in chat. Each guide identifies the page, selection, native controls, scope of the change, applicable confirmation and where to verify the outcome. **“List feature guides”** shows the available topics. **“Explain command feature:environments”** also lists inventory IDs for the installation dialog and the separate run-specific check. The inspector and how-to answers work offline. A request to perform a change still needs an eligible action and a current target.
 
+## Use a Lucy log to investigate a conversation
+
+Open **Lucy → Actions → Export log** in the conversation you want to review. On a wide screen the actions panel is already visible. The download is JSON Lines. Each line is a record you can read in a text editor or load individually with a JSON parser.
+
+For a misunderstood request, find the user’s wording, then follow that turn’s routing, model calls, proposed actions and visible reply. If the plan used the wrong tool, compare the tool ID and its arguments with the catalogue for the app version in the log header. If the plan looked right, check approval and the individual tool outcomes. A queued job has its own ID. Open Activity for its later progress.
+
+The export covers recent activity from the current Lucy session. It can contain conversation text, sample names, run IDs and selected settings. Lucy excludes the key field, model prompts, and raw input files, and masks recognizable credentials in text. Review the download before sharing it for catalogue or model evaluation.
+
 ## Browse by area, control type and coverage
 
 Ask **“List native controls in Storage”**, **“Show fields”**, **“List backend commands”**, or **“Which areas can I browse?”**. Lucy shows a page of entries and keeps the selected sample or draft while you look around. **“More entries”** continues the same search or type and area filter. **“What does Hold job do?”** looks up a control by its label or alias. For a specific entry, use its qualified ID. A question about the controls visible **here** still refers to the active workspace.
@@ -105,6 +113,18 @@ For example, a researcher can read a run measurement, ask about the relevant set
 
 The catalogue can serve more than one model size. Retrieval should fit the active model’s context and the task. Permissions, target identity, and completion evidence remain properties of Bactologix. A larger context can help interpret a longer request or compare more candidates. Configure any additional provider and its data handling separately.
 
+### Review a local model’s plan
+
+Enable **Review LLM plans** in Lucy. Try “Show me the registered samples,” approve the lookup, and follow with “prepare an assembly draft for the second one.” The preview should identify that sample by its exact ID and describe the intended save. Give a correction in ordinary language to review a replacement before approving. After execution, compare the displayed result with the record in Runs.
+
+The plan reviewer supplies recent turns and workspace identifiers along with the actions available to it. Each proposed step names a Bactologix function and its arguments. Bactologix resolves the targets and settings before review, checks the approved plan, and reports the observed outcome of each executed step. To evaluate another installed model, use the same initial workspace and try fresh wording, ambiguous references and mid-conversation corrections. Record the plan and the actual outcome separately.
+
+For reviewed plans, `lucy_plan_tools.catalogue()` supplies typed action schemas at runtime. The draft settings offered to the model are resolved for the selected HybAs revision and inputs. The command-line `--tools` export describes the classic planner’s capability-selection schemas. For explanatory questions, Lucy can retrieve manual sections and include their file paths and versions beneath the answer.
+
+The reviewed tools can list registered samples, drafts and runs, find saved results, inspect resources, save or edit a HybAs draft, save a pipeline sequence and queue checked work. The available HybAs settings come from the installed revision and the sample’s read type. For example, you can request “Turn off AWARE for this draft” or specify Racon where the current inputs and configuration support it. Read the resolved setting in the preview. For a single run, a launch request can propose validation, an environment check and execution in order. The receipt identifies queued jobs, whose progress appears in Activity.
+
+With a local model configured, new Lucy chats start with **Review LLM plans** enabled. Turn it off to use the existing Lucy controls described below.
+
 ### Compact local planner
 
 Supply the current request, a short list of eligible capability descriptions, and the relevant live control labels and choices. For example, a shortlist for “how many samples have I already added?” can include a registered-sample count and an option to open sample registration. The model can distinguish the request for a number from a request to open a form.
@@ -173,4 +193,10 @@ BACTOLOGIX_BROWSER_TESTS=1 python -m pytest -q tests/test_browser_lucy_controls.
 
 For a paraphrase evaluation, build a small table of `utterance`, `workspace fixture`, `expected capability or clarification`, and `expected state change`. Include “how many samples have I registered?”, “what folders could I add?”, “add samples”, and “how do I add samples?” in the same test group. The wording overlaps, but only one request asks Lucy to start registration. For multi-turn cases, record the previous selection and the result to which the follow-up refers.
 
-The browser check requires the repository’s Chromium test environment. A model-stubbed test can establish that a correctly shaped proposal routes to the right handler. To report live model accuracy, run the same requests through the selected model, include ambiguous and negative cases in the denominator, and report the measured result for that configuration.
+The browser check requires the repository’s Chromium test environment. For a live plan-review check, start Ollama with an installed local model and run the opt-in tests against disposable workspace fixtures. Provide the pinned HybAs test source for the settings cases.
+
+```console
+BACTOLOGIX_LUCY_LIVE_TESTS=1 BACTOLOGIX_HYBAS_V2_SOURCE=/path/to/pinned-hybas python -m pytest -q tests/test_lucy_plan_review.py -k installed_model
+```
+
+A model-stubbed test can establish that a correctly shaped proposal routes to the right handler. To report live model accuracy, run the same requests through the selected model, include ambiguous and negative cases in the denominator, and report the measured result for that configuration.

@@ -73,7 +73,7 @@ def validate_sources(store, tool, sources):
 
 
 @mutation
-def create_drafts(store, tool, sources, config, cores, memory, destinations, *, receipt=None):
+def create_drafts(store, tool, sources, config, cores, memory, destinations, *, receipt=None, review_check=None):
     validate_sources(store, tool, sources)
     if tool == 'micpscope' and not parse_config(config).get('reference_database'):
         raise ValueError('Select a completed GeneScope reference database before creating these drafts.')
@@ -91,7 +91,8 @@ def create_drafts(store, tool, sources, config, cores, memory, destinations, *, 
             drafts.append(create_run(store, tool, sample, config, cores, memory,
                                      parent=source['id'] if tool == 'basis' else None,
                                      label=label, delivery_folder=destinations.get(sid), register=False))
-        store.register_runs(drafts, sources=sources, **({"receipt": receipt} if receipt else {}))
+        store.register_runs(drafts, sources=sources, **({"receipt": receipt} if receipt else {}),
+                            **({"review_check": review_check} if review_check else {}))
     except BaseException:
         for draft in drafts:
             shutil.rmtree(Path(draft['folder']))

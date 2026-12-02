@@ -4,6 +4,7 @@ import json
 import re
 
 from . import output_inputs
+from .lucy_diagnostics import routed
 from .isolate_assistant import folders
 from .local import local_path
 from .runs import parse_config, run_status, sample_record, valid_id
@@ -37,6 +38,11 @@ def handle(store, payload, make_drafts):
     encoded = json.dumps([message, context], sort_keys=True, allow_nan=False).encode()
     if len(encoded) > 140000:
         raise ValueError('The conversation context is too large. Start a new selection.')
+    if payload.get('plan_mode') is True:
+        from .lucy_plan_review import handle as review
+        return {'lucy_reply': review(store, payload), 'keep_modal': True}
+    if payload.get('plan_id'):
+        raise ValueError('Return to the reviewed plan before approving it.')
     signature = hashlib.sha256(encoded).hexdigest()
 
     def previous():
@@ -102,22 +108,22 @@ def handle(store, payload, make_drafts):
         drafts = make_drafts(store, params, receipt=receipt, folder_sample=folder_sample)
         return drafts[0]['id']
 
-    answer = previous()
+    answer = routed('draft_receipt', previous())
     if answer is None:
         try:
             from . import lucy_result_queries, lucy_results, lucy_run_lookup, lucy_run_management, lucy_sample_inventory, lucy_saved_draft
             snapshot, history = payload.get('snapshot'), payload.get('history', [])
             if not history:
                 from .lucy_catalog import chat
-                answer = chat(message, context)
+                answer = routed('catalogue', chat(message, context))
                 if answer is None:
                     from . import lucy_report_values
-                    answer = lucy_report_values.answer(store, message, context, snapshot)
+                    answer = routed('report_values', lucy_report_values.answer(store, message, context, snapshot))
                     if answer is None and 'report_choices' in context:
                         context = {k: v for k, v in context.items() if k != 'report_choices'}
             inventory_answer = None
             if answer is None and not history:
-                inventory_answer = lucy_result_queries.answer(store, message, context, snapshot)
+                inventory_answer = routed('result_queries', lucy_result_queries.answer(store, message, context, snapshot))
                 answer = inventory_answer
             if inventory_answer is None and lucy_result_queries.STATE in context:
                 # A different conversational goal supersedes the result selection.
@@ -126,55 +132,55 @@ def handle(store, payload, make_drafts):
                     answer = {**answer, 'context': lucy_result_queries.end_lookup(answer['context'])}
             if answer is None:
                 from . import lucy_sequences
-                answer = lucy_sequences.answer(store, message, context, snapshot, history, request_id)
+                answer = routed('sequences', lucy_sequences.answer(store, message, context, snapshot, history, request_id))
             if answer is None and not history:
                 context = {k: v for k, v in context.items() if k not in ('last_subject', 'sequence_start_goal', 'sequence_builder')}
             if answer is None:
-                answer = lucy_run_management.answer(store, message, context, snapshot, history)
+                answer = routed('run_management', lucy_run_management.answer(store, message, context, snapshot, history))
             if answer is None and not history:
                 from . import lucy_resource_status
                 context = {k: v for k, v in context.items() if k != 'run_management'}
-                answer = lucy_resource_status.answer(store, message, context, snapshot)
+                answer = routed('resource_status', lucy_resource_status.answer(store, message, context, snapshot))
                 if answer is None:
-                    answer = lucy_run_lookup.answer(store, message, context)
+                    answer = routed('run_lookup', lucy_run_lookup.answer(store, message, context))
             if answer is None and not history:
                 context = {k: v for k, v in context.items() if k != 'run_lookup_choices'}
-                answer = lucy_results.answer(store, message, context)
+                answer = routed('results', lucy_results.answer(store, message, context))
             if answer is None:
-                answer = lucy_saved_draft.answer(store, message, context, snapshot, history)
+                answer = routed('saved_draft', lucy_saved_draft.answer(store, message, context, snapshot, history))
             if answer is None:
-                answer = lucy_sample_inventory.answer(store, message, context, snapshot, history)
+                answer = routed('sample_inventory', lucy_sample_inventory.answer(store, message, context, snapshot, history))
             if answer is None and 'snapshot' in payload:
                 from .lucy_workspace import route
-                answer = route(message.strip(), context, payload['snapshot'], payload.get('history', []))
+                answer = routed('workspace_controls', route(message.strip(), context, payload['snapshot'], payload.get('history', [])))
             # The planner can only return these internal capabilities. Each is
             # resolved against the workspace; the capability itself never reaches the UI.
             intent_hint = answer.get('capability') if isinstance(answer, dict) else None
             from .lucy_read_hints import REPORT_ROUTES, RESOURCE_ROUTES
             if intent_hint in REPORT_ROUTES:
-                answer = lucy_report_values.answer(store, message, context, snapshot, inferred=intent_hint)
+                answer = routed('report_values', lucy_report_values.answer(store, message, context, snapshot, inferred=intent_hint))
             if intent_hint in RESOURCE_ROUTES:
-                answer = lucy_resource_status.answer(store, message, context, snapshot, inferred=intent_hint)
+                answer = routed('resource_status', lucy_resource_status.answer(store, message, context, snapshot, inferred=intent_hint))
             if intent_hint == 'list_drafts':
-                answer = lucy_run_lookup.answer(store, message, context, inferred_drafts=True)
+                answer = routed('run_lookup', lucy_run_lookup.answer(store, message, context, inferred_drafts=True))
             if intent_hint == 'hybas_results':
-                answer = lucy_results.answer(store, message, context, inferred=True)
+                answer = routed('results', lucy_results.answer(store, message, context, inferred=True))
             if intent_hint == 'draft_settings':
                 from .lucy_settings_advice import conversation_answer
-                answer = conversation_answer(store, message, context, snapshot, inferred=True) or {
+                answer = routed('settings_advice', conversation_answer(store, message, context, snapshot, inferred=True)) or {
                     'text': 'Which saved run should I review?', 'context': context}
             if intent_hint in ('count_samples', 'add_samples'):
-                answer = lucy_sample_inventory.answer(store, message, context, payload.get('snapshot'),
-                                                      payload.get('history', []), intent_hint=intent_hint)
+                answer = routed('sample_inventory', lucy_sample_inventory.answer(store, message, context, payload.get('snapshot'),
+                                                      payload.get('history', []), intent_hint=intent_hint))
             if answer is None or intent_hint == 'plan_assembly':
                 context = {k: v for k, v in context.items() if k not in ('workspace_question', 'registration_goal')}
                 kwargs = {'intent_hint': 'plan'} if intent_hint == 'plan_assembly' else {}
-                answer = reply(store, message.strip(), context, save_draft=save_draft,
-                               saved_outputs=lambda: saved_outputs(store), **kwargs)
+                answer = routed('isolate_dialogue', reply(store, message.strip(), context, save_draft=save_draft,
+                               saved_outputs=lambda: saved_outputs(store), **kwargs))
         except Exception:
             # A simultaneous delivery can win the atomic registration while this
             # copy stages files. The normal writer removes the losing draft.
-            answer = previous()
+            answer = routed('draft_receipt', previous())
             if answer is None:
                 raise
     return {'lucy_reply': answer, 'keep_modal': True}

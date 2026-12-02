@@ -131,6 +131,21 @@ jobs:
           repository: crackberryq/Bactomics_HybAs
           ref: 780ee7086c15c49f2825800ec463327f009f14a6
           path: upstream-hybas
+      - uses: actions/checkout@v4
+        with:
+          repository: crackberryq/Bactomics_HybAs
+          ref: 92bf128b99f89913a7ccb33d9d9c90df9ec80af3
+          path: upstream-hybas-v2
+      - uses: actions/checkout@v4
+        with:
+          repository: crackberryq/Bactomics_BaSIS
+          ref: 86c533e048e4019be73b47ab6ee97e90cf779528
+          path: upstream-basis-dev
+      - uses: actions/checkout@v4
+        with:
+          repository: crackberryq/Bactomics_GeneScope
+          ref: 28bf38c44eb07fe8e4865f67d59ef6b4028f51dc
+          path: upstream-genescope-dev
       - name: Isolate browser test Python and application launcher
         run: |
           python -m pip install virtualenv
@@ -142,10 +157,13 @@ jobs:
           BACTOLOGIX_BROWSER_TESTS: '1'
           BACTOLOGIX_UPDATE_CHECKS: '0'
           BACTOLOGIX_UI_PREVIEWS: ui-previews
+          BACTOLOGIX_BASIS_SOURCE: ${{ github.workspace }}/upstream-basis-dev
+          BACTOLOGIX_MICPSCOPE_SOURCE: ${{ github.workspace }}/upstream-genescope-dev
+          BACTOLOGIX_HYBAS_V2_SOURCE: ${{ github.workspace }}/upstream-hybas-v2
           BACTOLOGIX_HYBAS_SOURCE: ${{ github.workspace }}/upstream-hybas
         run: |
           python -m pytest -q tests/test_browser.py::test_reference_starter_default_edit_restore_and_build
-          python -m pytest -q tests/test_browser.py tests/test_browser_isolate.py tests/test_browser_lucy.py tests/test_browser_lucy_controls.py tests/test_browser_lucy_control_binding.py tests/test_lucy_offpage.py tests/test_browser_adviser.py tests/test_browser_notifications.py tests/test_browser_methods_flow.py tests/test_browser_output_inventory.py tests/test_browser_basis_catalogs.py tests/test_browser_swap.py tests/test_browser_swap_adviser.py tests/test_browser_restore.py tests/test_browser_run_progress.py tests/test_browser_polling_host.py tests/test_browser_disk_pause.py tests/test_browser_handoff_recovery.py tests/test_browser_async_tasks.py tests/test_browser_reset_redownload.py tests/test_browser_factory_reset.py tests/test_sequence_browser.py -k 'not test_reference_starter_default_edit_restore_and_build'
+          python -m pytest -q tests/test_browser.py tests/test_browser_isolate.py tests/test_browser_lucy.py tests/test_browser_lucy_connection.py tests/test_browser_lucy_controls.py tests/test_browser_lucy_control_binding.py tests/test_lucy_offpage.py tests/test_browser_adviser.py tests/test_browser_notifications.py tests/test_browser_methods_flow.py tests/test_browser_output_inventory.py tests/test_browser_basis_catalogs.py tests/test_browser_swap.py tests/test_browser_swap_adviser.py tests/test_browser_restore.py tests/test_browser_run_progress.py tests/test_browser_polling_host.py tests/test_browser_disk_pause.py tests/test_browser_handoff_recovery.py tests/test_browser_async_tasks.py tests/test_browser_reset_redownload.py tests/test_browser_factory_reset.py tests/test_sequence_browser.py -k 'not test_reference_starter_default_edit_restore_and_build'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

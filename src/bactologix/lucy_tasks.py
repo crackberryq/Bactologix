@@ -7,6 +7,7 @@ import secrets
 from threading import BoundedSemaphore, Lock, Thread
 from time import monotonic
 
+from . import lucy_diagnostics
 from .runs import input_read_progress
 
 _slots = BoundedSemaphore(8)
@@ -26,6 +27,12 @@ def begin_draft(tool, sample):
     return hashlib.sha256(task['recovery'].encode()).hexdigest()
 
 
+def plan_progress(stage):
+    task = _worker.get()
+    if task is not None:
+        task['stage'] = stage
+
+
 def _read_input(path, consumed, size):
     task = _worker.get()
     if task is not None:
@@ -34,6 +41,8 @@ def _read_input(path, consumed, size):
 
 def _pending(task):
     progress = {'elapsed_seconds': int(monotonic() - task['started'])}
+    if task.get('stage'):
+        progress['stage'] = task['stage']
     if task.get('draft'):
         progress.update(**task['draft'], recovery=task['recovery'])
     if task.get('file'):
@@ -91,11 +100,19 @@ def handle(store, session, kind, payload, dispatch):
     task = {'workspace': workspace, 'id': turn_id, 'future': future, 'started': monotonic(),
             'recovery': secrets.token_hex(24)}
 
+    log = lucy_diagnostics.session_log(session, store) if store.channel == 'dev' else None
+
     def work():
         token = _worker.set(task)
         file_token = input_read_progress.set(_read_input)
         try:
-            future.set_result(dispatch(store, 'lucy_chat', payload))
+            if log is None:
+                result = dispatch(store, 'lucy_chat', payload)
+            else:
+                with lucy_diagnostics.turn(log, payload):
+                    result = dispatch(store, 'lucy_chat', payload)
+                    lucy_diagnostics.finished(result, task['started'])
+            future.set_result(result)
         except Exception as exc:
             future.set_exception(exc)
         finally:

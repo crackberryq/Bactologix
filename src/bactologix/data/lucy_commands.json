@@ -455,6 +455,49 @@
       ]
     },
     {
+      "id": "save_genescope_draft",
+      "title": "Save a GeneScope draft",
+      "description": "Prepare a GeneScope draft from a registered annotation or a compatible saved HybAs output. The internal pipeline ID is micpscope.",
+      "domain": "Runs",
+      "operation": "write",
+      "route": null,
+      "source": "src/bactologix/lucy_downstream.py:ground",
+      "inputs": [
+        {
+          "name": "sample_id",
+          "type": "string",
+          "required": false,
+          "description": "Exact registered sample. Choose either a sample or a source run."
+        },
+        {
+          "name": "source_run_id",
+          "type": "string",
+          "required": false,
+          "description": "Exact completed HybAs run with compatible saved output."
+        },
+        {
+          "name": "reference_id",
+          "type": "string",
+          "required": true,
+          "description": "A reference choice offered by Lucy. The descriptors option is available for registered annotations."
+        }
+      ],
+      "context": [
+        "An active GeneScope installation and a compatible input. Choosing a saved HybAs output also requires a completed reference database."
+      ],
+      "effects": "Saves a workspace draft with the selected input and reference mode.",
+      "confirmation": "Review the proposed draft and approve to save it.",
+      "verification": "Lucy checks the input and reference choice on approval and reports the new run ID.",
+      "examples": [
+        "Create a GeneScope draft from this HybAs output",
+        "Prepare a GeneScope draft for this registered annotation with descriptors only"
+      ],
+      "tests": [
+        "tests/test_lucy_downstream_guided.py::test_genescope_saved_output_selects_and_pins_reference",
+        "tests/test_lucy_downstream_guided.py::test_genescope_registered_annotation_supports_descriptors_without_database"
+      ]
+    },
+    {
       "id": "list_saved_drafts",
       "title": "List current saved drafts",
       "description": "List unarchived drafts and checked runs, across the workspace or for one isolate.",
