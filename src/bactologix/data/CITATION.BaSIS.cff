@@ -1,12 +1,14 @@
 cff-version: 1.2.0
-message: If you use BaSIS AWARE, cite this software and the underlying tools and databases used in your run.
+message: If you use BaSIS AWARE, cite this software and the underlying tools and databases
+  used in your run.
 type: software
 title: 'BaSIS AWARE: Bacterial Adaptive Safety Investigation System'
 authors:
-  - family-names: Goldstein
-    given-names: Jimi
-    orcid: https://orcid.org/0000-0002-7829-0090
-version: 0.4.0a2
-date-released: 2026-10-29
+- family-names: Goldstein
+  given-names: Jimi
+  orcid: https://orcid.org/0000-0002-7829-0090
 repository-code: https://github.com/crackberryq/Bactomics_BaSIS
 license: MIT
+version: v0.4.0a10
+commit: 86c533e048e4019be73b47ab6ee97e90cf779528
+url: https://github.com/crackberryq/Bactomics_BaSIS/tree/86c533e048e4019be73b47ab6ee97e90cf779528

@@ -1,17 +1,14 @@
 cff-version: 1.2.0
-message: "Please cite Bactologix and the pipelines, tools and databases used."
+message: Please cite Bactologix and the pipelines, tools and databases used.
 type: software
 license: MIT
 title: Bactologix
-version: 0.1.0a172.dev1
+version: 0.1.0a173.dev1
 date-released: 2026-12-02
-repository-code: "https://github.com/crackberryq/Bactologix"
+repository-code: https://github.com/crackberryq/Bactologix
 authors:
-  - family-names: Goldstein
-    given-names: Jimi
-    affiliation: Human Link
-    orcid: https://orcid.org/0000-0002-7829-0090
-
-
-
-
+- family-names: Goldstein
+  given-names: Jimi
+  affiliation: Human Link
+  orcid: https://orcid.org/0000-0002-7829-0090
+url: https://github.com/crackberryq/Bactologix/releases/tag/dev-v0.1.0a173.dev1

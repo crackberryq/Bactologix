@@ -7,7 +7,7 @@ import secrets
 from threading import BoundedSemaphore, Lock, Thread
 from time import monotonic
 
-from . import lucy_diagnostics
+from . import lucy_aware, lucy_diagnostics
 from .runs import input_read_progress
 
 _slots = BoundedSemaphore(8)
@@ -25,6 +25,11 @@ def begin_draft(tool, sample):
     with _lock:
         _saves[task['workspace'], task['id'], task['recovery']] = task
     return hashlib.sha256(task['recovery'].encode()).hexdigest()
+
+
+def awareness():
+    task = _worker.get()
+    return task.get('awareness') if task else None
 
 
 def plan_progress(stage):
@@ -101,6 +106,8 @@ def handle(store, session, kind, payload, dispatch):
             'recovery': secrets.token_hex(24)}
 
     log = lucy_diagnostics.session_log(session, store) if store.channel == 'dev' else None
+    if log is not None:
+        task['awareness'] = lucy_aware.session_state(store, session)
 
     def work():
         token = _worker.set(task)

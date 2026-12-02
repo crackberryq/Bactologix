@@ -210,6 +210,19 @@ def test_evidence_links_and_oversize_are_not_followed(workspace, run, monkeypatc
     assert 'DO NOT READ' not in json.dumps(evidence)
 
 
+@pytest.mark.parametrize('older', [None, '0.1.0a138.dev1'])
+def test_historical_methods_citations_keep_recorded_versions(workspace, run, older):
+    run['bactologix_version'] = older
+    response = methods.download(workspace, run, 'zip')
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(response['base64']))) as archive:
+        app = yaml.safe_load(archive.read('citations/Bactologix-CITATION.cff'))
+        pipeline = yaml.safe_load(archive.read('citations/pipeline-CITATION.cff'))
+    assert app.get('version') == older
+    assert 'url' not in app and 'date-released' not in app
+    assert pipeline['commit'] == run['commit']
+    assert pipeline['url'].endswith('/tree/' + run['commit'])
+
+
 def test_downloads_escape_html_and_keep_exact_yaml(workspace, run):
     cfg = yaml.safe_load(run['config'])
     cfg['custom'] = '<script>alert(1)</script>'

@@ -50,7 +50,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   let remaining = 8000;
   for (let i=before.length-1; i>=0 && pairs.length<6 && remaining>64; --i) {
    const prior=before[i];
-   if (prior.conversationId!==turn.conversationId || prior.localBlock || prior.sensitive ||
+   if (prior.conversationId!==turn.conversationId || prior.localBlock || prior.sensitive || prior.reportOp ||
        !prior.message || !prior.reply || !['done','error'].includes(prior.status)) continue;
    const details=prior.preview?.steps.map((step,index)=>(index+1)+'. '+step).join('\n');
    const user=bounded(prior.message,Math.min(2000,remaining));
@@ -65,12 +65,19 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
 
  function plan(turn) {
   const flow = turn.flow;
+  if(turn.reportOp){
+   turn.transportId=turn.id;flow.phase='planning';
+   send({message:turn.message,request_id:turn.id,origin_turn_id:turn.id,conversation_id:turn.conversationId,
+         aware_origin:turn.origin,report_op:turn.reportOp});
+   if(state.open)render();
+   return;
+  }
   const snapshot = controls.capture();
   flow.captured = snapshot;
   turn.transportId = flow.history.length ? nextId() : turn.id;
   flow.phase = 'planning';
   send({message:flow.goal, context:state.context || {}, request_id:turn.transportId, origin_turn_id:turn.id,
-        snapshot, history:flow.history, ...(turn.planMode ? {
+        snapshot, history:flow.history, ...(turn.origin?{aware_origin:turn.origin,conversation_id:turn.conversationId}:{}), ...(turn.planMode ? {
          plan_mode:true, workspace_guided:true, conversation_id:turn.conversationId, turns:recentDialogue(turn),
          ...(turn.guided ? {guided:turn.guided} : {}),
          ...(turn.reviewId ? {plan_id:turn.reviewId} : {})
@@ -83,7 +90,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  function prepareUserTurn(turn) {
   // The catalogue button reads the built-in index. It cannot approve or revise
   // the conversation's plan, and the model need not reproduce its contents.
-  turn.planMode=(state.reviewPlans===true||state.guidedSession===true||!!state.planPreview||!!state.recoverId) && !turn.catalogueHelp;
+  turn.planMode=(state.reviewPlans===true||state.guidedSession===true||!!state.planPreview||!!state.recoverId) && !turn.catalogueHelp && !turn.reportOp;
   turn.conversationId=state.conversationId;
   // Bind the decision at Send. Another turn can replace a preview while queued.
   if (turn.planMode && state.planPreview) turn.reviewId=state.planPreview.id;
@@ -101,7 +108,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    turn.localBlock = 'Enter credentials directly in the workspace.';
    return;
   }
-  if (controls.humanInput && /^(?:type|set|check|uncheck)\s/i.test(text)) {
+  if (!turn.reportOp && controls.humanInput && /^(?:type|set|check|uncheck)\s/i.test(text)) {
    const snapshot = controls.capture();
    if (snapshot.controls.some(row => row.manual || row.acknowledgement)) {
     if (turn.planMode) {
@@ -114,6 +121,11 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  function start(turn) {
   turn.status = 'working';
   if (turn.localBlock) { finish(turn, turn.localBlock); wake(); return; }
+  if(turn.reportOp){
+   if(turn.originKey!==state.originKey){finish(turn,'The selected report changed. Choose the current report to continue.');wake();return;}
+   turn.flow={goal:turn.message,history:[],keys:[],phase:'ready'};
+   plan(turn);return;
+  }
   const pending = state.controlConfirmation;
   if (turn.planMode && state.recoverId && !state.planPreview && !turn.recoverReview &&
       (approvePlan.test(turn.message.trim()) || cancelPlan.test(turn.message.trim()))) {
@@ -164,6 +176,19 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  }
 
  function receive(turn, reply) {
+  if(turn.reportOp){
+   if(turn.conversationId!==state.conversationId||turn.originKey!==state.originKey||turn.selectionChanged){
+    finish(turn,'The report changed before the reply arrived. Select Read this report for the current report.');return;
+   }
+   if(reply.control||reply.run_review||reply.plan_review){fail(turn,'I could not verify this report reply.');return;}
+   state.reportAttached=reply.report_attached===true;
+   state.reportDetached=turn.reportOp==='detach'&&!state.reportAttached;
+   if(Array.isArray(reply.sources))turn.sources=reply.sources.filter(row=>typeof row?.title==='string'&&typeof row.id==='string');
+   finish(turn,reply.text||'No report answer was returned.');return;
+  }
+  if(reply.aware_orientation===true&&!reply.control&&!reply.run_review&&!reply.plan_review){
+   finish(turn,reply.text||'This is the current Bactologix screen.');return;
+  }
   const pendingReview=state.context?.run_management;
   if(reply.cancel_run_review)cancelRunReview?.(pendingReview);
   if (!turn.catalogueHelp && reply.context && typeof reply.context === 'object') state.context = reply.context;
@@ -207,6 +232,13 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    turn.flow.review={id,action};turn.flow.phase='open-review';return;
   }
   if (!reply.control) {
+   // IDs come from the native save receipt. A proposed or failed plan
+   // may still mention an unrelated draft in its text or context.
+   if (turn.reviewId && reply.result_plan_id===turn.reviewId && Array.isArray(reply.plan_outcomes)) {
+    turn.createdDrafts=reply.plan_outcomes.filter(row=>row && row.status==='completed' &&
+     ['save_assembly_draft','save_downstream_draft'].includes(row.action) && typeof row.created_draft==='string')
+     .map(row=>row.created_draft);
+   }
    turn.runId = reply.run_id;
    turn.savedRunLink=!!pendingReview && pendingReview.id===turn.runId;
    turn.receiptId=reply.receipt_id;

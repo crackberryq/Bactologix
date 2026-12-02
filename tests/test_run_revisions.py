@@ -12,6 +12,16 @@ from test_followup_adapter import screening
 from test_run_config import patch
 
 
+def test_lucy_editor_rechecks_saved_draft_before_open(workspace, installation, sample):
+    run = create_run(workspace, 'hybas', sample, 'threads: 2')
+    target = {'id': run['id'], 'draft_only': True}
+    assert dispatch(workspace, 'edit_run_settings', target)['edit_run']['id'] == run['id']
+    workspace.put('runs', run['id'], {**run, 'last_action': 'run'})
+    with pytest.raises(ValueError, match='no longer be edited as a draft'):
+        dispatch(workspace, 'edit_run_settings', target)
+    assert not dispatch(workspace, 'edit_run_settings', {'id': run['id']})['edit_run']['can_edit_draft']
+
+
 def request(store, run, changes=None):
     panel = dispatch(store, 'edit_run_settings', {'id': run['id']})
     return {'id': run['id'], 'signature': panel['edit_run']['signature'],

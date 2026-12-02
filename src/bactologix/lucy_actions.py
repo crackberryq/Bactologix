@@ -33,11 +33,23 @@ def handle(store, payload, make_drafts):
         raise ValueError('Enter a message of up to 2,000 characters.')
     if not isinstance(request_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', request_id):
         raise ValueError('Send the message again with a new message ID.')
+    if 'report_op' in payload and context is None:
+        payload = {**payload, 'context': {}}
+        context = payload['context']
     if not isinstance(context, dict):
         raise ValueError('Invalid conversation context.')
-    encoded = json.dumps([message, context], sort_keys=True, allow_nan=False).encode()
+    identity = [message, context]
+    if 'aware_origin' in payload:
+        identity.append(payload['aware_origin'])
+    encoded = json.dumps(identity, sort_keys=True, allow_nan=False).encode()
     if len(encoded) > 140000:
         raise ValueError('The conversation context is too large. Start a new selection.')
+    if 'aware_origin' in payload or 'report_op' in payload:
+        from . import lucy_aware, lucy_tasks
+        payload, answer = lucy_aware.prepare(store, payload, lucy_tasks.awareness())
+        if answer is not None:
+            return {'lucy_reply': answer, 'keep_modal': True}
+        context = payload['context']
     if payload.get('plan_mode') is True:
         from .lucy_plan_review import handle as review
         return {'lucy_reply': review(store, payload), 'keep_modal': True}

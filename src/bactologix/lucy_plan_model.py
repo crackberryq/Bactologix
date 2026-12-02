@@ -903,6 +903,10 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
     draft_status = snapshot.get('draft_review_state') in ('pending', 'done', 'stopped')
     view = {k: snapshot[k] for k in ('location', 'run_id', 'sequence_id', 'sample_id')
             if _text(snapshot.get(k))}
+    if isinstance(snapshot.get('aware_origin'), dict):
+        view['opened_from'] = {k: v for k, v in snapshot['aware_origin'].items()
+                               if k in ('page', 'tab', 'dialog', 'run_id', 'sample_id', 'job_id', 'sequence_id', 'tool')
+                               and _text(v)}
     prior = _previous(previous)
     dialogue = _dialogue(turns)
     listed = _listed_ids(dialogue)

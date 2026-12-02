@@ -461,7 +461,7 @@
         "Open Lucy from the top bar. In a narrow window, open Actions to see the workflow buttons."
       ],
       "effects": "Choosing inputs prepares a draft for review. Approving the draft saves it in Runs.",
-      "confirmation": "Check the proposed workflow and selected input before approving the draft.",
+      "confirmation": "Check the workflow and the selected input. Choose Approve plan to save the draft, or Save and edit options to continue in its native settings editor.",
       "verification": "Look for the saved run ID in the reply and open the draft in Runs.",
       "native_refs": [
         "ui:assistant-open",
@@ -503,6 +503,34 @@
         "lucy session log",
         "lucy tuning log",
         "export lucy chat"
+      ]
+    },
+    {
+      "id": "feature:lucy-aware",
+      "title": "Ask Lucy AWARE about the current screen or report",
+      "domain": "Results & reports",
+      "description": "Use the screen and selection that opened Lucy. In a report, attach its text to ask for a summary or look up a reported value.",
+      "context": [
+        "Open Lucy from the relevant screen or the open report viewer. The context label identifies the current subject."
+      ],
+      "effects": "Reading a report loads its text locally. When OpenAI is selected, asking a report question can send the question and relevant report excerpts to OpenAI.",
+      "confirmation": "Choose Read this report to attach the open report. Use Stop reading report to leave report questions.",
+      "verification": "Check the report title and the evidence cited with an answer. If the requested value is missing, Lucy says so.",
+      "native_refs": [
+        "ui:assistant-open",
+        "ui:lucy-report-read",
+        "ui:lucy-report-summary",
+        "ui:lucy-report-detach"
+      ],
+      "examples": [
+        "Where did I open Lucy from?",
+        "How can I ask about the report on my screen?"
+      ],
+      "topics": [
+        "lucy aware",
+        "read this report",
+        "ask about the open report",
+        "current screen in lucy"
       ]
     }
   ]

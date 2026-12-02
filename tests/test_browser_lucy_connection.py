@@ -353,6 +353,177 @@ def test_downstream_sidebar_saves_both_reviewed_drafts(dev_store, tmp_path):
         browser.close()
 
 
+def test_large_lucy_window_follows_new_turns_and_reopen(dev_store, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+
+    store = dev_store
+    store.put('settings', 'lucy-chat-provider', 'offline')
+    for index in range(36):
+        name = f'fixture-{index:02d}'
+        folder = tmp_path / 'inputs' / name
+        folder.mkdir(parents=True)
+        register_sample(store, name, str(folder), 'illumina_only')
+
+    def bottom_gap(log):
+        return log.evaluate('node => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => '
+                            'resolve(node.scrollHeight - node.clientHeight - node.scrollTop))))')
+
+    with serve_workspace(tmp_path) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page, _ = open_lucy(browser, url)
+        page.set_viewport_size({'width': 1440, 'height': 900})
+        dialog = page.get_by_role('dialog', name='Lucy', exact=True)
+        rail = dialog.get_by_role('region', name='Actions', exact=True)
+        transcript = dialog.get_by_role('log')
+        composer = dialog.get_by_role('textbox', name='Message Lucy')
+        box = dialog.bounding_box()
+        assert box['width'] > 1050 and box['height'] > 745 and rail.bounding_box()['width'] > 275
+
+        for turns in (1, 2):
+            composer.fill('list samples')
+            composer.press('Enter')
+            expect(transcript.locator('.lucy-answer')).to_have_count(turns)
+            expect(transcript.locator('.lucy-answer').last).to_contain_text('fixture-24')
+        assert transcript.evaluate('node => node.scrollHeight > node.clientHeight + 180')
+        assert bottom_gap(transcript) < 3
+
+        # Reproduce submitting a new request after reading an earlier part of a long answer.
+        transcript.evaluate('node => {node.scrollTop = 0}')
+        assert bottom_gap(transcript) > 180
+        composer.fill('how many samples do I have?')
+        composer.press('Enter')
+        expect(transcript.locator('.lucy-answer').last).to_contain_text('36 registered samples')
+        assert bottom_gap(transcript) < 3
+
+        transcript.evaluate('node => {node.scrollTop = 0}')
+        dialog.get_by_role('button', name='Close Lucy', exact=True).click()
+        page.get_by_role('button', name='Open Lucy assistant').click()
+        expect(transcript.locator('.lucy-answer').last).to_contain_text('36 registered samples')
+        assert bottom_gap(transcript) < 3
+        browser.close()
+
+
+@pytest.mark.parametrize(('label', 'tool', 'checkout'), [
+    ('BaSIS', 'basis', 'BACTOLOGIX_BASIS_SOURCE'),
+    ('Assembly', 'hybas', 'BACTOLOGIX_HYBAS_V2_SOURCE'),
+])
+def test_save_and_edit_opens_correct_native_draft(dev_store, tmp_path, label, tool, checkout):
+    from playwright.sync_api import expect, sync_playwright
+    from test_browser import customize_compute
+
+    store = dev_store
+    activate_pinned_tool(store, tool, checkout)
+    store.put('settings', 'lucy-chat-provider', 'offline')
+    name = 'sample-to-edit'
+    folder = tmp_path / name
+    if tool == 'hybas':
+        reads = folder / 'raw' / 'illumina'
+        reads.mkdir(parents=True)
+        for mate in (1, 2):
+            (reads / f'sample_R{mate}.fastq').write_text('@sample\nACGT\n+\nIIII\n')
+    else:
+        annotation = folder / 'annotation'
+        annotation.mkdir(parents=True)
+        for suffix in ('.faa', '.fna', '.gff'):
+            (annotation / (name + suffix)).write_text('Software test fixture.')
+    register_sample(store, name, str(folder), 'illumina_only')
+    with serve_workspace(tmp_path) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page, _ = open_lucy(browser, url)
+        dialog = page.get_by_role('dialog', name='Lucy', exact=True)
+        rail = dialog.get_by_role('region', name='Actions', exact=True)
+        rail.get_by_role('button', name=label, exact=True).click()
+        rail.get_by_role('button', name=name, exact=False).click()
+        save_and_edit = rail.get_by_role('button', name='Save and edit options', exact=True)
+        expect(save_and_edit).to_be_visible()
+        assert not store.all('runs')
+        save_and_edit.click()
+        editor = page.locator('.run-wizard')
+        expect(editor).to_be_visible()
+        expect(dialog).to_be_hidden()
+        run, = store.all('runs')
+        assert run['tool'] == tool and run['sample']['id'] == name
+        assert page.url.endswith('#drafts/revise/' + run['id'])
+        customize_compute(page)
+        cores = str(1 if run['cores'] != 1 else 2)
+        editor.get_by_label('CPU cores per run', exact=True).fill(cores)
+        editor.get_by_role('button', name='Review changes', exact=True).click()
+        editor.get_by_role('button', name='Save changes', exact=True).click()
+        expect(editor).to_be_hidden()
+        updated, = store.all('runs')
+        assert updated['id'] == run['id'] and updated['cores'] == int(cores)
+        assert not store.jobs()
+        browser.close()
+
+
+def test_report_lucy_binds_only_the_report_selected_by_the_reader(dev_store, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+    from bactologix.ui_backend import dispatch
+
+    store = dev_store
+    store.put('settings', 'lucy-chat-provider', 'offline')
+    reports = [('Calibration A', 'zircon-7354'), ('Calibration B', 'cobalt-2681')]
+    for title, marker in reports:
+        path = tmp_path / (title + '.html')
+        path.write_text(f'<html><body><h1>{title}</h1><h2>Measurements</h2>'
+                        f'<p>Calibration marker: {marker}.</p><h2>Audit appendix</h2>'
+                        f'<p>Archive ledger entry: unquoted-internal-{marker}.</p></body></html>')
+        dispatch(store, 'register_report', {'name': title, 'path': str(path)})
+    before = store.all('reports')
+    with serve_workspace(tmp_path) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page, _ = open_lucy(browser, url)
+        dialog = page.get_by_role('dialog', name='Lucy', exact=True)
+        expect(dialog.get_by_role('heading', name='Lucy AWARE', exact=True)).to_be_visible()
+        expect(dialog.locator('#lucy-origin-label')).to_contain_text('Home')
+        dialog.get_by_role('button', name='Close Lucy', exact=True).click()
+        page.get_by_role('link', name='Samples', exact=True).click()
+        page.get_by_role('button', name='Open Lucy assistant').click()
+        dialog.get_by_role('textbox', name='Message Lucy').fill('What screen am I on?')
+        dialog.get_by_role('textbox', name='Message Lucy').press('Enter')
+        expect(dialog.locator('.lucy-answer').last).to_contain_text('Samples')
+        dialog.get_by_role('button', name='Close Lucy', exact=True).click()
+        page.get_by_role('link', name='Results & reports', exact=True).click()
+        for index, (title, marker) in enumerate(reports):
+            viewer = page.locator('[data-modal-kind="report"]')
+            if index == 0:
+                row = page.get_by_role('row').filter(has_text=title)
+                row.locator('[data-action="open-report"]').click()
+                expect(viewer.locator('iframe')).to_be_visible()
+                viewer.get_by_role('button', name='Open Lucy assistant').click()
+            else:
+                page.get_by_role('button', name='Open Lucy assistant').click()
+                picker = dialog.get_by_label('Choose a report')
+                option = picker.get_by_role('option').filter(has_text=title)
+                picker.select_option(value=option.get_attribute('value'))
+                dialog.get_by_role('button', name='Open selected report').click()
+                expect(viewer.locator('iframe')).to_be_attached()
+            expect(dialog.locator('#lucy-origin-label')).to_contain_text(title)
+            read = dialog.get_by_role('button', name='Read this report', exact=True)
+            expect(read).to_be_enabled()
+            composer = dialog.get_by_role('textbox', name='Message Lucy')
+            latest = dialog.locator('.lucy-answer').last
+            composer.fill('What is the calibration marker?')
+            composer.press('Enter')
+            expect(latest).to_contain_text('Read this report')
+            expect(latest).not_to_contain_text(marker)
+            read.click()
+            expect(dialog.get_by_role('button', name='Summarize this report')).to_be_enabled()
+            composer.fill('What is the calibration marker?')
+            composer.press('Enter')
+            expect(latest).to_contain_text(marker)
+            expect(latest).not_to_contain_text(reports[1 - index][1])
+            expect(latest.get_by_role('region', name='Sources')).to_contain_text(title)
+            if index == 1:
+                exported, _ = download_log(page, dialog, tmp_path)
+                assert all(f'Calibration marker: {value}' in exported for _, value in reports)
+                assert 'unquoted-internal-' not in exported
+            dialog.get_by_role('button', name='Close Lucy', exact=True).click()
+            viewer.get_by_role('button', name='Close dialog', exact=True).click()
+        assert store.all('reports') == before and not store.jobs()
+        browser.close()
+
+
 if __name__ == '__main__':
     from bactologix import lucy_provider
     from streamlit.web import cli

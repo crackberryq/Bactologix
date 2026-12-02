@@ -1,3 +1,9 @@
+## 0.1.0a173.dev1 — Lucy AWARE, report questions and current citations
+
+Lucy AWARE opens with the current screen and selection. In a report, choose **Read this report** to ask questions about its contents. The larger chat window follows the latest reply and keeps workflow buttons in their own panel. **Save and edit options** opens the draft in the native editor after saving it.
+
+The packaged Bactologix citations in CFF, BibTeX, RIS and plain text now match the application release. The release checks verify that those formats stay in sync.
+
 ## 0.1.0a172.dev1 — Lucy workflow buttons and conversation diagnostics
 
 Lucy keeps the conversation and message box together, with workflow buttons and review controls in a separate actions panel. Start Assembly, BaSIS, or GeneScope from the same panel. Export the Lucy session to trace how a request was interpreted, what actions were proposed and what Bactologix returned.

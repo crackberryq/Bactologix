@@ -490,9 +490,11 @@ def test_lucy_centers_without_reflow_and_shares_workspace_trim(tmp_path, monkeyp
         expect(composer).to_be_focused()
         say = workspace_turns(page, store, panel, composer)
         say('Show the command catalogue')
+        say('List catalogue commands')
+        say('More commands')
         reply, _ = say('Explain command catalogue_help')
         transcript = panel.get_by_role('log')
-        assert transcript.evaluate('e => e.scrollHeight > e.clientHeight && e.scrollTop > 0')
+        assert transcript.evaluate('e => e.scrollHeight > e.clientHeight && e.scrollHeight - e.scrollTop - e.clientHeight < 2')
         expect(composer).to_be_in_viewport(ratio=1)
         expect(panel.get_by_role('button', name='Close Lucy')).to_be_in_viewport(ratio=1)
         assert panel.bounding_box() == bounds

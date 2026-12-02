@@ -89,12 +89,16 @@ function calculateSavedDraftSwap(id){
  calculateSwap('revision','hybas');
  $('.run-wizard .swap-recommendation')?.scrollIntoView({block:'center'});
 }
-function editSavedRun(id,variant=false,recalculateSwap=false){
+function editSavedRun(id,variant=false,recalculateSwap=false,draftOnly=false){
  if(U.wizard){
-  if(U.wizard.kind==='edit-run'&&U.wizard.id===id&&!!U.wizard.variant===variant){openWizard();if(recalculateSwap)calculateSavedDraftSwap(id);return;}
-  draftInputs();persistWizard();modal('editor-conflict',id,{variant,recalculateSwap});return;
+  if(U.wizard.kind==='edit-run'&&U.wizard.id===id&&!!U.wizard.variant===variant){
+   if(draftOnly&&U.revision?.can_edit_draft!==true){toast('This run can no longer be edited as a draft.',true);return;}
+   if(draftOnly)U.runConfigTab='settings';
+   openWizard();if(recalculateSwap)calculateSavedDraftSwap(id);return;
+  }
+  draftInputs();persistWizard();modal('editor-conflict',id,{variant,recalculateSwap,...(draftOnly?{draftOnly:true}:{})});return;
  }
- request('edit_run_settings',{id,...(variant?{variant:true}:{}),...(recalculateSwap?{recalculate_swap:true}:{})});
+ request('edit_run_settings',{id,...(variant?{variant:true}:{}),...(recalculateSwap?{recalculate_swap:true}:{}),...(draftOnly?{draft_only:true}:{})});
 }
 function beforeUnload(event){draftInputs();persistWizard();if(U.wizardStorageError&&U.wizard){event.preventDefault();event.returnValue='';}}
 restoreWizard();
@@ -2355,19 +2359,22 @@ const lucyFlow=createLucyFlow({
  chatFocused:()=>!!$('#lucy-root')?.contains(parentElement.activeElement||document.activeElement),
  restoreFocus:()=>{if(U.lucy.open)$('#lucy-message')?.focus({preventScroll:true});}
 });
-function sendLucyMessage(command,{catalogueHelp=false,recoverReview=false,guided=null}={}){
+function sendLucyMessage(command,{catalogueHelp=false,recoverReview=false,guided=null,reportOp=null,editAfterSave=false}={}){
  const composer=$('#lucy-message'),message=command||composer.value.trim();
  if(!message)return;
  const rail=$('#lucy-actions');
  const keepRailFocus=rail?.contains(parentElement.activeElement||document.activeElement)&&
   (guided||recoverReview||command==='Approve plan'||command==='Cancel plan');
- const turn={id:lucyId(),message,status:'queued',catalogueHelp,recoverReview,guided};
+ const chat=U.lucy;
+ if(!chat.turns.some(t=>t.status==='working')&&!chat.planPreview&&!chat.controlConfirmation)bindLucyOrigin(true);
+ if(!command&&chat.origin?.dialog==='report'&&!U.report?.workstation&&!chat.reportDetached&&!chat.planPreview&&!chat.recoverId&&!chat.guidedSession&&!chat.controlConfirmation)reportOp='ask';
+ const turn={id:lucyId(),message,status:'queued',catalogueHelp,recoverReview,guided,reportOp,editAfterSave,origin:chat.origin,originKey:chat.originKey};
  U.lucy.revising=false;
  lucyFlow.prepareUserTurn(turn);U.lucy.turns.push(turn);
  if(!command){composer.value='';U.lucy.composer='';}
  lucyFlow.tick();renderLucy();
  if(keepRailFocus)rail.focus({preventScroll:true});else composer.focus({preventScroll:true});
- const log=$('#lucy-transcript');log.scrollTop=log.scrollHeight;
+ followLucyTranscript($('#lucy-transcript'));
 }
 function setLucyPlanMode(enabled){
  const chat=U.lucy;
@@ -2420,6 +2427,101 @@ function selectLucyDraft(run){
    turn.status='error';turn.reply='Your draft selection changed. Send this message again to use '+run.id+'.';
   }
  }
+}
+function lucyOrigin(){
+ const m=U.modal, page=U.view, origin={page};
+ const names={run:'Run details',draft:'Run editor',jobs:'Activity',resources:'Resources',configure:'Workflow settings'};
+ let label=navs.find(item=>item[0]===page)?.[1]||names[page]||page;
+ if(m){
+  origin.dialog=m.kind;
+  label=$('#modal-title')?.textContent||m.kind;
+  if(m.kind==='report'){
+   const r=U.report?.id===m.id?U.report:null;
+   label=r?.name||'Report';
+   if(r&&!r.workstation&&typeof r.report_sha256==='string')origin.report={id:r.id,sha256:r.report_sha256};
+   if(runBy(r?.run_id||r?.run))origin.run_id=r.run_id||r.run;
+  }else if(m.kind==='isolate'||m.kind==='isolate-folders')origin.sample_id=m.id;
+  else if(m.kind==='log'||m.kind==='usage')origin.job_id=m.id;
+ }else if(page==='run'&&runBy(U.runId)){
+  origin.run_id=U.runId;if(U.runDetailTab)origin.tab=U.runDetailTab;
+ }else if(page==='draft'&&U.wizard?.kind==='edit-run'&&runBy(U.wizard.id))origin.run_id=U.wizard.id;
+ else if(page==='runs'&&U.selected.length===1&&runBy(U.selected[0]))origin.run_id=U.selected[0];
+ else if(page==='sequences'&&U.sequenceOpen&&U.sequenceEditor?.id)origin.sequence_id=U.sequenceEditor.id;
+ else if(page==='reports'&&runBy(U.reportRun))origin.run_id=U.reportRun;
+ else if(page==='configure'&&S.pipelines?.[U.tool])origin.tool=U.tool;
+ else if(page==='resources'&&S.pipelines?.[U.resourceTool])origin.tool=U.resourceTool;
+ if(origin.run_id)origin.sample_id=runBy(origin.run_id)?.sample?.id;
+ if(m?.kind!=='report'){
+  const selected=[origin.sample_id,origin.run_id,origin.job_id,origin.sequence_id,S.pipelines?.[origin.tool]?.name].filter(Boolean);
+  if(selected.length)label+=' · '+selected.join(' · ');
+ }
+ return {origin,label};
+}
+function bindLucyOrigin(explicit=false){
+ if(!S.lucy_connection)return;
+ const chat=U.lucy;
+ const {origin,label}=lucyOrigin(),key=JSON.stringify(origin);
+ if(key===chat.originKey){chat.originLabel=label;return;}
+ // Keep a workspace command bound while it traverses the native screens it operates.
+ // Report contents are always bound to one open viewer, even while a reply is pending.
+ if(!explicit&&chat.originKey&&chat.origin?.dialog!=='report'&&origin.dialog!=='report')return;
+ if(chat.originKey){
+  chat.conversationId=lucyId();chat.context={};chat.revising=false;
+  delete chat.controlConfirmation;delete chat.planPreview;delete chat.recoverId;
+  delete chat.guided;delete chat.guidedSession;delete chat.reportAttached;delete chat.reportDetached;
+  rememberLucyPlan(null);
+  for(const turn of chat.turns){
+   if(turn.status==='working')turn.selectionChanged=true;
+   if(turn.status==='queued'){
+    turn.status='done';turn.reply='The screen changed before I started this request. Send it again from the current screen.';
+   }
+  }
+ }
+ chat.origin=origin;chat.originKey=key;chat.originLabel=label;
+}
+function lucyReportChoices(){
+ const rid=U.view==='run'&&U.runDetailTab==='results'?U.runId:U.view==='reports'?U.reportRun:null;
+ if(U.modal||U.view!=='reports'&&!(U.view==='run'&&U.runDetailTab==='results'))return [];
+ const native=rid&&U.results?.id===rid?U.results.reports.filter(r=>r.state==='available'):[];
+ const rows=native.map(r=>({id:r.id, native:true, run:rid, name:r.name}));
+ for(const r of S.reports){
+  if((!rid||r.run===rid)&&!native.some(item=>item.id===r.id))
+   rows.push({id:r.id,run:r.run,name:[r.name,r.sample,r.run].filter(Boolean).join(' · ')});
+ }
+ return rows;
+}
+function openLucyReportChoice(){
+ const option=$('#lucy-report-choice')?.value;
+ const selected=lucyReportChoices().find(row=>(row.native?'native:':'saved:')+row.id===option);
+ if(!selected)return;
+ U.report=null;modal('report',selected.id);
+ if(selected.native)request('open_result_report',{id:selected.run,report_id:selected.id});
+ else request('open_report',{id:selected.id});
+ renderLucy();$('#lucy-message')?.focus({preventScroll:true});
+}
+function paintLucyReport(sending){
+ const host=$('#lucy-report-tools'),chat=U.lucy;
+ if(!S.lucy_connection){paintLucySection(host,'');return;}
+ if(chat.origin?.dialog!=='report'){
+  const choices=lucyReportChoices();
+  if(!choices.length){paintLucySection(host,'');return;}
+  const options=choices.map(r=>'<option value="'+e((r.native?'native:':'saved:')+r.id)+'">'+e(r.name)+'</option>').join('');
+  paintLucySection(host,'<h3>Reports</h3><label for="lucy-report-choice">Choose a report</label><select id="lucy-report-choice"><option value="">Select…</option>'+options+'</select>'+btn('lucy-report-open','Open selected report',false,'','file',true));
+  $('[data-action="lucy-report-open"]').disabled=sending||!$('#lucy-report-choice').value;
+  return;
+ }
+ if(!chat.origin.report){
+  const loading=!U.report&&!!U.pending;
+  paintLucySection(host,U.report?.workstation?'':'<h3>Report</h3><p>'+(loading?'Opening the report…':'Open an available HTML report to ask Lucy about it.')+'</p>');
+  return;
+ }
+ const pending=sending||!!chat.planPreview||!!chat.recoverId||!!chat.controlConfirmation;
+ const info=S.lucy_connection;
+ const privacy=info?.provider==='openai'?'Questions can send relevant excerpts to OpenAI.':'Report questions stay on this computer.';
+ const options=chat.reportAttached?
+  btn('lucy-report-summary','Summarize this report',false,'','',pending)+btn('lucy-report-detach','Stop reading report',false,'','',pending):
+  btn('lucy-report-read','Read this report',true,'','file',pending);
+ paintLucySection(host,'<h3>Report</h3><p>'+e(privacy)+' Export log includes the answers shown here.</p><div class="lucy-action-list">'+options+'</div>');
 }
 function placeLucyLauncher(){
  const slot=$('#lucy-dialog-anchor')||$('#lucy-toolbar-anchor');
@@ -2481,7 +2583,7 @@ function toggleLucySettings(open){
  U.lucy.settingsOpen=open;
  renderLucy();
  if(open)$('#lucy-provider')?.focus();
- else $('#lucy-settings-toggle')?.focus();
+ else {$('#lucy-settings-toggle')?.focus();followLucyTranscript($('#lucy-transcript'));}
 }
 function paintLucySettings(){
  const button=$('#lucy-settings-toggle'),panel=$('#lucy-settings');
@@ -2552,6 +2654,7 @@ const lucyWorkflows=[
  {id:'micpscope',label:'GeneScope'}
 ];
 function currentLucyChoices(){
+ if(U.lucy.origin?.dialog==='report'&&!U.lucy.reportDetached&&!U.lucy.guidedSession)return [];
  if(U.lucy.guided)return U.lucy.guided.actions??[];
  if(!S.lucy_connection||U.lucy.recoverId||U.lucy.planPreview)return [];
  return lucyWorkflows;
@@ -2559,6 +2662,9 @@ function currentLucyChoices(){
 function paintLucySection(section,html){
  section.hidden=!html;
  if(section._content!==html){section.innerHTML=html;section._content=html;}
+}
+function singleLucyDraft(plan){
+ return plan?.actions?.length===1&&['save_assembly_draft','save_downstream_draft'].includes(plan.actions[0].action);
 }
 function paintLucyGuided(sending){
  const state=U.lucy.guided,choices=currentLucyChoices();
@@ -2568,11 +2674,14 @@ function paintLucyGuided(sending){
  paintLucySection($('#lucy-guided'), choices.length||back||state?.description?
   '<h3>'+e(title)+'</h3>'+(state?.description?'<p>'+e(state.description)+'</p>':'')+
   '<div class="lucy-action-list">'+choiceButtons+(back?btn('lucy-exit-guided','Back to commands',false,'','',sending):'')+'</div>':'');
- const plan=U.lucy.planPreview;
+ const plan=U.lucy.planPreview,rail=$('#lucy-actions');
+ const menuRevision=plan?.id||state?.revision||'workflows';
+ if(rail.dataset.menuRevision!==menuRevision){rail.dataset.menuRevision=menuRevision;rail.scrollTop=0;}
  let decisions='';
  if(plan){
   decisions='<h3>Plan review</h3><div class="lucy-action-list">'+
    btn('lucy-plan-approve','Approve plan',true,plan.id,'check',sending)+
+   (singleLucyDraft(plan)?btn('lucy-save-edit','Save and edit options',false,plan.id,'external',sending):'')+
    btn('lucy-plan-revise','Revise',false,plan.id,'',sending)+btn('lucy-plan-cancel','Cancel plan',false,plan.id,'',sending)+'</div>';
  }else if(U.lucy.recoverId){
   decisions='<h3>Plan review</h3>'+btn('lucy-review-status','Recover last review',false,'','',sending);
@@ -2582,7 +2691,12 @@ function paintLucyGuided(sending){
 function paintLucySavedItems(){
  const items=new Map();
  for(const turn of U.lucy.turns){
-  if(turn.runId)items.set(turn.runId,btn('run-detail',(turn.savedRunLink?'Open saved run ':'Open saved draft ')+turn.runId,false,turn.runId,'external'));
+  for(const id of new Set([...(turn.createdDrafts||[]),...(turn.runId?[turn.runId]:[])])){
+   const run=runBy(id),isDraft=run&&!run.archived&&['draft','checked'].includes(run.status);
+   const open=btn('run-detail',(turn.savedRunLink?'Open saved run ':'Open saved draft ')+id,false,id,'external');
+   const edit=isDraft?btn('lucy-edit-draft','Edit draft options',false,id):'';
+   items.set(id,'<div class="lucy-saved-item" role="group" aria-label="'+e(id)+'">'+open+edit+'</div>');
+  }
   if(turn.receiptId)items.set(turn.receiptId,btn('cleanup-receipt','Open cleanup receipt',false,turn.receiptId,'external'));
  }
  paintLucySection($('#lucy-saved-items'),items.size?'<h3>Saved items</h3><div class="lucy-action-list">'+[...items.values()].reverse().join('')+'</div>':'');
@@ -2599,7 +2713,7 @@ function exportLucyLog(){
  const id=lucyId();
  const turns=U.lucy.turns.slice(-100).map(t=>{
   const sensitive=t.sensitive||t.localBlock;
-  return {id:t.id,transport_id:t.transportId,message:sensitive?'[Sensitive input omitted]':String(t.message??'').slice(0,2000),
+  return {id:t.id,transport_id:t.transportId,message:sensitive?'[Sensitive input omitted]':(t.editAfterSave?'Save and edit options':String(t.message??'').slice(0,2000)),
    reply:sensitive?'[Sensitive input omitted]':String(t.reply??'').slice(0,3200),status:t.status};
  });
  U.lucy.exportRequest=id;U.lucy.exportNotice='';
@@ -2627,18 +2741,30 @@ function toggleLucyActions(open){
  if(open&&first)first.focus({preventScroll:true});
  else $('#lucy-actions-toggle')?.focus({preventScroll:true});
 }
+function followLucyTranscript(log){
+ if(!log||!log.clientHeight)return;
+ log.scrollTop=log.scrollHeight;
+ // The actions panel and host component can finish their layout on the next frame.
+ requestAnimationFrame(()=>{if(log.isConnected&&log.clientHeight)log.scrollTop=log.scrollHeight;});
+}
 function renderLucy(){
  const host=$('#lucy-root');
  acceptLucyLog();
  if(S.lucy_connection?.configured)U.lucy.reviewPlans=S.lucy_model?.plan_mode===true;
+ lucyLauncher.textContent=S.lucy_connection?'Lucy AWARE':'Lucy';
+ lucyLauncher.title=S.lucy_connection?'Lucy AWARE':'Lucy';
  lucyLauncher.setAttribute('aria-controls','lucy-root');lucyLauncher.setAttribute('aria-expanded',String(!!U.lucy.open));
  const dialog=$('#modal-root [role="dialog"]');
  if(dialog)dialog.setAttribute('aria-modal',String(!U.lucy.open));
- if(!U.lucy.open){if(host.firstChild)host.replaceChildren();return;}
+ if(!U.lucy.open){
+  if(U.lucy.origin?.dialog==='report')bindLucyOrigin();
+  if(host.firstChild)host.replaceChildren();return;
+ }
+ bindLucyOrigin();
  let log=$('#lucy-transcript');
  if(!log||log.dataset.workspace!==S.workspace){
-  host.innerHTML=`<section class="lucy-chat" data-modal-kind="lucy" role="dialog" aria-modal="false" aria-labelledby="lucy-title">
-   <div class="modal-head"><h2 id="lucy-title">Lucy</h2><button type="button" id="lucy-actions-toggle" class="btn" data-action="lucy-actions" aria-expanded="false" aria-controls="lucy-actions">Actions</button><button type="button" id="lucy-settings-toggle" class="icon-btn" data-action="lucy-settings" aria-label="Lucy settings" title="Lucy settings" aria-controls="lucy-settings" aria-expanded="false">${icon('gear')}</button><button class="icon-btn" data-action="lucy-close" aria-label="Close Lucy">${icon('close')}</button></div>
+  host.innerHTML=`<section class="lucy-chat" data-modal-kind="lucy" role="dialog" aria-modal="false" aria-label="Lucy" aria-describedby="lucy-origin-label">
+   <div class="modal-head"><div class="lucy-heading"><h2 id="lucy-title">${S.lucy_connection?'Lucy AWARE':'Lucy'}</h2><span id="lucy-origin-label"></span></div><button type="button" id="lucy-actions-toggle" class="btn" data-action="lucy-actions" aria-expanded="false" aria-controls="lucy-actions">Actions</button><button type="button" id="lucy-settings-toggle" class="icon-btn" data-action="lucy-settings" aria-label="Lucy settings" title="Lucy settings" aria-controls="lucy-settings" aria-expanded="false">${icon('gear')}</button><button class="icon-btn" data-action="lucy-close" aria-label="Close Lucy">${icon('close')}</button></div>
    <section id="lucy-settings" aria-label="Lucy connection settings" hidden></section>
    <div class="lucy-workspace">
     <div id="lucy-transcript" role="log" aria-label="Conversation with Lucy" aria-live="polite" aria-relevant="additions text">
@@ -2647,6 +2773,7 @@ function renderLucy(){
     <div class="lucy-composer"><textarea id="lucy-message" rows="2" maxlength="2000" aria-label="Message Lucy" placeholder="Message Lucy…"></textarea>${btn('lucy-send','Send',true,'','arrow')}</div>
     <aside id="lucy-actions" role="region" aria-label="Actions" tabindex="-1">
      <section id="lucy-decisions" hidden></section>
+     <section id="lucy-report-tools" aria-label="Report questions" hidden></section>
      <section id="lucy-guided" role="group" aria-label="Guided actions" hidden></section>
      <section id="lucy-saved-items" hidden></section>
      <section class="lucy-tools"><h3>Conversation</h3>
@@ -2660,7 +2787,10 @@ function renderLucy(){
   log=$('#lucy-transcript');log.dataset.workspace=S.workspace;
  }
  const sending=U.lucy.turns.some(turn=>turn.status==='queued'||turn.status==='working');
- acceptLucySettingsResult();paintLucySettings();paintLucyGuided(sending);
+ acceptLucySettingsResult();paintLucySettings();paintLucyGuided(sending);paintLucyReport(sending);
+ $('#lucy-origin-label').hidden=!S.lucy_connection;
+ $('#lucy-origin-label').textContent=U.lucy.originLabel||'';
+ $('#lucy-origin-label').title=U.lucy.originLabel||'';
  const settingsOpen=!!U.lucy.settingsOpen;
  host.classList.toggle('lucy-show-settings',settingsOpen);
  host.classList.toggle('lucy-actions-open',!!U.lucy.actionsOpen);
@@ -2671,24 +2801,26 @@ function renderLucy(){
  $('#lucy-export-status').textContent=U.lucy.exportRequest?'Preparing log…':U.lucy.exportNotice||'';
  paintLucySavedItems();
  const mode=$('#lucy-plan-mode');mode.checked=U.lucy.reviewPlans;mode.disabled=sending;mode.closest('label').hidden=!S.lucy_connection||S.lucy_connection.configured;
- $('#lucy-message').placeholder=U.lucy.revising?'What should Lucy change in this plan?':'Message Lucy…';
- const follow=log.scrollHeight-log.scrollTop-log.clientHeight<32;
+ $('#lucy-message').placeholder=U.lucy.revising?'What should Lucy change in this plan?':U.lucy.reportAttached?'Ask about this report…':'Message Lucy…';
+ let transcriptChanged=false;
  for(const turn of U.lucy.turns){
   let bubble=$('#lucy-turn-'+turn.id);
   if(!bubble){
-   if(!turn.recovered)log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble lucy-user"><strong>You</strong><p>${e(turn.message)}</p></div>`);
+   if(!turn.recovered)log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble lucy-user"><strong>You</strong><p>${e(turn.editAfterSave?'Save and edit options':turn.message)}</p></div>`);
    log.insertAdjacentHTML('beforeend',`<div class="lucy-bubble" id="lucy-turn-${turn.id}"><strong>Lucy</strong><div class="lucy-answer"></div></div>`);
    bubble=$('#lucy-turn-'+turn.id);
   }
   const text=turn.reply||turn.progressText||(turn.status==='queued'?'Waiting to send…':'Sending your request to Bactologix…');
-  if(bubble.dataset.status===turn.status&&bubble.querySelector('p')?.textContent===text)continue;
+  if(bubble.dataset.status===turn.status&&bubble._text===text&&bubble._preview===turn.preview&&bubble._sources===turn.sources)continue;
+  bubble._text=text;bubble._preview=turn.preview;bubble._sources=turn.sources;
   bubble.dataset.status=turn.status;
   const steps=turn.preview?'<ol class="lucy-steps" aria-label="Proposed Bactologix actions">'+
    turn.preview.steps.map(step=>'<li>'+e(step)+'</li>').join('')+'</ol>'+lucyFunctionDetails(turn.preview.actions):'';
   bubble.querySelector('.lucy-answer').innerHTML='<p>'+e(text)+'</p>'+steps+lucySources(turn.sources);
+  transcriptChanged=true;
  }
  $('[data-action="lucy-send"]').disabled=!$('#lucy-message').value.trim();
- if(follow)log.scrollTop=log.scrollHeight;
+ if(transcriptChanged)followLucyTranscript(log);
 }
 function renderModal(){const m=U.modal;if(!m){$('#modal-root').innerHTML='';$('.app-shell').removeAttribute('inert');placeLucyLauncher();return;}
 let title='',desc='',body='',foot='',wide=false;
@@ -3006,7 +3138,7 @@ if(m.kind==='close-desktop'){
  foot=closing?'':btn('confirm-close-desktop','Close desktop session',true,'','stop');
 }
 if(m.kind==='app-window-help'){title='Open Bactologix as an app';desc='A dedicated window without the usual browser tabs and address bar.';body=`<p>Bactologix opens in app mode by default:</p><pre class="code-block">bactologix</pre><p>Uses an installed Chrome, Edge or Chromium browser. Under WSL it tries Windows Edge or Chrome. If an app window is unavailable, the regular browser opens.</p><p class="settings-note">Windows desktop shortcut: closing the last dedicated window stops this session, including its queued and running jobs. Separately launched Ubuntu work stays running. Terminal launch: keep the terminal open; closing a browser tab alone does not stop that server. After an app update, the existing window refreshes. Browser policies may affect window appearance.</p><p class="settings-note">Use Workspace tools → Restart as browser to open this workspace in a regular browser without stopping the server or jobs. The Windows shortcut keeps the new browser window in its own session; closing the last session window stops its work.</p>`;foot='';}
-if(m.kind==='credits'){title='Citations & credits';desc='Powered by GenoMix Human Link';body=`<div class="author-card"><span class="brand-mark">__BRAND_SVG__</span><div><h3>Your workflow, connected.</h3><p>HybAs AWARE, BaSIS AWARE and GeneScope (MICP Scope) in one workspace.</p></div></div><p class="credits-copy">Created by <strong>Jimi Goldstein</strong> · Human Link<br><a href="https://orcid.org/0000-0002-7829-0090" target="_blank" rel="noopener noreferrer">ORCID 0000-0002-7829-0090 ↗</a></p><pre class="code-block">${e(S.citations['CITATION.txt'])}</pre><div class="button-row">${['ris','bib','cff','txt'].map(x=>btn('citation','Download '+x.toUpperCase(),false,'CITATION.'+x,'download')).join('')}</div><p class="credits-copy">Cite the pipelines, individual tools and databases used in your analysis as well as Bactologix.</p><div class="button-row">${btn('citation','HybAs AWARE citation',false,'CITATION.HybAs.cff')}${btn('citation','BaSIS AWARE citation',false,'CITATION.BaSIS.cff')}${btn('citation','GeneScope / MICP Scope citation',false,'CITATION.GeneScope.cff')}</div><p class="credits-copy">Pipeline downloads are general software citations. For a publication, record the exact pipeline version and commit used in your run.</p><p class="credits-copy"><a href="https://github.com/crackberryq/Bactologix" target="_blank" rel="noopener noreferrer">Bactologix on GitHub ↗</a> · MIT license · v${e(S.version)}</p>`;}
+if(m.kind==='credits'){title='Citations & credits';desc='Powered by GenoMix Human Link';body=`<div class="author-card"><span class="brand-mark">__BRAND_SVG__</span><div><h3>Your workflow, connected.</h3><p>HybAs AWARE, BaSIS AWARE and GeneScope (MICP Scope) in one workspace.</p></div></div><p class="credits-copy">Created by <strong>Jimi Goldstein</strong> · Human Link<br><a href="https://orcid.org/0000-0002-7829-0090" target="_blank" rel="noopener noreferrer">ORCID 0000-0002-7829-0090 ↗</a></p><pre class="code-block">${e(S.citations['CITATION.txt'])}</pre><div class="button-row">${['ris','bib','cff','txt'].map(x=>btn('citation','Download '+x.toUpperCase(),false,'CITATION.'+x,'download')).join('')}</div><p class="credits-copy">Cite the pipelines, individual tools and databases used in your analysis as well as Bactologix.</p><div class="button-row">${btn('citation','HybAs AWARE citation',false,'CITATION.HybAs.cff')}${btn('citation','BaSIS AWARE citation',false,'CITATION.BaSIS.cff')}${btn('citation','GeneScope / MICP Scope citation',false,'CITATION.GeneScope.cff')}</div><p class="credits-copy">Pipeline downloads cite the active installation, or the recommended workspace version when none is active. For a specific run, download its Methods ZIP.</p><p class="credits-copy"><a href="https://github.com/crackberryq/Bactologix" target="_blank" rel="noopener noreferrer">Bactologix on GitHub ↗</a> · MIT license · v${e(S.version)}</p>`;}
 $('#modal-root').innerHTML=`<div class="modal-shade"><section class="modal ${wide?'':'narrow'} ${m.kind==='report'?'report-modal':m.kind==='cleanup-preview'?'cleanup-drawer':['new-run','edit-run'].includes(m.kind)?'run-draft-modal':m.kind==='run'?'saved-run-modal':['isolate','isolate-export-receipt'].includes(m.kind)?'isolate-modal':m.kind==='isolate-folders'?'isolate-folder-modal':m.kind==='notifications'?'notification-modal':''}" data-modal-kind="${e(m.kind)}" role="dialog" aria-modal="${!U.lucy.open}" aria-labelledby="modal-title"><div class="modal-head"><div><h2 id="modal-title">${e(title)}</h2><p>${e(desc)}</p></div><div class="button-row"><button class="icon-btn" data-action="close" aria-label="Close dialog">${icon('close')}</button><template id="lucy-dialog-anchor"></template></div></div><div class="modal-body">${body}<div id="action-error" class="error" role="alert">${e(U.error||'')}</div></div><div class="modal-foot"><small>${['new-run','edit-run'].includes(m.kind)?'Draft not saved yet':m.kind==='run'?'Saved run':m.kind==='download-database'?'Starts only when you confirm':m.kind==='apply-databases'?'Creates a new draft · original kept':m.kind==='isolate'?'Original inputs and results stay in place':'Local workspace'}</small><div class="button-row">${btn('close','Close')}${foot}</div></div></section></div>`;
 placeLucyLauncher();$('.app-shell').setAttribute('inert','');
 if(m.kind==='report'&&U.report?.id===m.id){const f=document.createElement('iframe');f.title=U.report.name;f.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');f.referrerPolicy='no-referrer';f.className='html-report-frame';f.srcdoc=reportDocument(U.report.base64,reportCompanions(U.report),m.reportAnchor);$('#report-frame-container').append(f);}
@@ -3143,7 +3275,7 @@ if(t.id==='yaml-upload'||t.id==='sample-upload'){
  else {setDraft('sample-table',text);syncSampleImport();}
 }
 }
-function onChange(event){if(event.target.closest('#lucy-settings')){paintLucySettings();return;}if(event.target.id==='lucy-plan-mode'){setLucyPlanMode(event.target.checked);return;}
+function onChange(event){if(event.target.id==='lucy-report-choice'){paintLucyReport(U.lucy.turns.some(turn=>turn.status==='queued'||turn.status==='working'));return;}if(event.target.closest('#lucy-settings')){paintLucySettings();return;}if(event.target.id==='lucy-plan-mode'){setLucyPlanMode(event.target.checked);return;}
 if(event.target.id==='reference-upload'){const f=event.target.files[0];if(f){if(f.size>2000000){U.error='Specification exceeds 2 MB';render();return;}f.text().then(text=>{setDraft('reference-spec',text);render();});}return;}const result=change(event);persistWizard();return result;}
 function onInput(event){
  if(event.target.closest('#lucy-settings')){paintLucySettings();return;}
@@ -3174,7 +3306,14 @@ if(t.id==='run-output-filter'){
 if(t.id&&t.type!=='file')U.drafts[t.id]=t.type==='checkbox'?t.checked:t.value;if(/^compute-(memory|swap)-/.test(t.id))syncDefaultCompute(t.id.replace(/^compute-(memory|swap)-/,''));if(/^(run|revision)-(cores|memory|swap)$/.test(t.id))syncComputeBudget(t.id.startsWith('revision-')?'revision':'run');if(t.id?.startsWith('identification-'))syncIdentification();if(t.id?.startsWith('environment-cache-'))syncEnvironmentControls();if(t.id?.startsWith('dbpath-')){const tool=U.resourceTool||'hybas',key=t.id.slice(('dbpath-'+tool+'-').length);delete dbState(tool).resets[key];setDraft('dbcand-'+tool+'-'+key,'');for(const b of $$('[data-action="save-databases"]'))b.disabled=false;const pos=t.selectionStart,id=t.id;render();const field=$('#'+id);field?.focus();if(pos!==null)field?.setSelectionRange(pos,pos);}if(t.id==='sample-table')syncSampleImport();if(t.id==='comparison-search')refreshComparison(true);if(t.id==='history-search')refreshHistory(true);if(t.id==='compatibility-search')filterCompatibility();if(t.id==='results-search')filterResults();if(t.id===editorSearchId(runEditor()||{}))filterRunSettings();if(t.id==='version-search'||(t.id==='version-channel'||t.id==='release-channel'))filterVersions();if(['registered-sample-search','run-search','cleanup-search'].includes(t.id)){const pos=t.selectionStart,id=t.id;render();$('#'+id).focus();$('#'+id).setSelectionRange(pos,pos);}}
 function click(event){
  const local=event.target.closest('[data-action]')?.dataset.action;
- if(local==='assistant-open'){showLucy(!U.lucy.open);return;}
+ if(local==='assistant-open'){
+  if(!U.lucy.open)bindLucyOrigin(true);
+  showLucy(!U.lucy.open);return;
+ }
+ if(local==='lucy-report-open'){openLucyReportChoice();return;}
+ if(local==='lucy-report-read'){sendLucyMessage('Read this report',{reportOp:'read'});return;}
+ if(local==='lucy-report-summary'){sendLucyMessage('Summarize this report',{reportOp:'ask'});return;}
+ if(local==='lucy-report-detach'){sendLucyMessage('Stop reading report',{reportOp:'detach'});return;}
  if(local==='lucy-close'){showLucy(false);return;}
  if(local==='lucy-actions'){toggleLucyActions(!U.lucy.actionsOpen);return;}
  if(local==='lucy-export-log'){exportLucyLog();return;}
@@ -3184,9 +3323,15 @@ function click(event){
  }
  if(local==='lucy-guided'){chooseLucyGuided(Number(event.target.closest('[data-action]').dataset.id));return;}
  if(local==='lucy-exit-guided'&&U.lucy.guidedSession&&!U.lucy.reviewPlans&&!U.lucy.planPreview&&!U.lucy.recoverId){setLucyPlanMode(false);return;}
- if(local==='lucy-plan-approve'||local==='lucy-plan-revise'||local==='lucy-plan-cancel'){
+ if(local==='lucy-edit-draft'){
+  const id=event.target.closest('[data-action]').dataset.id;
+  if(!runBy(id)){toast('This saved draft is no longer in the workspace.',true);return;}
+  showLucy(false);editSavedRun(id,false,false,true);return;
+ }
+ if(local==='lucy-plan-approve'||local==='lucy-save-edit'||local==='lucy-plan-revise'||local==='lucy-plan-cancel'){
   const id=event.target.closest('[data-action]').dataset.id;
   if(id!==U.lucy.planPreview?.id)return;
+  if(local==='lucy-save-edit'){if(singleLucyDraft(U.lucy.planPreview))sendLucyMessage('Approve plan',{editAfterSave:true});return;}
   if(local==='lucy-plan-revise'){U.lucy.actionsOpen=false;U.lucy.revising=true;renderLucy();$('#lucy-message').focus();return;}
   sendLucyMessage(local==='lucy-plan-approve'?'Approve plan':'Cancel plan');return;
  }
@@ -3278,7 +3423,7 @@ else if(action==='leave-wizard'){persistWizard();navigate(U.wizard?.kind==='edit
 else if(action==='discard-wizard')modal('discard-wizard');
 else if(action==='confirm-discard-wizard'){clearWizard();U.modal=null;navigate('runs');}
 else if(action==='resume-conflicting-editor'){closeModal();openWizard();}
-else if(action==='replace-conflicting-editor'&&U.modal?.kind==='editor-conflict'){const {id,variant,recalculateSwap}=U.modal;clearWizard();closeModal();editSavedRun(id,!!variant,!!recalculateSwap);}
+else if(action==='replace-conflicting-editor'&&U.modal?.kind==='editor-conflict'){const {id,variant,recalculateSwap,draftOnly}=U.modal;clearWizard();closeModal();editSavedRun(id,!!variant,!!recalculateSwap,!!draftOnly);}
 else if(action==='browse-folder')browse(id,v(id));
 else if(action==='folder-open'){setDraft('folder-query','');request('browse_folders',{path:id,show_hidden:!!val('folder-hidden',false)});}
 else if(action==='folder-go'||action==='folder-filter'||action==='folder-page'){request('browse_folders',{path:v('folder-path'),query:v('folder-query'),offset:action==='folder-page'?Number(id):0,show_hidden:!!val('folder-hidden',false)});}
@@ -3668,7 +3813,7 @@ if(!U.routeInitialized){U.routeInitialized=true;readRoute();}
 let response=data.response;
 const newResponse=response&&response.id!==U.handled;
 if(newResponse&&!U.requestOrigin?.lucyTurnId)lucyFlow.observe(response);
-let completedSwap=null;
+let completedSwap=null,editLucySavedId=null;
 let backgroundResponse=U.background;
 let restoreBackgroundPosition=backgroundResponse?backgroundPosition():null;
 // Preserve drafts before rendering a new server snapshot.
@@ -3727,7 +3872,11 @@ if(newResponse&&U.requestOrigin?.lucyTurnId&&response.id===U.pending){
    if(turn.selectionChanged){
     const text=(reply?.control||reply?.run_review)?'Your selected draft changed before this action could be applied.':reply?.text||response.message||'The earlier request could not be verified.';
     lucyFlow.receive(turn,{text,context:U.lucy.context,run_id:reply?.run_id});
-   }else if(response.ok&&reply)lucyFlow.receive(turn,reply);
+   }else if(response.ok&&reply){
+    lucyFlow.receive(turn,reply);
+    if(turn.editAfterSave&&turn.createdDrafts?.length===1&&turn.status==='done'&&U.lucy.open&&turn.originKey===U.lucy.originKey)
+     editLucySavedId=turn.createdDrafts[0];
+   }
    else lucyFlow.fail(turn,response.message||'I couldn’t get a reply from the workspace.');
   }
  }
@@ -3910,6 +4059,7 @@ if(newResponse&&U.queuedRequest){
  const queued=U.queuedRequest;U.queuedRequest=null;
  if(queued.kind!=='edit_run_settings'||!queued.payload.recalculate_swap||queued.context===asyncContext())request(queued.kind,queued.payload,false,queued.swap);
 }
+if(editLucySavedId){showLucy(false);editSavedRun(editLucySavedId,false,false,true);}
 lucyFlow.tick();
 if(!S.workspace_busy)claimDesktopNotifications();
 const dispose=()=>{clearInterval(progressTimer);window.removeEventListener('online',refreshProgress);window.removeEventListener('offline',refreshProgress);window.removeEventListener('storage',notificationStorageChanged);window.removeEventListener('message',reportFolderMessage);window.removeEventListener('resize',syncNavigation);window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('popstate',routeChanged);window.removeEventListener('hashchange',routeChanged);clearTimeout(pollTimer);clearTimeout(toastTimer);root.removeEventListener('click',click);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('keydown',keydown);};

@@ -1,8 +1,10 @@
-# Bactologix 0.1.0a172.dev1 — Experimental development
+# Bactologix 0.1.0a173.dev1 — Experimental development
 
-Open **Lucy** beside **Notifications**. In **Lucy settings**, select **OpenAI**, paste your project API key in the masked field, and save. Bactologix Dev reads the saved key on later launches. Use this panel to test the connection, replace the key, or remove it. The key is stored as plain text in an owner-only file in the Linux or WSL account at `~/.config/bactologix-dev/lucy-openai.key`. Cloud chat sends your request and the workspace information needed to interpret it to OpenAI. Local and offline use remain available.
+Open **Lucy AWARE** beside **Notifications**. In **Lucy settings**, select **OpenAI**, paste your project API key in the masked field, and save. Bactologix Dev reads the saved key on later launches. Use this panel to test the connection, replace the key, or remove it. The key is stored as plain text in an owner-only file in the Linux or WSL account at `~/.config/bactologix-dev/lucy-openai.key`. Cloud chat sends your request and the workspace information needed to interpret it to OpenAI. Local and offline use remain available.
 
-Use the actions beside the conversation to start **Assembly**, **BaSIS**, or **GeneScope**. Lucy shows the inputs available in the current workspace and asks you to review a draft before saving it. Choose **Export log** to download a diagnostic record of the conversation and the actions Lucy handled.
+The context shown in **Lucy AWARE** identifies the screen and selection it opened from. In a saved HTML report, open Lucy and choose **Read this report**. Ask about a value, a table, or the report summary. Lucy uses the selected report for these questions and identifies the supporting text.
+
+Use the actions beside the conversation to start **Assembly**, **BaSIS**, or **GeneScope**. Lucy shows the inputs available in the current workspace and asks you to review a draft before saving it. For Assembly, BaSIS and GeneScope, choose **Save and edit options** on the draft preview to open the run editor with that draft selected. Choose **Export log** to download a diagnostic record of the conversation and the actions Lucy handled.
 
 The chat opens in the center of the Bactologix window with the same rounded corners and shadow as the workspace. Close it and reopen it to return to the conversation. Ask “How many registered samples do I have?” for the current workspace total, or say “Add samples” to open registration. To plan a run, try “I want to assemble isolate 1.” Lucy checks the available isolates and asks which one you mean if several match. Lucy can enter field values, choose options, open dialogs and read back the resulting workspace state. Free-form planning can use the selected provider. Direct control labels also work offline. You can enter a required Bactologix acknowledgement yourself in chat. File pickers, passwords and verification codes use the native interface.
 
@@ -130,8 +132,9 @@ Under WSL, the detected account is the Linux account running the application.
 
 **Comparisons** follows **Results & reports**. The top-bar **Citations** button
 opens Bactologix citation downloads plus HybAs, BaSIS, and GeneScope (formerly
-MICP Scope) software citations. Record the exact pipeline version and commit used
-in your run when preparing a publication.
+MICP Scope) software citations. Pipeline downloads identify the active installation
+or the recommended version for this workspace. The Methods ZIP cites the commit
+recorded for an individual run.
 
 ### Reviewed sample-table import
 
