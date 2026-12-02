@@ -9,7 +9,8 @@ from . import __version__, lucy_catalog, lucy_plan_native
 # form. Never promote a backend name or an example into a callable plan action.
 SEMANTIC = {
     'count_samples': 'list_samples', 'list_samples': 'list_samples',
-    'save_hybas_draft': 'save_assembly_draft', 'list_saved_drafts': 'list_drafts',
+    'save_hybas_draft': 'save_assembly_draft', 'save_basis_draft': 'save_downstream_draft',
+    'save_genescope_draft': 'save_downstream_draft', 'list_saved_drafts': 'list_drafts',
     'list_isolate_runs': 'list_runs', 'workspace_results': 'find_results',
     'draft_settings': 'inspect_assembly_settings', 'apply_draft_changes': 'edit_assembly_draft',
     'host_capacity': 'check_resources', 'job_resource_usage': 'check_resources',

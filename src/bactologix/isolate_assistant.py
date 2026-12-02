@@ -241,6 +241,10 @@ def _ollama_request(endpoint, data=None):
 
 
 def _ollama_post(endpoint, data):
+    if endpoint == 'generate':
+        from . import lucy_diagnostics
+        with lucy_diagnostics.model_call('ollama', data.get('model')):
+            return _ollama_request(endpoint, data)
     return _ollama_request(endpoint, data)
 
 

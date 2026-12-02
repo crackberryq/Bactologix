@@ -928,9 +928,8 @@ td{padding:18px 20px;line-height:1.55}
 /* The conversation retains its own scroll position while workspace data refreshes. */
 .lucy-chat{overflow:hidden}
 .lucy-chat .modal-head{align-items:center;gap:12px}
-.lucy-mode{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--muted);font-size:13px}
+.lucy-mode{display:inline-flex;align-items:center;gap:7px;margin-top:12px;cursor:pointer;color:var(--muted);font-size:13px}
 .lucy-mode input{accent-color:var(--teal)}
-#lucy-recover-slot:not(:empty){margin-inline-start:6px}
 .lucy-sources{margin-block-start:12px;border-top:1px solid var(--border);padding-top:8px}
 .lucy-sources ul{padding:0;margin:4px 0 0;list-style:none}
 .lucy-sources li+li{margin-block-start:8px}
@@ -944,8 +943,7 @@ td{padding:18px 20px;line-height:1.55}
 .lucy-functions ol{padding-inline-start:24px}
 .lucy-functions li+li{margin-block-start:8px}
 .lucy-functions pre{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
-.lucy-decisions{display:flex;gap:6px;flex-wrap:wrap}
-#lucy-transcript{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 26px;display:flex;flex-direction:column;align-items:flex-start;gap:15px}
+#lucy-transcript{grid-area:conversation;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 26px;display:flex;flex-direction:column;align-items:flex-start;gap:15px}
 .lucy-bubble{flex:none;max-width:min(92%,62ch);padding:11px 15px;background:#f2f6f4;border-radius:4px 16px 16px;overflow-wrap:anywhere}
 .lucy-bubble strong{font-size:12px;color:var(--teal)}
 .lucy-bubble p{margin:3px 0 0;white-space:pre-wrap}
@@ -953,7 +951,7 @@ td{padding:18px 20px;line-height:1.55}
 .lucy-bubble.lucy-user{align-self:flex-end;border-radius:16px 4px 16px 16px;background:#e6f3ef}
 .lucy-bubble[data-status="queued"] p,.lucy-bubble[data-status="working"] p{color:var(--muted)}
 .lucy-bubble[data-status="error"]{border-inline-start:3px solid var(--red)}
-.lucy-composer{display:flex;align-items:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--border)}
+.lucy-composer{grid-area:composer;min-width:0;display:flex;align-items:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--border)}
 .lucy-composer textarea{flex:1;min-width:0;max-height:30dvh;resize:vertical;padding:10px 12px;border:1px solid var(--border);border-radius:10px;color:var(--ink);background:white}
 .lucy-composer textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 /* Centre the chat in the browser viewport independently of the page and native dialogs. */
@@ -965,12 +963,42 @@ td{padding:18px 20px;line-height:1.55}
 #lucy-root:empty {display:none}
 #lucy-root .lucy-chat {
  display:flex;flex-direction:column;min-height:0;min-width:0;pointer-events:auto;
- width:min(620px, 100%);height:min(640px, 78dvh);max-height:100%;
+ width:min(900px, 100%);height:min(670px, 80dvh);max-height:100%;
  background:white;border:1px solid var(--border);border-radius:var(--dialog-radius);
  box-shadow:var(--dialog-shadow);
 }
 #lucy-root .modal-head,#lucy-root .lucy-composer {flex-shrink:0}
-#lucy-root .modal-head h2{flex:1}
+#lucy-root .modal-head h2{flex:1;margin:0}
+.lucy-workspace{
+ display:grid;flex:1;min-height:0;min-width:0;
+ grid-template:"conversation actions" minmax(0,1fr) "composer actions" auto / minmax(0,1fr) clamp(200px,25%,250px);
+}
+#lucy-actions{
+ grid-area:actions;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:18px 16px;background:#f6f9f8;border-inline-start:1px solid var(--border);
+}
+#lucy-actions section:not([hidden])~section:not([hidden]){
+ margin-top:16px;padding-top:16px;border-top:1px solid var(--border);
+}
+#lucy-actions h3{margin:0 0 9px;font-size:14px;font-weight:650;color:var(--ink)}
+#lucy-actions p{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+#lucy-actions .lucy-action-list{display:grid;gap:6px}
+#lucy-actions .btn{width:100%;min-height:36px;padding-inline:11px;gap:6px;justify-content:flex-start;text-align:start;white-space:normal;overflow-wrap:anywhere}
+#lucy-actions .btn .icon{flex:none}
+#lucy-actions .lucy-tools .btn{outline-offset:2px}
+#lucy-actions p#lucy-export-status{margin:6px 0 0}
+#lucy-export-status:empty{display:none}
+#lucy-actions-toggle{display:none}
+@media(max-width:720px){
+ .lucy-workspace{grid-template:"conversation" minmax(0,1fr) "actions" auto "composer" auto / minmax(0,1fr)}
+ #lucy-actions-toggle{display:inline-flex}
+ #lucy-actions-toggle[aria-expanded="true"]{color:var(--teal);background:var(--teal-light);border-color:var(--teal)}
+ #lucy-actions{display:none;border-inline-start:0;border-top:1px solid var(--border);padding:12px 16px}
+ .lucy-actions-open #lucy-actions{display:block;max-height:min(300px,35dvh)}
+ #lucy-actions .lucy-action-list{grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr))}
+ #lucy-actions section:not([hidden])~section:not([hidden]){margin-top:10px;padding-top:10px}
+}
+
 .is-busy #lucy-root [data-action]:not(:disabled),.is-busy [data-action="assistant-open"]:not(:disabled){pointer-events:auto;opacity:1}
 @media(max-width:650px), (max-height:510px) {
  #lucy-root .lucy-chat{height:min(640px, 100%)}
@@ -986,7 +1014,5 @@ td{padding:18px 20px;line-height:1.55}
 #lucy-settings p{margin:5px 0 14px;color:var(--muted)}
 #lucy-settings-result:not(:empty){margin-top:12px}
 #lucy-root [hidden]{display:none!important}
-#lucy-root.lucy-show-settings :is(#lucy-transcript,#lucy-guided,.lucy-composer,.lucy-mode){display:none}
-#lucy-guided{padding:10px 20px;max-height:28%;overflow:auto;border-top:1px solid var(--border)}
-#lucy-guided p{margin:3px 0 6px;color:var(--muted)}
-#lucy-guided .button-row,#lucy-settings .button-row{flex-wrap:wrap}
+#lucy-root.lucy-show-settings .lucy-workspace{display:none}
+#lucy-settings .button-row{flex-wrap:wrap}

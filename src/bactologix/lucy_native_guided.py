@@ -1,11 +1,11 @@
-"""Drive guided assembly from the workspace register and the current native plan review."""
+"""Guide workflow drafts using the current workspace and native plan review."""
 from dataclasses import dataclass
 import hashlib
 import json
 import re
 import secrets
 
-from . import draft_edits, lucy_credentials, lucy_plan_review as review, lucy_plan_tools as tools
+from . import draft_edits, lucy_credentials, lucy_diagnostics, lucy_downstream as downstream, lucy_plan_review as review, lucy_plan_tools as tools
 from .lucy_answers import MODES
 from .lucy_sample_inventory import FOLLOW_LIST, registered_samples
 from .store import Store
@@ -21,6 +21,7 @@ class Session:
 
 FIELDS = {'aware_mode': 'AWARE', 'polish_mode': 'Polishing'}
 DRAFT_ACTIONS = ('save_assembly_draft', 'edit_assembly_draft')
+WORKFLOWS = {'assembly': 'Assembly', **{tool: downstream.TOOLS[tool] for tool in downstream.DOWNSTREAM}}
 
 
 def _choice(action, label, value=None):
@@ -77,16 +78,69 @@ def _values(name, row, read_mode):
     return options
 
 
+def _ready(store, tool):
+    key = store.get('settings', 'active-' + tool)
+    return (store.get('installs', key) or {}).get('ready') if key else False
+
+
+def _downstream_view(session, tool):
+    name = WORKFLOWS[tool]
+    back = _choice('workflows', 'Workflows')
+    if not _ready(session.store, tool):
+        return name, f'Select a ready {name} installation under Pipelines to prepare this draft.', [back]
+    rid = session.context.get('last_run')
+    run = session.store.get('runs', rid) if rid else None
+    if run and run.get('tool') == tool:
+        actions = [_choice(tool, 'New ' + name + ' draft'), back]
+        if (not session.store.get('run_visibility', rid, {}).get('archived') and
+                draft_edits.available(session.store, run, draft_edits.jobs_for(session.store, run))):
+            actions.insert(0, _choice('launch', 'Review and run'))
+        return f"{name} · {run['sample']['id']}", 'Saved in Runs · ' + rid, actions
+    selected = session.context.get('guided_input')
+    if not (isinstance(selected, dict) and set(selected) in ({'sample_id'}, {'source_run_id'}) and
+            all(isinstance(value, str) for value in selected.values())):
+        selected = None
+    if tool == 'micpscope' and selected:
+        refs = downstream.references(session.store)
+        options = [('reference', key, f"{row['name']} · {row['version']} · {key[:8]}") for key, row in refs.items()]
+        if selected.get('sample_id'):
+            options.insert(0, ('reference', downstream.NO_REFERENCE, 'Descriptors only'))
+        if not options:
+            return ('GeneScope reference database', 'Build or register a completed database in Databases & models → GeneScope, then refresh.',
+                    [_choice('refresh', 'Refresh databases'), _choice(tool, 'Choose a different input'), back])
+        title, description = 'GeneScope reference database', 'Choose the database for this draft.'
+    else:
+        options = downstream.input_choices(session.store, tool)
+        if not options:
+            return (name + ' inputs', 'No compatible inputs found. Register an annotated sample or use a completed HybAs output.',
+                    [_choice('refresh', 'Refresh inputs'), back])
+        title, description = name + ' inputs', 'Choose a registered annotation or an exact saved HybAs output.'
+    size = downstream.PAGE_SIZE
+    page = session.context.get('guided_page', 0)
+    page = min(max(0, page), (len(options) - 1) // size) if type(page) is int else 0
+    actions = [_choice(action, f"{index}. {label}", value)
+               for index, (action, value, label) in enumerate(options[page*size:(page+1)*size], page*size + 1)]
+    if page:
+        actions.append(_choice('page', 'Previous choices', str(page - 1)))
+    if (page + 1) * size < len(options):
+        actions.append(_choice('page', 'More choices', str(page + 1)))
+    if tool == 'micpscope' and selected:
+        actions.append(_choice(tool, 'Choose a different input'))
+    return title, description, actions + [back]
+
+
 def _view(session, record):
     status = record.get('status')
+    workflow = session.context.get('guided_workflow')
     subject = _subject(session, record)
     if status == 'executing' or (status == 'pending' and not subject):
         return 'Review plan', record.get('narration') or 'Review the current plan below.', []
+    if workflow in downstream.DOWNSTREAM and status != 'pending':
+        return _downstream_view(session, workflow)
     if not subject:
-        install_id = session.store.get('settings', 'active-hybas')
-        install = session.store.get('installs', install_id) if install_id else None
-        if not install or not install.get('ready'):
-            return 'Assembly', 'Select a ready HybAs installation under Pipelines to prepare an assembly.', []
+        if workflow == 'assembly' and not _ready(session.store, 'hybas'):
+            return ('Assembly', 'Select a ready HybAs installation under Pipelines to prepare an assembly.',
+                    [_choice('workflows', 'Workflows')])
         if session.context.get('guided_selecting'):
             ids = session.context.get('choices') or []
             if not isinstance(ids, list) or len(ids) > 50 or not all(isinstance(k, str) for k in ids):
@@ -95,9 +149,9 @@ def _view(session, record):
             actions = [_choice('sample', f"{i}. {s['id']} · {MODES.get(s.get('mode'), 'registered reads')}", s['id'])
                        for i, s in enumerate(samples, 1) if s]
             if not actions:
-                return 'Choose an assembly sample', 'Register a sample in Samples, then refresh this list.', [_choice('assembly', 'Refresh samples')]
-            return 'Choose an assembly sample', 'Select from the registered samples.', actions
-        return 'Guided actions', 'Choose a workflow.', [_choice('assembly', 'Assembly')]
+                return 'Choose an assembly sample', 'Register a sample in Samples, then refresh this list.', [_choice('assembly', 'Refresh samples'), _choice('workflows', 'Workflows')]
+            return 'Choose an assembly sample', 'Select from the registered samples.', actions + [_choice('workflows', 'Workflows')]
+        return 'Workflows', 'Choose a workflow.', [_choice(key, name) for key, name in WORKFLOWS.items()]
     sid, rid, step = subject
     try:
         model, rows = _fields(session, sid, rid, step)
@@ -119,7 +173,7 @@ def _view(session, record):
     if lucy_credentials.status()['saved']:
         actions.append(_choice('ask_gpt', 'Ask GPT · send settings and manual excerpts to OpenAI'))
     if rid and not step:
-        actions.extend([_choice('launch', 'Review and run'), _choice('assembly', 'New assembly')])
+        actions.extend([_choice('launch', 'Review and run'), _choice('assembly', 'New assembly'), _choice('workflows', 'Workflows')])
     description = MODES.get(read_mode, 'Registered inputs') + ' · ' + (rid or 'Draft awaiting approval')
     return 'HybAs assembly · ' + sid, description, actions
 
@@ -151,20 +205,28 @@ def _reply(record, text, context):
     return {'text': text, 'context': context}
 
 
-def guided_turn(session, action, value=None):
+def guided_turn(session, action, value=None, *, from_menu=False, current_actions=None):
     """The conversation review lock guards the choice and its approval revision."""
     record = _record(session)
-    _, _, actions = _view(session, record)
-    if not any(a['id'] == action and a.get('value') == (value or None) for a in actions):
-        raise ValueError('That choice has changed. Select an option shown now.')
+    if not from_menu:
+        actions = current_actions if current_actions is not None else _view(session, record)[2]
+        if not any(a['id'] == action and a.get('value') == (value or None) for a in actions):
+            raise ValueError('That choice has changed. Select an option shown now.')
     context = dict(session.context)
-    if action == 'assembly':
+    if action in (*WORKFLOWS, 'workflows'):
         if record.get('status') in ('question', 'preparing'):
             record = {'status': 'cancelled', 'base_turns': record.get('base_turns', [])}
             session.store.put(review.RECORD, session.id, record)
-        context.pop('guided_field', None)
-        context.pop('sample', None)
-        context.pop('last_run', None)
+        for key in ('guided_field', 'guided_selecting', 'guided_input', 'guided_page', 'sample', 'last_run'):
+            context.pop(key, None)
+        context['guided_workflow'] = action
+        if action == 'workflows':
+            return _reply(record, 'Choose a workflow.', context)
+        tool = 'hybas' if action == 'assembly' else action
+        if not _ready(session.store, tool):
+            return _reply(record, f'Select a ready {downstream.TOOLS[tool]} installation under Pipelines to prepare this draft.', context)
+        if tool in downstream.DOWNSTREAM:
+            return _reply(record, f'Choose the input for your {WORKFLOWS[tool]} draft.', context)
         listed = registered_samples(session.store, context, list_names=True, include_read_modes=True)
         context = dict(listed['context'], guided_selecting=True)
         return _reply(record, 'Which sample should I assemble?\n' + listed['text'], context)
@@ -172,6 +234,24 @@ def guided_turn(session, action, value=None):
         context.pop('guided_selecting', None)
         context.update(sample=value)
         return _proposal(session, {'action':'save_assembly_draft', 'args':{'sample_id':value}}, context)
+    tool = context.get('guided_workflow')
+    if tool in downstream.DOWNSTREAM:
+        if action == 'launch':
+            return _proposal(session, {'action': 'run_checked', 'args': {'run_id': context['last_run']}}, context)
+        if action == 'page':
+            context['guided_page'] = int(value)
+            return _reply(record, 'Choose an input or database from the displayed options.', context)
+        if action == 'refresh':
+            return _reply(record, 'Refreshed the available choices.', context)
+        if action in ('source', 'registered'):
+            selected = {'source_run_id' if action == 'source' else 'sample_id': value}
+            context.pop('guided_page', None)
+            if tool == 'micpscope':
+                context['guided_input'] = selected
+                return _reply(record, 'Choose the GeneScope reference option for this input.', context)
+        else:
+            selected = {**context['guided_input'], 'reference_id': value}
+        return _proposal(session, {'action': 'save_downstream_draft', 'args': {**selected, 'tool': tool}}, context)
     sid, rid, step = _subject(session, record)
     if action == 'field':
         context['guided_field'] = value
@@ -236,9 +316,20 @@ def guided_text(session, message, plan_id=None):
     if inventory is not None:
         return inventory
     subject = _subject(session, record)
-    if text in ('assembly', 'new assembly') and record.get('status') != 'pending':
-        if any(a['id'] == 'assembly' for a in guided_view(session)['actions']):
-            return guided_turn(session, 'assembly')
+    workflow_name = {'assembly': 'assembly', 'new assembly': 'assembly', 'basis': 'basis',
+                     'genescope': 'micpscope', 'workflows': 'workflows'}.get(text)
+    if workflow_name and record.get('status') != 'pending':
+        return guided_turn(session, workflow_name, from_menu=True)
+    if session.context.get('guided_workflow') in downstream.DOWNSTREAM and record.get('status') != 'pending':
+        actions = guided_view(session)['actions']
+        if text in ('run it', 'run the draft', 'review and run') and any(a['id'] == 'launch' for a in actions):
+            return guided_turn(session, 'launch')
+        ordinal = re.fullmatch(r'(?:number |#)?([1-9][0-9]{0,4})(?: in the list)?', text)
+        if ordinal:
+            for option in actions:
+                if option['id'] in ('registered', 'source', 'reference') and option['label'].startswith(ordinal[1] + '. '):
+                    return guided_turn(session, option['id'], option['value'])
+            return _reply(record, 'Choose a number from the displayed options.', dict(session.context))
     if (not subject and session.context.get('guided_selecting') and record.get('status') != 'pending'
             and not (record.get('status') == 'question' and record.get('goal'))):
         choices = session.context.get('choices', [])
@@ -289,20 +380,22 @@ def handle(store, payload, cid):
         action, value = choice.get('id'), choice.get('value')
         if not isinstance(action, str) or (value is not None and not isinstance(value, str)):
             raise ValueError('Choose an available Lucy action.')
-        first = (action == 'assembly' and choice.get('revision') is None and not plan_id
+        first = (action in (*WORKFLOWS, 'workflows') and value is None and choice.get('revision') is None and not plan_id
                  and record.get('status') not in ('executing', 'pending'))
         active = record.get('status') == 'pending'
         matches_review = plan_id == record.get('id') if active else plan_id is None
-        if first and value is None and not view['actions']:
-            reply = _reply(record, view['description'], session.context)
-        elif not matches_review or (not first and choice.get('revision') != view['revision']):
+        if not matches_review or (not first and choice.get('revision') != view['revision']):
             reply = _reply(record, 'The available choices changed. Use the current review.', session.context)
         else:
-            reply = guided_turn(session, action, value)
+            lucy_diagnostics.event('route', handler='guided_button', action=action)
+            reply = guided_turn(session, action, value, from_menu=first, current_actions=view['actions'])
     else:
         reply = None if payload.get('history') else guided_text(session, payload['message'], plan_id)
         if reply is None:
+            lucy_diagnostics.event('route', handler='review')
             reply = review._handle(store, payload, cid)
+        else:
+            lucy_diagnostics.event('route', handler='guided_text', action=reply.get('direct_action'))
     session.context = reply['context']
     current = _record(session)
     if current.get('status') == 'pending' and 'plan_review' not in reply:

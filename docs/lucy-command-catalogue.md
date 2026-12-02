@@ -23,6 +23,14 @@ In Lucy, try **“Show the command catalogue”**, **“Search the catalogue for
 
 Ask **“What can I do in Storage?”** or **“How do I check my environments?”** to get the feature guide in chat. Each guide identifies the page, selection, native controls, scope of the change, applicable confirmation and where to verify the outcome. **“List feature guides”** shows the available topics. **“Explain command feature:environments”** also lists inventory IDs for the installation dialog and the separate run-specific check. The inspector and how-to answers work offline. A request to perform a change still needs an eligible action and a current target.
 
+## Use a Lucy log to investigate a conversation
+
+Open **Lucy → Actions → Export log** in the conversation you want to review. On a wide screen the actions panel is already visible. The download is JSON Lines. Each line is a record you can read in a text editor or load individually with a JSON parser.
+
+For a misunderstood request, find the user’s wording, then follow that turn’s routing, model calls, proposed actions and visible reply. If the plan used the wrong tool, compare the tool ID and its arguments with the catalogue for the app version in the log header. If the plan looked right, check approval and the individual tool outcomes. A queued job has its own ID. Open Activity for its later progress.
+
+The export covers recent activity from the current Lucy session. It can contain conversation text, sample names, run IDs and selected settings. Lucy excludes the key field, model prompts, and raw input files, and masks recognizable credentials in text. Review the download before sharing it for catalogue or model evaluation.
+
 ## Browse by area, control type and coverage
 
 Ask **“List native controls in Storage”**, **“Show fields”**, **“List backend commands”**, or **“Which areas can I browse?”**. Lucy shows a page of entries and keeps the selected sample or draft while you look around. **“More entries”** continues the same search or type and area filter. **“What does Hold job do?”** looks up a control by its label or alias. For a specific entry, use its qualified ID. A question about the controls visible **here** still refers to the active workspace.

@@ -8,7 +8,7 @@ import re
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
-from . import isolate_assistant, lucy_credentials
+from . import isolate_assistant, lucy_credentials, lucy_diagnostics
 
 DEFAULT_OPENAI_MODEL = 'gpt-6.2-sol'
 _ENDPOINT = 'https://api.openai.com/v1/responses'
@@ -66,7 +66,13 @@ def _cloud_text(text, key):
 def _request(model, fields, key):
     error = _configuration_error(model, key)
     if error:
+        lucy_diagnostics.event('provider_unavailable', provider='openai', model=model, error=error)
         raise ProviderError(error)
+    with lucy_diagnostics.model_call('openai', model):
+        return _openai_response(model, fields, key)
+
+
+def _openai_response(model, fields, key):
     payload = {'model': model, 'store': False, 'max_output_tokens': 4096, **fields}
     request = Request(_ENDPOINT, data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                       headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})

@@ -102,6 +102,22 @@ def open_lucy(browser, url, forbidden_output=()):
     return page, leaked
 
 
+def download_log(page, dialog, tmp_path):
+    rail = dialog.get_by_role('region', name='Actions', exact=True)
+    with page.expect_download(timeout=15000) as event:
+        rail.get_by_role('button', name='Export log', exact=True).click()
+    file = event.value
+    assert file.suggested_filename.lower().endswith('.jsonl')
+    destination = tmp_path / 'downloaded-lucy-log.jsonl'
+    file.save_as(destination)
+    text = destination.read_text(encoding='utf-8')
+    events = [json.loads(line) for line in text.splitlines()]
+    from bactologix import __version__
+    assert events[0]['event'] == 'session'
+    assert events[0]['schema_version'] >= 1 and events[0]['app_version'] == __version__
+    return text, events
+
+
 def test_key_survives_restart_and_is_absent_from_workspace_and_replies(dev_store, tmp_path):
     from playwright.sync_api import expect, sync_playwright
 
@@ -142,6 +158,10 @@ def test_key_survives_restart_and_is_absent_from_workspace_and_replies(dev_store
                     composer.press('Enter')
                     dialog.get_by_role('button', name='Approve plan', exact=True).click()
                     expect(dialog.get_by_role('log')).to_contain_text('0 registered samples')
+                    exported, events = download_log(page, dialog, tmp_path)
+                    assert all(key not in exported for key in secrets)
+                    assert {'model_response', 'plan_preview', 'approval', 'tool_result'} <= {e['event'] for e in events}
+                    assert any(e['event'] == 'tool_result' and e['action'] == 'list_samples' for e in events)
                     page.get_by_role('button', name='Lucy settings').click()
                     page.get_by_role('button', name='Remove saved key').click()
                     expect(status).to_contain_text('No saved key')
@@ -158,26 +178,32 @@ def test_key_survives_restart_and_is_absent_from_workspace_and_replies(dev_store
             assert not any(value.encode() in raw for value in secrets), target.name
 
 
-def test_guided_save_and_edit_from_live_workspace(dev_store, tmp_path):
-    from playwright.sync_api import expect, sync_playwright
+def activate_pinned_tool(store, tool, checkout_var):
     from bactologix import release_contract
     from bactologix.catalog import DATA
 
-    checkout = os.getenv('BACTOLOGIX_HYBAS_V2_SOURCE')
+    checkout = os.getenv(checkout_var)
     if not checkout:
-        pytest.skip('The pinned development HybAs checkout is required.')
-    store = dev_store
+        pytest.skip(f'The pinned development {tool} checkout is required.')
     build = next(row for row in json.loads((DATA / 'development-v1.json').read_text())['builds']
-                 if row['tool'] == 'hybas' and row.get('preferred'))
-    source = store.home / 'sources/hybas'
+                 if row['tool'] == tool and row.get('preferred'))
+    source = store.home / 'sources' / tool
     source.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['git', 'clone', '--quiet', '--no-hardlinks', '--', checkout, str(source)], check=True)
     subprocess.run(['git', '-C', str(source), 'checkout', '--quiet', '--detach', build['commit']], check=True)
-    store.put('release_approvals', 'hybas:' + build['commit'], build)
-    release_contract.preflight(store, 'hybas', build['commit'], source)
-    store.put('installs', 'pilot-test', {'id':'pilot-test','tool':'hybas','ready':True,'source':str(source),
-              'controller':str(store.home / 'controllers/hybas'), 'version':{'commit':build['commit'],'ref':build['tag']}})
-    store.put('settings', 'active-hybas', 'pilot-test')
+    store.put('release_approvals', tool + ':' + build['commit'], build)
+    release_contract.preflight(store, tool, build['commit'], source)
+    ident = 'test-' + tool
+    store.put('installs', ident, {'id':ident, 'tool':tool, 'ready':True, 'source':str(source),
+              'controller':str(store.home / 'controllers' / tool), 'version':{'commit':build['commit'], 'ref':build['tag']}})
+    store.put('settings', 'active-' + tool, ident)
+
+
+def test_guided_save_and_edit_from_live_workspace(dev_store, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+
+    store = dev_store
+    activate_pinned_tool(store, 'hybas', 'BACTOLOGIX_HYBAS_V2_SOURCE')
     sample = store.home / 'inputs/sample-A'
     reads = sample / 'raw/illumina'
     reads.mkdir(parents=True)
@@ -211,6 +237,12 @@ def test_guided_save_and_edit_from_live_workspace(dev_store, tmp_path):
         approve.click()
         expect(dialog.get_by_role('log')).to_contain_text('Saved settings for')
         updated, = store.all('runs')
+        exported, events = download_log(page, dialog, tmp_path)
+        assert 'turn aware off' in exported and run['id'] in exported
+        assert str(store.home) not in exported
+        assert any(e['event'] == 'route' for e in events)
+        assert any(e['event'] == 'plan_preview' for e in events)
+        assert any(e['event'] == 'approval' for e in events)
         assert updated['id'] == run['id']
         assert 'aware_mode: off' in updated['config'] or "aware_mode: 'off'" in updated['config']
         assert not store.jobs()
@@ -218,6 +250,106 @@ def test_guided_save_and_edit_from_live_workspace(dev_store, tmp_path):
         composer.fill('list samples')
         composer.press('Enter')
         expect(dialog.locator('.lucy-answer').last).to_contain_text('sample-A')
+        browser.close()
+
+
+def test_actions_rail_workflows_log_and_small_screen(dev_store, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+
+    dev_store.put('settings', 'lucy-chat-provider', 'offline')
+    with serve_workspace(tmp_path) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page, _ = open_lucy(browser, url)
+        dialog = page.get_by_role('dialog', name='Lucy', exact=True)
+        transcript = dialog.get_by_role('log')
+        rail = dialog.get_by_role('region', name='Actions', exact=True)
+        for name in ('Assembly', 'BaSIS', 'GeneScope', 'Command catalogue', 'Export log'):
+            expect(rail.get_by_role('button', name=name, exact=True)).to_be_visible()
+        expect(transcript.get_by_role('button')).to_have_count(0)
+        rb, lb = rail.bounding_box(), transcript.bounding_box()
+        assert rb['x'] >= lb['x'] + lb['width'] - 1
+
+        for name in ('BaSIS', 'GeneScope'):
+            rail.get_by_role('button', name=name, exact=True).click()
+            expect(transcript.locator('.lucy-answer').last).to_contain_text(name)
+            expect(transcript.locator('.lucy-answer').last).to_contain_text('Pipelines')
+            rail.get_by_role('button', name='Workflows', exact=True).click()
+            expect(rail.get_by_role('button', name='Assembly', exact=True)).to_be_visible()
+
+        # Keep the composer in view on a narrow screen while its action sheet is open.
+        page.set_viewport_size({'width': 390, 'height': 740})
+        toggle = dialog.get_by_role('button', name='Actions', exact=True)
+        expect(toggle).to_have_attribute('aria-expanded', 'false')
+        expect(rail).to_be_hidden()
+        composer = dialog.get_by_role('textbox', name='Message Lucy')
+        expect(composer).to_be_in_viewport()
+        transcript.evaluate('(node) => { node.scrollTop=node.scrollHeight; }')
+        toggle.focus()
+        toggle.press('Enter')
+        expect(toggle).to_have_attribute('aria-expanded', 'true')
+        expect(rail).to_be_visible()
+        assert transcript.evaluate('(node) => node.scrollHeight - node.scrollTop - node.clientHeight < 3')
+        expect(composer).to_be_in_viewport()
+        rb, cb = rail.bounding_box(), composer.bounding_box()
+        assert rb['x'] >= 0 and rb['x'] + rb['width'] <= 391
+        assert rb['y'] + rb['height'] <= cb['y'] + 1
+        assert rb['height'] <= 740 * .35 + 1
+        page.keyboard.press('Escape')
+        expect(rail).to_be_hidden()
+        expect(toggle).to_be_focused()
+
+        secret = 'sk-test-browser-export-9123456789abcdef'
+        composer.fill('Please check api_key=' + secret + ' at /home/private-account/inputs/sample.fastq')
+        composer.press('Enter')
+        expect(transcript.locator('.lucy-answer').last).to_contain_text('Enter your API key in Lucy settings')
+        toggle.click()
+        exported, events = download_log(page, dialog, tmp_path)
+        assert secret not in exported and 'private-account' not in exported
+        assert 'BaSIS' in exported and 'GeneScope' in exported
+        assert any(e['event'] == 'chat_turn' and e['message'] == '[Sensitive input omitted]' for e in events)
+        assert not dev_store.jobs() and not dev_store.all('runs')
+        browser.close()
+
+
+def test_downstream_sidebar_saves_both_reviewed_drafts(dev_store, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+
+    store = dev_store
+    activate_pinned_tool(store, 'basis', 'BACTOLOGIX_BASIS_SOURCE')
+    activate_pinned_tool(store, 'micpscope', 'BACTOLOGIX_MICPSCOPE_SOURCE')
+    store.put('settings', 'lucy-chat-provider', 'offline')
+    folder = store.home / 'inputs' / 'sample-B'
+    annotation = folder / 'annotation'
+    annotation.mkdir(parents=True)
+    for suffix in ('.faa', '.fna', '.gff'):
+        (annotation / ('sample-B' + suffix)).write_text('Software test fixture.\n')
+    register_sample(store, 'sample-B', str(folder), 'illumina_only')
+    with serve_workspace(tmp_path) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page, _ = open_lucy(browser, url)
+        dialog = page.get_by_role('dialog', name='Lucy', exact=True)
+        rail = dialog.get_by_role('region', name='Actions', exact=True)
+        transcript = dialog.get_by_role('log')
+        for position, (label, tool) in enumerate([('BaSIS', 'basis'), ('GeneScope', 'micpscope')]):
+            rail.get_by_role('button', name=label, exact=True).click()
+            rail.get_by_role('button', name='sample-B · registered annotation').click()
+            if tool == 'micpscope':
+                rail.get_by_role('button', name='Descriptors only').click()
+            approve = rail.get_by_role('button', name='Approve plan', exact=True)
+            expect(approve).to_be_visible()
+            expect(transcript.locator('.lucy-answer').last).to_contain_text(label)
+            assert len(store.all('runs')) == position
+            approve.click()
+            expect(rail.get_by_role('button', name='New ' + label + ' draft')).to_be_visible()
+            run, = [r for r in store.all('runs') if r['tool'] == tool]
+            assert run['sample']['id'] == 'sample-B'
+            expect(transcript.locator('.lucy-answer').last).to_contain_text(run['id'])
+            assert not store.jobs()
+            rail.get_by_role('button', name='Workflows', exact=True).click()
+        _, events = download_log(page, dialog, tmp_path)
+        previews = [e for e in events if e['event'] == 'plan_preview']
+        assert {s['args']['tool'] for e in previews for s in e['steps']} == {'basis', 'micpscope'}
+        assert sum(e['event'] == 'tool_result' for e in events) == 2
         browser.close()
 
 

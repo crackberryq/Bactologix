@@ -10,7 +10,7 @@ import re
 import subprocess
 import time
 
-from . import isolate_assistant, lucy_provider
+from . import isolate_assistant, lucy_provider, lucy_diagnostics
 
 
 PLAN = """You are Lucy. Interpret the latest Bactologix request from the recent conversation, including typos, ordinary language, pronouns and corrections. Return ONE JSON object:
@@ -402,6 +402,7 @@ def _ask(prompt, stage, schema):
     start = time.monotonic()
     with isolate_assistant.response_schema(schema):
         result, error = _infer(prompt, schema)
+    lucy_diagnostics.model_result(stage, error if error else result, time.monotonic() - start)
     observer = _OBSERVER.get()
     if observer:
         observer(stage, error if error else result, time.monotonic() - start)
@@ -987,6 +988,8 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
         prompt = _fit(header + '\nWORKSPACE REQUEST\n', data, settings)
         exposed = {src['id'] for src in data.get('manuals', [])}
         exposed.update(row['source_id'] for row in data.get('catalogue_matches', []))
+        lucy_diagnostics.event('catalogue_context', offered_tools=sorted(offered),
+                               source_ids=sorted(exposed), prompt_fits=prompt is not None)
         schema = _plan_schema(offered, options.get('fields', {}), records, sorted(exposed),
                               workspace_only=workspace_only, consulted=consulted, draft_status=draft_status)
         reply, error = _ask(prompt, 'intent' if attempt == 0 else 'research', schema)

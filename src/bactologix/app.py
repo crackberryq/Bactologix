@@ -116,11 +116,24 @@ def on_lucy_settings():
             if isinstance(event, dict):
                 event.pop("key", None)
 
+def on_lucy_log_export():
+    from bactologix import lucy_diagnostics
+    event = st.session_state["workspace-ui"].get("lucy_log_export")
+    if isinstance(event, dict):
+        try:
+            result = lucy_diagnostics.export(st.session_state, store, event)
+        except Exception:
+            result = {"id": event.get("id"), "error": "Lucy could not prepare the log. Try exporting again."}
+        if result is not None:
+            st.session_state["lucy-log-file"] = result
+
 
 response = st.session_state.get('ui-response') or {}
 workspace_state = display_snapshot(store, cached=bool(response.get('async_task') or response.get('lucy_pending')))
 if workspace_state is None:
     wait_for_workspace()
 workspace_component()(key="workspace-ui", data={"workspace": workspace_state, "response": st.session_state.get("ui-response"),
-                      "lucy_settings_result": st.session_state.get("lucy-settings-result")},
-                      on_action_change=on_action, on_lucy_settings_change=on_lucy_settings, width="stretch", height="content")
+                      "lucy_settings_result": st.session_state.get("lucy-settings-result"),
+                      "lucy_log_file": st.session_state.pop("lucy-log-file", None)},
+                      on_action_change=on_action, on_lucy_settings_change=on_lucy_settings,
+                      on_lucy_log_export_change=on_lucy_log_export, width="stretch", height="content")

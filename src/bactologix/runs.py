@@ -387,6 +387,38 @@ def basis_annotation_problem(directory, sample_id):
     return None
 
 
+def downstream_inputs(sample, tool):
+    """Resolve the original annotation and auxiliary files used by a downstream draft."""
+    original, sid = Path(sample['path']), sample['id']
+    links, inputs = [], []
+    if tool == "micpscope":
+        for suffix in (".faa", ".evidence.csv", ".gff", ".interpro.tsv", ".fna"):
+            source = original / "annotation" / (sid + suffix)
+            if suffix == ".fna" and sample.get("micp_handoff"):
+                source = original / "work/final/assembly.final.fasta"
+            if not source.is_file():
+                if suffix != ".faa":
+                    continue
+                raise ValueError("Missing protein FASTA: " + str(source))
+            links.append((sid + suffix, source))
+            inputs.append(source)
+    else:
+        issue = basis_annotation_problem(original, sid)
+        if issue:
+            raise ValueError(issue)
+        for extension in (*_BASIS_REQUIRED_ANNOTATIONS, '.gbk'):
+            source = original / 'annotation' / (sid + extension)
+            if extension == '.gbk' and not source.is_file():
+                continue
+            links.append((source.name, source))
+            inputs.append(source)
+        inputs.extend(p for p in (original / "metadata").glob("*") if p.is_file())
+        final = original / "work/final/assembly.final.fasta"
+        if final.is_file():
+            inputs.append(final)
+    return links, inputs
+
+
 def stage_inputs(sample, tool, destination):
     if sample.get("input_manifest"):
         if tool != "hybas":
@@ -411,35 +443,12 @@ def stage_inputs(sample, tool, destination):
             for file in files:
                 (output / file.name).symlink_to(file.resolve())
             inputs.extend(files)
-    elif tool == "micpscope":
-        output = destination / "annotation"
-        output.mkdir()
-        for suffix in (".faa", ".evidence.csv", ".gff", ".interpro.tsv", ".fna"):
-            source = original / "annotation" / (sid + suffix)
-            if suffix == ".fna" and sample.get("micp_handoff"):
-                source = original / "work/final/assembly.final.fasta"
-            if not source.is_file():
-                if suffix != ".faa":
-                    continue
-                raise ValueError("Missing protein FASTA: " + str(source))
-            (output / (sid + suffix)).symlink_to(source.resolve())
-            inputs.append(source)
     else:
-        issue = basis_annotation_problem(original, sid)
-        if issue:
-            raise ValueError(issue)
+        links, inputs = downstream_inputs(sample, tool)
         output = destination / "annotation"
         output.mkdir()
-        for extension in (*_BASIS_REQUIRED_ANNOTATIONS, '.gbk'):
-            source = original / 'annotation' / (sid + extension)
-            if extension == '.gbk' and not source.is_file():
-                continue
-            (output / source.name).symlink_to(source.resolve())
-            inputs.append(source)
-        inputs.extend(p for p in (original / "metadata").glob("*") if p.is_file())
-        final = original / "work/final/assembly.final.fasta"
-        if final.is_file():
-            inputs.append(final)
+        for name, source in links:
+            (output / name).symlink_to(source.resolve())
     return snapshot_files(inputs)
 
 
@@ -582,7 +591,7 @@ def freeze_config(cfg, tool, folder, frozen_manifest, cores, memory_mb):
 
 
 @mutation
-def create_run(store, tool, sample, config_text, cores=4, memory_mb=16000, parent=None, label=None, installation=None, expected_inputs=None, register=True, *, auto_swap=False, delivery_folder=None, sequence_step=None, receipt=None, register_input=False):
+def create_run(store, tool, sample, config_text, cores=4, memory_mb=16000, parent=None, label=None, installation=None, expected_inputs=None, register=True, *, auto_swap=False, delivery_folder=None, sequence_step=None, receipt=None, register_input=False, review_check=None):
     spec = PIPELINES[tool]
     install_id = installation or store.get("settings", "active-" + tool)
     installed = store.get("installs", install_id)
@@ -663,7 +672,7 @@ def create_run(store, tool, sample, config_text, cores=4, memory_mb=16000, paren
         (folder / "bactologix-run.json").write_text(json.dumps(run, indent=2) + "\n")
         if register:
             if receipt or register_input:
-                store.register_runs([run], receipt=receipt, sample=sample if register_input else None)
+                store.register_runs([run], receipt=receipt, sample=sample if register_input else None, review_check=review_check)
             else:
                 store.register_run(run)
         return run

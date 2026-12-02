@@ -4,10 +4,10 @@
     "src/bactologix/async_tasks.py": "d54b0f68935018fd88ffb121b3ffac56d1e683b27bd606c345f35d65a7d91d19",
     "src/bactologix/isolate_actions.py": "f082aaa4915a2e1e1210a9716eb2dc48edaa848f6735c668e2cbdf04cf1ff56a",
     "src/bactologix/ui/lucy_controls.js": "91dd7b827f3ccd11f1d775f51eb5a332a380b49229d50ba4204d995524169e76",
-    "src/bactologix/ui/lucy_flow.js": "ab42314956f2d72815843e3513f631c7abffdc175ed37439e9374a3ccee99173",
+    "src/bactologix/ui/lucy_flow.js": "5ba667441b943da45c1c3483f2bac46e99922d309589a570cbc0723e740e425d",
     "src/bactologix/ui/shell.html": "9e4b1b93e67fe24a9e4e5cac3a41257a1bc010e7de4e813d1819158fb0ba6029",
-    "src/bactologix/ui/workspace.js": "20e76b163e005b4f8366e29421f2f1c0295624bed454a84309fa2875fb31db7a",
-    "src/bactologix/ui_backend.py": "15146279cfea2043d51148990b5555cc6619848816ce75de3eade3da595e6224"
+    "src/bactologix/ui/workspace.js": "20848bb1585c4551b56af365f848bd66471f5540d0b98c69f9b0a58ed1eba349",
+    "src/bactologix/ui_backend.py": "3e21af71b23d4039cfcbca46cc4096502126c9544eb8f46634e25eaeed6bd2f2"
   },
   "coverage": [
     "Build-time discovery only. A listed entry does not authorize an operation or assert availability in this workspace.",
@@ -34,9 +34,9 @@
         "Sample registered."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:747",
-        "src/bactologix/ui_backend.py:748",
-        "src/bactologix/ui_backend.py:749"
+        "src/bactologix/ui_backend.py:749",
+        "src/bactologix/ui_backend.py:750",
+        "src/bactologix/ui_backend.py:751"
       ]
     },
     {
@@ -53,8 +53,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:591",
-        "src/bactologix/ui_backend.py:592"
+        "src/bactologix/ui_backend.py:593",
+        "src/bactologix/ui_backend.py:594"
       ]
     },
     {
@@ -69,8 +69,8 @@
         "tools"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:504",
-        "src/bactologix/ui_backend.py:505"
+        "src/bactologix/ui_backend.py:506",
+        "src/bactologix/ui_backend.py:507"
       ]
     },
     {
@@ -84,8 +84,8 @@
         "signature"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:983",
-        "src/bactologix/ui_backend.py:984"
+        "src/bactologix/ui_backend.py:985",
+        "src/bactologix/ui_backend.py:986"
       ]
     },
     {
@@ -94,9 +94,9 @@
         "setup_advice.apply"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:822",
         "src/bactologix/ui_backend.py:824",
-        "src/bactologix/ui_backend.py:825"
+        "src/bactologix/ui_backend.py:826",
+        "src/bactologix/ui_backend.py:827"
       ]
     },
     {
@@ -109,8 +109,8 @@
         "signature"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:815",
-        "src/bactologix/ui_backend.py:817"
+        "src/bactologix/ui_backend.py:817",
+        "src/bactologix/ui_backend.py:819"
       ]
     },
     {
@@ -124,8 +124,8 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:281",
-        "src/bactologix/ui_backend.py:756",
-        "src/bactologix/ui_backend.py:759"
+        "src/bactologix/ui_backend.py:758",
+        "src/bactologix/ui_backend.py:761"
       ]
     },
     {
@@ -134,8 +134,8 @@
         "isolate_assistant.handle"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:744",
-        "src/bactologix/ui_backend.py:746"
+        "src/bactologix/ui_backend.py:746",
+        "src/bactologix/ui_backend.py:748"
       ]
     },
     {
@@ -144,8 +144,8 @@
         "isolate_assistant.handle"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:744",
-        "src/bactologix/ui_backend.py:746"
+        "src/bactologix/ui_backend.py:746",
+        "src/bactologix/ui_backend.py:748"
       ]
     },
     {
@@ -159,8 +159,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:741",
-        "src/bactologix/ui_backend.py:743"
+        "src/bactologix/ui_backend.py:743",
+        "src/bactologix/ui_backend.py:745"
       ]
     },
     {
@@ -169,8 +169,8 @@
         "isolate_assistant.handle"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:744",
-        "src/bactologix/ui_backend.py:746"
+        "src/bactologix/ui_backend.py:746",
+        "src/bactologix/ui_backend.py:748"
       ]
     },
     {
@@ -188,10 +188,10 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:604",
-        "src/bactologix/ui_backend.py:605"
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
+        "src/bactologix/ui_backend.py:606",
+        "src/bactologix/ui_backend.py:607"
       ]
     },
     {
@@ -215,12 +215,12 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:608",
-        "src/bactologix/ui_backend.py:609",
         "src/bactologix/ui_backend.py:610",
         "src/bactologix/ui_backend.py:611",
         "src/bactologix/ui_backend.py:612",
-        "src/bactologix/ui_backend.py:616"
+        "src/bactologix/ui_backend.py:613",
+        "src/bactologix/ui_backend.py:614",
+        "src/bactologix/ui_backend.py:618"
       ]
     },
     {
@@ -242,11 +242,11 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:617",
-        "src/bactologix/ui_backend.py:618",
         "src/bactologix/ui_backend.py:619",
         "src/bactologix/ui_backend.py:620",
-        "src/bactologix/ui_backend.py:621"
+        "src/bactologix/ui_backend.py:621",
+        "src/bactologix/ui_backend.py:622",
+        "src/bactologix/ui_backend.py:623"
       ]
     },
     {
@@ -259,8 +259,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:606",
-        "src/bactologix/ui_backend.py:607"
+        "src/bactologix/ui_backend.py:608",
+        "src/bactologix/ui_backend.py:609"
       ]
     },
     {
@@ -282,14 +282,14 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:593",
-        "src/bactologix/ui_backend.py:594",
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
+        "src/bactologix/ui_backend.py:595",
         "src/bactologix/ui_backend.py:596",
         "src/bactologix/ui_backend.py:598",
-        "src/bactologix/ui_backend.py:599",
-        "src/bactologix/ui_backend.py:600"
+        "src/bactologix/ui_backend.py:600",
+        "src/bactologix/ui_backend.py:601",
+        "src/bactologix/ui_backend.py:602"
       ]
     },
     {
@@ -315,7 +315,7 @@
         "src/bactologix/ui_backend.py:349",
         "src/bactologix/ui_backend.py:354",
         "src/bactologix/ui_backend.py:355",
-        "src/bactologix/ui_backend.py:601"
+        "src/bactologix/ui_backend.py:603"
       ]
     },
     {
@@ -337,7 +337,7 @@
         "src/bactologix/ui_backend.py:322",
         "src/bactologix/ui_backend.py:354",
         "src/bactologix/ui_backend.py:355",
-        "src/bactologix/ui_backend.py:601"
+        "src/bactologix/ui_backend.py:603"
       ]
     },
     {
@@ -358,7 +358,7 @@
         "src/bactologix/ui_backend.py:328",
         "src/bactologix/ui_backend.py:354",
         "src/bactologix/ui_backend.py:355",
-        "src/bactologix/ui_backend.py:601"
+        "src/bactologix/ui_backend.py:603"
       ]
     },
     {
@@ -381,7 +381,7 @@
         "src/bactologix/ui_backend.py:349",
         "src/bactologix/ui_backend.py:354",
         "src/bactologix/ui_backend.py:355",
-        "src/bactologix/ui_backend.py:601"
+        "src/bactologix/ui_backend.py:603"
       ]
     },
     {
@@ -399,7 +399,7 @@
         "src/bactologix/ui_backend.py:319",
         "src/bactologix/ui_backend.py:354",
         "src/bactologix/ui_backend.py:355",
-        "src/bactologix/ui_backend.py:601"
+        "src/bactologix/ui_backend.py:603"
       ]
     },
     {
@@ -432,7 +432,7 @@
         "src/bactologix/ui_backend.py:342",
         "src/bactologix/ui_backend.py:354",
         "src/bactologix/ui_backend.py:355",
-        "src/bactologix/ui_backend.py:601"
+        "src/bactologix/ui_backend.py:603"
       ]
     },
     {
@@ -442,8 +442,8 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:696",
-        "src/bactologix/ui_backend.py:698"
+        "src/bactologix/ui_backend.py:698",
+        "src/bactologix/ui_backend.py:700"
       ]
     },
     {
@@ -460,11 +460,11 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:523",
-        "src/bactologix/ui_backend.py:524",
         "src/bactologix/ui_backend.py:525",
-        "src/bactologix/ui_backend.py:529",
-        "src/bactologix/ui_backend.py:530"
+        "src/bactologix/ui_backend.py:526",
+        "src/bactologix/ui_backend.py:527",
+        "src/bactologix/ui_backend.py:531",
+        "src/bactologix/ui_backend.py:532"
       ]
     },
     {
@@ -491,12 +491,12 @@
         "Database Builder queued. Progress and logs are in Jobs."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:625",
-        "src/bactologix/ui_backend.py:626",
         "src/bactologix/ui_backend.py:627",
         "src/bactologix/ui_backend.py:628",
+        "src/bactologix/ui_backend.py:629",
         "src/bactologix/ui_backend.py:630",
-        "src/bactologix/ui_backend.py:631"
+        "src/bactologix/ui_backend.py:632",
+        "src/bactologix/ui_backend.py:633"
       ]
     },
     {
@@ -517,15 +517,15 @@
         "Stop requested. The job log will be retained."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1106",
-        "src/bactologix/ui_backend.py:1109",
-        "src/bactologix/ui_backend.py:1113",
-        "src/bactologix/ui_backend.py:1114",
-        "src/bactologix/ui_backend.py:1117",
-        "src/bactologix/ui_backend.py:1118",
+        "src/bactologix/ui_backend.py:1108",
+        "src/bactologix/ui_backend.py:1111",
+        "src/bactologix/ui_backend.py:1115",
+        "src/bactologix/ui_backend.py:1116",
         "src/bactologix/ui_backend.py:1119",
-        "src/bactologix/ui_backend.py:1128",
-        "src/bactologix/ui_backend.py:1129"
+        "src/bactologix/ui_backend.py:1120",
+        "src/bactologix/ui_backend.py:1121",
+        "src/bactologix/ui_backend.py:1130",
+        "src/bactologix/ui_backend.py:1131"
       ]
     },
     {
@@ -534,8 +534,8 @@
         "token"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1204",
-        "src/bactologix/ui_backend.py:1206"
+        "src/bactologix/ui_backend.py:1206",
+        "src/bactologix/ui_backend.py:1208"
       ]
     },
     {
@@ -555,11 +555,11 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:660",
-        "src/bactologix/ui_backend.py:662"
+        "src/bactologix/ui_backend.py:662",
+        "src/bactologix/ui_backend.py:664"
       ]
     },
     {
@@ -575,11 +575,11 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:714",
-        "src/bactologix/ui_backend.py:715",
-        "src/bactologix/ui_backend.py:724",
+        "src/bactologix/ui_backend.py:716",
+        "src/bactologix/ui_backend.py:717",
         "src/bactologix/ui_backend.py:726",
-        "src/bactologix/ui_backend.py:727"
+        "src/bactologix/ui_backend.py:728",
+        "src/bactologix/ui_backend.py:729"
       ]
     },
     {
@@ -596,9 +596,9 @@
         "Checking update availability in the background."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:439",
-        "src/bactologix/ui_backend.py:452",
-        "src/bactologix/ui_backend.py:453"
+        "src/bactologix/ui_backend.py:441",
+        "src/bactologix/ui_backend.py:454",
+        "src/bactologix/ui_backend.py:455"
       ]
     },
     {
@@ -617,10 +617,10 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:474",
-        "src/bactologix/ui_backend.py:475",
         "src/bactologix/ui_backend.py:476",
-        "src/bactologix/ui_backend.py:477"
+        "src/bactologix/ui_backend.py:477",
+        "src/bactologix/ui_backend.py:478",
+        "src/bactologix/ui_backend.py:479"
       ]
     },
     {
@@ -630,10 +630,10 @@
         "notifications.panel"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:439",
-        "src/bactologix/ui_backend.py:447",
-        "src/bactologix/ui_backend.py:450",
-        "src/bactologix/ui_backend.py:451"
+        "src/bactologix/ui_backend.py:441",
+        "src/bactologix/ui_backend.py:449",
+        "src/bactologix/ui_backend.py:452",
+        "src/bactologix/ui_backend.py:453"
       ]
     },
     {
@@ -646,9 +646,9 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:435",
-        "src/bactologix/ui_backend.py:436",
-        "src/bactologix/ui_backend.py:438"
+        "src/bactologix/ui_backend.py:437",
+        "src/bactologix/ui_backend.py:438",
+        "src/bactologix/ui_backend.py:440"
       ]
     },
     {
@@ -657,16 +657,16 @@
         "notifications.clear"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:439",
-        "src/bactologix/ui_backend.py:443",
-        "src/bactologix/ui_backend.py:444"
+        "src/bactologix/ui_backend.py:441",
+        "src/bactologix/ui_backend.py:445",
+        "src/bactologix/ui_backend.py:446"
       ]
     },
     {
       "id": "clone",
       "sources": [
-        "src/bactologix/ui_backend.py:1043",
-        "src/bactologix/ui_backend.py:1044"
+        "src/bactologix/ui_backend.py:1045",
+        "src/bactologix/ui_backend.py:1046"
       ],
       "unavailable_reasons": [
         "Independent polishing clones have been replaced. Open a completed run and choose Create variant to reuse results."
@@ -682,9 +682,9 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:419",
-        "src/bactologix/ui_backend.py:422",
-        "src/bactologix/ui_backend.py:423"
+        "src/bactologix/ui_backend.py:421",
+        "src/bactologix/ui_backend.py:424",
+        "src/bactologix/ui_backend.py:425"
       ]
     },
     {
@@ -699,9 +699,9 @@
         "comparison"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:884",
-        "src/bactologix/ui_backend.py:885",
-        "src/bactologix/ui_backend.py:886"
+        "src/bactologix/ui_backend.py:886",
+        "src/bactologix/ui_backend.py:887",
+        "src/bactologix/ui_backend.py:888"
       ]
     },
     {
@@ -723,15 +723,15 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:674",
         "src/bactologix/ui_backend.py:676",
-        "src/bactologix/ui_backend.py:677",
-        "src/bactologix/ui_backend.py:681",
+        "src/bactologix/ui_backend.py:678",
+        "src/bactologix/ui_backend.py:679",
         "src/bactologix/ui_backend.py:683",
-        "src/bactologix/ui_backend.py:686",
-        "src/bactologix/ui_backend.py:687",
+        "src/bactologix/ui_backend.py:685",
         "src/bactologix/ui_backend.py:688",
-        "src/bactologix/ui_backend.py:689"
+        "src/bactologix/ui_backend.py:689",
+        "src/bactologix/ui_backend.py:690",
+        "src/bactologix/ui_backend.py:691"
       ]
     },
     {
@@ -758,13 +758,13 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:1000",
-        "src/bactologix/ui_backend.py:1001",
         "src/bactologix/ui_backend.py:1002",
-        "src/bactologix/ui_backend.py:1006",
-        "src/bactologix/ui_backend.py:1007",
+        "src/bactologix/ui_backend.py:1003",
+        "src/bactologix/ui_backend.py:1004",
         "src/bactologix/ui_backend.py:1008",
         "src/bactologix/ui_backend.py:1009",
-        "src/bactologix/ui_backend.py:998"
+        "src/bactologix/ui_backend.py:1010",
+        "src/bactologix/ui_backend.py:1011"
       ]
     },
     {
@@ -786,12 +786,12 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1013",
         "src/bactologix/ui_backend.py:1015",
-        "src/bactologix/ui_backend.py:1018",
-        "src/bactologix/ui_backend.py:1019",
+        "src/bactologix/ui_backend.py:1017",
         "src/bactologix/ui_backend.py:1020",
-        "src/bactologix/ui_backend.py:1021"
+        "src/bactologix/ui_backend.py:1021",
+        "src/bactologix/ui_backend.py:1022",
+        "src/bactologix/ui_backend.py:1023"
       ]
     },
     {
@@ -813,12 +813,12 @@
         "Sequence removed. Runs and results are available in their original locations."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:854",
-        "src/bactologix/ui_backend.py:866",
-        "src/bactologix/ui_backend.py:867",
+        "src/bactologix/ui_backend.py:856",
+        "src/bactologix/ui_backend.py:868",
         "src/bactologix/ui_backend.py:869",
         "src/bactologix/ui_backend.py:871",
-        "src/bactologix/ui_backend.py:872"
+        "src/bactologix/ui_backend.py:873",
+        "src/bactologix/ui_backend.py:874"
       ]
     },
     {
@@ -836,10 +836,10 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:965",
         "src/bactologix/ui_backend.py:967",
-        "src/bactologix/ui_backend.py:970",
-        "src/bactologix/ui_backend.py:971"
+        "src/bactologix/ui_backend.py:969",
+        "src/bactologix/ui_backend.py:972",
+        "src/bactologix/ui_backend.py:973"
       ]
     },
     {
@@ -854,13 +854,13 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:843",
         "src/bactologix/ui_backend.py:845",
-        "src/bactologix/ui_backend.py:846",
         "src/bactologix/ui_backend.py:847",
+        "src/bactologix/ui_backend.py:848",
         "src/bactologix/ui_backend.py:849",
-        "src/bactologix/ui_backend.py:852",
-        "src/bactologix/ui_backend.py:853"
+        "src/bactologix/ui_backend.py:851",
+        "src/bactologix/ui_backend.py:854",
+        "src/bactologix/ui_backend.py:855"
       ]
     },
     {
@@ -885,10 +885,10 @@
         "Created a reviewed follow-up draft. Check its native dry-run before execution."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1045",
-        "src/bactologix/ui_backend.py:1046",
         "src/bactologix/ui_backend.py:1047",
-        "src/bactologix/ui_backend.py:1048"
+        "src/bactologix/ui_backend.py:1048",
+        "src/bactologix/ui_backend.py:1049",
+        "src/bactologix/ui_backend.py:1050"
       ]
     },
     {
@@ -918,25 +918,25 @@
       "sources": [
         "src/bactologix/ui_backend.py:274",
         "src/bactologix/ui_backend.py:281",
-        "src/bactologix/ui_backend.py:363",
-        "src/bactologix/ui_backend.py:364",
-        "src/bactologix/ui_backend.py:368",
-        "src/bactologix/ui_backend.py:369",
+        "src/bactologix/ui_backend.py:365",
+        "src/bactologix/ui_backend.py:366",
+        "src/bactologix/ui_backend.py:370",
         "src/bactologix/ui_backend.py:371",
-        "src/bactologix/ui_backend.py:378",
-        "src/bactologix/ui_backend.py:379",
+        "src/bactologix/ui_backend.py:373",
         "src/bactologix/ui_backend.py:380",
-        "src/bactologix/ui_backend.py:383",
-        "src/bactologix/ui_backend.py:384",
+        "src/bactologix/ui_backend.py:381",
+        "src/bactologix/ui_backend.py:382",
         "src/bactologix/ui_backend.py:385",
         "src/bactologix/ui_backend.py:386",
         "src/bactologix/ui_backend.py:387",
         "src/bactologix/ui_backend.py:388",
+        "src/bactologix/ui_backend.py:389",
         "src/bactologix/ui_backend.py:390",
         "src/bactologix/ui_backend.py:392",
-        "src/bactologix/ui_backend.py:396",
-        "src/bactologix/ui_backend.py:873",
-        "src/bactologix/ui_backend.py:876"
+        "src/bactologix/ui_backend.py:394",
+        "src/bactologix/ui_backend.py:398",
+        "src/bactologix/ui_backend.py:875",
+        "src/bactologix/ui_backend.py:878"
       ]
     },
     {
@@ -956,11 +956,11 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:549",
-        "src/bactologix/ui_backend.py:551"
+        "src/bactologix/ui_backend.py:551",
+        "src/bactologix/ui_backend.py:553"
       ]
     },
     {
@@ -988,11 +988,11 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:553",
         "src/bactologix/ui_backend.py:555",
-        "src/bactologix/ui_backend.py:556",
         "src/bactologix/ui_backend.py:557",
-        "src/bactologix/ui_backend.py:558"
+        "src/bactologix/ui_backend.py:558",
+        "src/bactologix/ui_backend.py:559",
+        "src/bactologix/ui_backend.py:560"
       ]
     },
     {
@@ -1005,8 +1005,8 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:769",
-        "src/bactologix/ui_backend.py:770"
+        "src/bactologix/ui_backend.py:771",
+        "src/bactologix/ui_backend.py:772"
       ]
     },
     {
@@ -1022,9 +1022,9 @@
         "Hardware detection refreshed."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:497",
-        "src/bactologix/ui_backend.py:498",
-        "src/bactologix/ui_backend.py:499"
+        "src/bactologix/ui_backend.py:499",
+        "src/bactologix/ui_backend.py:500",
+        "src/bactologix/ui_backend.py:501"
       ]
     },
     {
@@ -1034,8 +1034,8 @@
         "local_envs"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:668",
-        "src/bactologix/ui_backend.py:669"
+        "src/bactologix/ui_backend.py:670",
+        "src/bactologix/ui_backend.py:671"
       ]
     },
     {
@@ -1050,8 +1050,8 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:670",
-        "src/bactologix/ui_backend.py:671"
+        "src/bactologix/ui_backend.py:672",
+        "src/bactologix/ui_backend.py:673"
       ]
     },
     {
@@ -1067,9 +1067,9 @@
         "comparison"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:884",
-        "src/bactologix/ui_backend.py:885",
-        "src/bactologix/ui_backend.py:886"
+        "src/bactologix/ui_backend.py:886",
+        "src/bactologix/ui_backend.py:887",
+        "src/bactologix/ui_backend.py:888"
       ]
     },
     {
@@ -1084,9 +1084,9 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:889",
-        "src/bactologix/ui_backend.py:890",
-        "src/bactologix/ui_backend.py:891"
+        "src/bactologix/ui_backend.py:891",
+        "src/bactologix/ui_backend.py:892",
+        "src/bactologix/ui_backend.py:893"
       ]
     },
     {
@@ -1111,11 +1111,11 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:632",
-        "src/bactologix/ui_backend.py:633",
         "src/bactologix/ui_backend.py:634",
         "src/bactologix/ui_backend.py:635",
-        "src/bactologix/ui_backend.py:636"
+        "src/bactologix/ui_backend.py:636",
+        "src/bactologix/ui_backend.py:637",
+        "src/bactologix/ui_backend.py:638"
       ]
     },
     {
@@ -1138,8 +1138,8 @@
         "src/bactologix/isolate_actions.py:167",
         "src/bactologix/isolate_actions.py:171",
         "src/bactologix/isolate_actions.py:178",
-        "src/bactologix/ui_backend.py:461",
-        "src/bactologix/ui_backend.py:462"
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
       ]
     },
     {
@@ -1157,11 +1157,11 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1141",
-        "src/bactologix/ui_backend.py:1142",
-        "src/bactologix/ui_backend.py:1145",
-        "src/bactologix/ui_backend.py:1146",
-        "src/bactologix/ui_backend.py:1149"
+        "src/bactologix/ui_backend.py:1143",
+        "src/bactologix/ui_backend.py:1144",
+        "src/bactologix/ui_backend.py:1147",
+        "src/bactologix/ui_backend.py:1148",
+        "src/bactologix/ui_backend.py:1151"
       ]
     },
     {
@@ -1178,8 +1178,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:978",
-        "src/bactologix/ui_backend.py:979"
+        "src/bactologix/ui_backend.py:980",
+        "src/bactologix/ui_backend.py:981"
       ]
     },
     {
@@ -1196,8 +1196,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1139",
-        "src/bactologix/ui_backend.py:1140"
+        "src/bactologix/ui_backend.py:1141",
+        "src/bactologix/ui_backend.py:1142"
       ]
     },
     {
@@ -1215,8 +1215,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:954",
-        "src/bactologix/ui_backend.py:955"
+        "src/bactologix/ui_backend.py:956",
+        "src/bactologix/ui_backend.py:957"
       ]
     },
     {
@@ -1229,8 +1229,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:921",
-        "src/bactologix/ui_backend.py:922"
+        "src/bactologix/ui_backend.py:923",
+        "src/bactologix/ui_backend.py:924"
       ]
     },
     {
@@ -1248,8 +1248,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1137",
-        "src/bactologix/ui_backend.py:1138"
+        "src/bactologix/ui_backend.py:1139",
+        "src/bactologix/ui_backend.py:1140"
       ]
     },
     {
@@ -1265,8 +1265,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:484",
-        "src/bactologix/ui_backend.py:485"
+        "src/bactologix/ui_backend.py:486",
+        "src/bactologix/ui_backend.py:487"
       ]
     },
     {
@@ -1283,13 +1283,13 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:800",
-        "src/bactologix/ui_backend.py:801",
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
         "src/bactologix/ui_backend.py:802",
+        "src/bactologix/ui_backend.py:803",
         "src/bactologix/ui_backend.py:804",
-        "src/bactologix/ui_backend.py:806"
+        "src/bactologix/ui_backend.py:806",
+        "src/bactologix/ui_backend.py:808"
       ]
     },
     {
@@ -1308,10 +1308,10 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:854",
-        "src/bactologix/ui_backend.py:863",
-        "src/bactologix/ui_backend.py:864",
-        "src/bactologix/ui_backend.py:872"
+        "src/bactologix/ui_backend.py:856",
+        "src/bactologix/ui_backend.py:865",
+        "src/bactologix/ui_backend.py:866",
+        "src/bactologix/ui_backend.py:874"
       ]
     },
     {
@@ -1329,12 +1329,12 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:771",
         "src/bactologix/ui_backend.py:773",
         "src/bactologix/ui_backend.py:775",
         "src/bactologix/ui_backend.py:777",
-        "src/bactologix/ui_backend.py:781",
-        "src/bactologix/ui_backend.py:798"
+        "src/bactologix/ui_backend.py:779",
+        "src/bactologix/ui_backend.py:783",
+        "src/bactologix/ui_backend.py:800"
       ]
     },
     {
@@ -1346,8 +1346,8 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:973",
-        "src/bactologix/ui_backend.py:975"
+        "src/bactologix/ui_backend.py:975",
+        "src/bactologix/ui_backend.py:977"
       ]
     },
     {
@@ -1370,10 +1370,10 @@
         "Cleanup queued. Follow it in Jobs & progress and find the receipt in Storage."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:913",
-        "src/bactologix/ui_backend.py:914",
         "src/bactologix/ui_backend.py:915",
-        "src/bactologix/ui_backend.py:916"
+        "src/bactologix/ui_backend.py:916",
+        "src/bactologix/ui_backend.py:917",
+        "src/bactologix/ui_backend.py:918"
       ]
     },
     {
@@ -1394,10 +1394,10 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:544",
         "src/bactologix/ui_backend.py:546",
-        "src/bactologix/ui_backend.py:547",
-        "src/bactologix/ui_backend.py:548"
+        "src/bactologix/ui_backend.py:548",
+        "src/bactologix/ui_backend.py:549",
+        "src/bactologix/ui_backend.py:550"
       ]
     },
     {
@@ -1415,10 +1415,10 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:540",
-        "src/bactologix/ui_backend.py:542"
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
+        "src/bactologix/ui_backend.py:542",
+        "src/bactologix/ui_backend.py:544"
       ]
     },
     {
@@ -1438,11 +1438,11 @@
         "Created a new draft."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1065",
-        "src/bactologix/ui_backend.py:1066",
-        "src/bactologix/ui_backend.py:1069",
-        "src/bactologix/ui_backend.py:1072",
-        "src/bactologix/ui_backend.py:1073"
+        "src/bactologix/ui_backend.py:1067",
+        "src/bactologix/ui_backend.py:1068",
+        "src/bactologix/ui_backend.py:1071",
+        "src/bactologix/ui_backend.py:1074",
+        "src/bactologix/ui_backend.py:1075"
       ]
     },
     {
@@ -1464,11 +1464,11 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:1000",
-        "src/bactologix/ui_backend.py:1001",
         "src/bactologix/ui_backend.py:1002",
-        "src/bactologix/ui_backend.py:1010",
-        "src/bactologix/ui_backend.py:1011",
-        "src/bactologix/ui_backend.py:998"
+        "src/bactologix/ui_backend.py:1003",
+        "src/bactologix/ui_backend.py:1004",
+        "src/bactologix/ui_backend.py:1012",
+        "src/bactologix/ui_backend.py:1013"
       ]
     },
     {
@@ -1485,9 +1485,9 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:728",
-        "src/bactologix/ui_backend.py:732",
-        "src/bactologix/ui_backend.py:733"
+        "src/bactologix/ui_backend.py:730",
+        "src/bactologix/ui_backend.py:734",
+        "src/bactologix/ui_backend.py:735"
       ]
     },
     {
@@ -1504,10 +1504,10 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:763",
-        "src/bactologix/ui_backend.py:764",
-        "src/bactologix/ui_backend.py:767",
-        "src/bactologix/ui_backend.py:768"
+        "src/bactologix/ui_backend.py:765",
+        "src/bactologix/ui_backend.py:766",
+        "src/bactologix/ui_backend.py:769",
+        "src/bactologix/ui_backend.py:770"
       ]
     },
     {
@@ -1523,11 +1523,11 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:896",
-        "src/bactologix/ui_backend.py:897",
+        "src/bactologix/ui_backend.py:898",
         "src/bactologix/ui_backend.py:899",
         "src/bactologix/ui_backend.py:901",
-        "src/bactologix/ui_backend.py:902"
+        "src/bactologix/ui_backend.py:903",
+        "src/bactologix/ui_backend.py:904"
       ]
     },
     {
@@ -1540,8 +1540,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:887",
-        "src/bactologix/ui_backend.py:888"
+        "src/bactologix/ui_backend.py:889",
+        "src/bactologix/ui_backend.py:890"
       ]
     },
     {
@@ -1557,9 +1557,9 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:771",
         "src/bactologix/ui_backend.py:773",
-        "src/bactologix/ui_backend.py:798"
+        "src/bactologix/ui_backend.py:775",
+        "src/bactologix/ui_backend.py:800"
       ]
     },
     {
@@ -1572,8 +1572,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:412",
-        "src/bactologix/ui_backend.py:417"
+        "src/bactologix/ui_backend.py:414",
+        "src/bactologix/ui_backend.py:419"
       ]
     },
     {
@@ -1592,10 +1592,10 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1013",
         "src/bactologix/ui_backend.py:1015",
-        "src/bactologix/ui_backend.py:1016",
-        "src/bactologix/ui_backend.py:1017"
+        "src/bactologix/ui_backend.py:1017",
+        "src/bactologix/ui_backend.py:1018",
+        "src/bactologix/ui_backend.py:1019"
       ]
     },
     {
@@ -1610,8 +1610,8 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:672",
-        "src/bactologix/ui_backend.py:673"
+        "src/bactologix/ui_backend.py:674",
+        "src/bactologix/ui_backend.py:675"
       ]
     },
     {
@@ -1627,8 +1627,8 @@
         "methods"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:976",
-        "src/bactologix/ui_backend.py:977"
+        "src/bactologix/ui_backend.py:978",
+        "src/bactologix/ui_backend.py:979"
       ]
     },
     {
@@ -1647,10 +1647,10 @@
         "output_files"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:925",
         "src/bactologix/ui_backend.py:927",
-        "src/bactologix/ui_backend.py:928",
-        "src/bactologix/ui_backend.py:929"
+        "src/bactologix/ui_backend.py:929",
+        "src/bactologix/ui_backend.py:930",
+        "src/bactologix/ui_backend.py:931"
       ]
     },
     {
@@ -1666,9 +1666,9 @@
         "results"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1212",
-        "src/bactologix/ui_backend.py:923",
-        "src/bactologix/ui_backend.py:924"
+        "src/bactologix/ui_backend.py:1214",
+        "src/bactologix/ui_backend.py:925",
+        "src/bactologix/ui_backend.py:926"
       ]
     },
     {
@@ -1677,9 +1677,9 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1212",
-        "src/bactologix/ui_backend.py:882",
-        "src/bactologix/ui_backend.py:883"
+        "src/bactologix/ui_backend.py:1214",
+        "src/bactologix/ui_backend.py:884",
+        "src/bactologix/ui_backend.py:885"
       ]
     },
     {
@@ -1692,8 +1692,8 @@
         "setup_advice"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:822",
-        "src/bactologix/ui_backend.py:826"
+        "src/bactologix/ui_backend.py:824",
+        "src/bactologix/ui_backend.py:828"
       ]
     },
     {
@@ -1708,10 +1708,10 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:892",
-        "src/bactologix/ui_backend.py:893"
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
+        "src/bactologix/ui_backend.py:894",
+        "src/bactologix/ui_backend.py:895"
       ]
     },
     {
@@ -1726,10 +1726,10 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:894",
-        "src/bactologix/ui_backend.py:895"
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
+        "src/bactologix/ui_backend.py:896",
+        "src/bactologix/ui_backend.py:897"
       ]
     },
     {
@@ -1745,8 +1745,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:904",
-        "src/bactologix/ui_backend.py:905"
+        "src/bactologix/ui_backend.py:906",
+        "src/bactologix/ui_backend.py:907"
       ]
     },
     {
@@ -1759,8 +1759,8 @@
         "unlock_plan"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:991",
-        "src/bactologix/ui_backend.py:993"
+        "src/bactologix/ui_backend.py:993",
+        "src/bactologix/ui_backend.py:995"
       ]
     },
     {
@@ -1776,9 +1776,9 @@
         "workstation_check"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1212",
-        "src/bactologix/ui_backend.py:478",
-        "src/bactologix/ui_backend.py:479"
+        "src/bactologix/ui_backend.py:1214",
+        "src/bactologix/ui_backend.py:480",
+        "src/bactologix/ui_backend.py:481"
       ]
     },
     {
@@ -1797,10 +1797,10 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:707",
         "src/bactologix/ui_backend.py:709",
-        "src/bactologix/ui_backend.py:712",
-        "src/bactologix/ui_backend.py:713"
+        "src/bactologix/ui_backend.py:711",
+        "src/bactologix/ui_backend.py:714",
+        "src/bactologix/ui_backend.py:715"
       ]
     },
     {
@@ -1822,8 +1822,8 @@
         "src/bactologix/isolate_actions.py:117",
         "src/bactologix/isolate_actions.py:118",
         "src/bactologix/isolate_actions.py:119",
-        "src/bactologix/ui_backend.py:461",
-        "src/bactologix/ui_backend.py:462"
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
       ]
     },
     {
@@ -1845,9 +1845,9 @@
         "src/bactologix/isolate_actions.py:155",
         "src/bactologix/isolate_actions.py:157",
         "src/bactologix/isolate_actions.py:158",
-        "src/bactologix/ui_backend.py:1212",
-        "src/bactologix/ui_backend.py:461",
-        "src/bactologix/ui_backend.py:462"
+        "src/bactologix/ui_backend.py:1214",
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
       ]
     },
     {
@@ -1865,12 +1865,12 @@
         "log"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1141",
-        "src/bactologix/ui_backend.py:1142",
-        "src/bactologix/ui_backend.py:1145",
-        "src/bactologix/ui_backend.py:1156",
-        "src/bactologix/ui_backend.py:1157",
-        "src/bactologix/ui_backend.py:1212"
+        "src/bactologix/ui_backend.py:1143",
+        "src/bactologix/ui_backend.py:1144",
+        "src/bactologix/ui_backend.py:1147",
+        "src/bactologix/ui_backend.py:1158",
+        "src/bactologix/ui_backend.py:1159",
+        "src/bactologix/ui_backend.py:1214"
       ]
     },
     {
@@ -1887,11 +1887,11 @@
         "usage"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1130",
-        "src/bactologix/ui_backend.py:1131",
+        "src/bactologix/ui_backend.py:1132",
         "src/bactologix/ui_backend.py:1133",
-        "src/bactologix/ui_backend.py:1134",
-        "src/bactologix/ui_backend.py:1212"
+        "src/bactologix/ui_backend.py:1135",
+        "src/bactologix/ui_backend.py:1136",
+        "src/bactologix/ui_backend.py:1214"
       ]
     },
     {
@@ -1909,8 +1909,8 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:658",
-        "src/bactologix/ui_backend.py:659"
+        "src/bactologix/ui_backend.py:660",
+        "src/bactologix/ui_backend.py:661"
       ]
     },
     {
@@ -1923,13 +1923,13 @@
         "lucy_tasks.handle"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1199",
         "src/bactologix/ui_backend.py:1201",
-        "src/bactologix/ui_backend.py:734",
+        "src/bactologix/ui_backend.py:1203",
         "src/bactologix/ui_backend.py:736",
         "src/bactologix/ui_backend.py:738",
-        "src/bactologix/ui_backend.py:739",
-        "src/bactologix/ui_backend.py:740"
+        "src/bactologix/ui_backend.py:740",
+        "src/bactologix/ui_backend.py:741",
+        "src/bactologix/ui_backend.py:742"
       ]
     },
     {
@@ -1938,8 +1938,8 @@
         "lucy_tasks.handle"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1199",
-        "src/bactologix/ui_backend.py:1201"
+        "src/bactologix/ui_backend.py:1201",
+        "src/bactologix/ui_backend.py:1203"
       ]
     },
     {
@@ -1960,10 +1960,10 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:576",
-        "src/bactologix/ui_backend.py:577",
         "src/bactologix/ui_backend.py:578",
-        "src/bactologix/ui_backend.py:579"
+        "src/bactologix/ui_backend.py:579",
+        "src/bactologix/ui_backend.py:580",
+        "src/bactologix/ui_backend.py:581"
       ]
     },
     {
@@ -1972,9 +1972,9 @@
         "notifications.mark_read"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:439",
         "src/bactologix/ui_backend.py:441",
-        "src/bactologix/ui_backend.py:442"
+        "src/bactologix/ui_backend.py:443",
+        "src/bactologix/ui_backend.py:444"
       ]
     },
     {
@@ -1990,9 +1990,9 @@
         "Created GeneScope draft with HybAs inputs and a pinned reference database."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1061",
         "src/bactologix/ui_backend.py:1063",
-        "src/bactologix/ui_backend.py:1064"
+        "src/bactologix/ui_backend.py:1065",
+        "src/bactologix/ui_backend.py:1066"
       ]
     },
     {
@@ -2010,8 +2010,8 @@
         "workstation_check"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:480",
-        "src/bactologix/ui_backend.py:481"
+        "src/bactologix/ui_backend.py:482",
+        "src/bactologix/ui_backend.py:483"
       ]
     },
     {
@@ -2032,8 +2032,8 @@
         "src/bactologix/isolate_actions.py:159",
         "src/bactologix/isolate_actions.py:160",
         "src/bactologix/isolate_actions.py:165",
-        "src/bactologix/ui_backend.py:461",
-        "src/bactologix/ui_backend.py:462"
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
       ]
     },
     {
@@ -2062,8 +2062,8 @@
         "src/bactologix/isolate_actions.py:130",
         "src/bactologix/isolate_actions.py:131",
         "src/bactologix/isolate_actions.py:143",
-        "src/bactologix/ui_backend.py:461",
-        "src/bactologix/ui_backend.py:462"
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
       ]
     },
     {
@@ -2080,10 +2080,10 @@
         "Requested your local browser."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1165",
-        "src/bactologix/ui_backend.py:1166",
+        "src/bactologix/ui_backend.py:1167",
         "src/bactologix/ui_backend.py:1168",
-        "src/bactologix/ui_backend.py:1170"
+        "src/bactologix/ui_backend.py:1170",
+        "src/bactologix/ui_backend.py:1172"
       ]
     },
     {
@@ -2101,9 +2101,9 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:925",
-        "src/bactologix/ui_backend.py:931",
-        "src/bactologix/ui_backend.py:933"
+        "src/bactologix/ui_backend.py:927",
+        "src/bactologix/ui_backend.py:933",
+        "src/bactologix/ui_backend.py:935"
       ]
     },
     {
@@ -2121,12 +2121,12 @@
         "report"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1165",
-        "src/bactologix/ui_backend.py:1166",
-        "src/bactologix/ui_backend.py:1174",
+        "src/bactologix/ui_backend.py:1167",
+        "src/bactologix/ui_backend.py:1168",
         "src/bactologix/ui_backend.py:1176",
-        "src/bactologix/ui_backend.py:1177",
-        "src/bactologix/ui_backend.py:1178"
+        "src/bactologix/ui_backend.py:1178",
+        "src/bactologix/ui_backend.py:1179",
+        "src/bactologix/ui_backend.py:1180"
       ]
     },
     {
@@ -2143,12 +2143,12 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:934",
         "src/bactologix/ui_backend.py:936",
-        "src/bactologix/ui_backend.py:937",
         "src/bactologix/ui_backend.py:938",
-        "src/bactologix/ui_backend.py:942",
-        "src/bactologix/ui_backend.py:944"
+        "src/bactologix/ui_backend.py:939",
+        "src/bactologix/ui_backend.py:940",
+        "src/bactologix/ui_backend.py:944",
+        "src/bactologix/ui_backend.py:946"
       ]
     },
     {
@@ -2168,13 +2168,13 @@
         "report"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:945",
-        "src/bactologix/ui_backend.py:946",
         "src/bactologix/ui_backend.py:947",
-        "src/bactologix/ui_backend.py:950",
-        "src/bactologix/ui_backend.py:951",
+        "src/bactologix/ui_backend.py:948",
+        "src/bactologix/ui_backend.py:949",
         "src/bactologix/ui_backend.py:952",
-        "src/bactologix/ui_backend.py:953"
+        "src/bactologix/ui_backend.py:953",
+        "src/bactologix/ui_backend.py:954",
+        "src/bactologix/ui_backend.py:955"
       ]
     },
     {
@@ -2187,8 +2187,8 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:956",
-        "src/bactologix/ui_backend.py:963"
+        "src/bactologix/ui_backend.py:958",
+        "src/bactologix/ui_backend.py:965"
       ]
     },
     {
@@ -2200,10 +2200,10 @@
         "token"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1204",
         "src/bactologix/ui_backend.py:1206",
-        "src/bactologix/ui_backend.py:1207",
-        "src/bactologix/ui_backend.py:1210"
+        "src/bactologix/ui_backend.py:1208",
+        "src/bactologix/ui_backend.py:1209",
+        "src/bactologix/ui_backend.py:1212"
       ]
     },
     {
@@ -2223,11 +2223,11 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:1000",
-        "src/bactologix/ui_backend.py:1001",
         "src/bactologix/ui_backend.py:1002",
         "src/bactologix/ui_backend.py:1003",
         "src/bactologix/ui_backend.py:1004",
-        "src/bactologix/ui_backend.py:998"
+        "src/bactologix/ui_backend.py:1005",
+        "src/bactologix/ui_backend.py:1006"
       ]
     },
     {
@@ -2251,8 +2251,8 @@
         "src/bactologix/isolate_actions.py:145",
         "src/bactologix/isolate_actions.py:148",
         "src/bactologix/isolate_actions.py:149",
-        "src/bactologix/ui_backend.py:461",
-        "src/bactologix/ui_backend.py:462"
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
       ]
     },
     {
@@ -2268,9 +2268,9 @@
         "manifest_import"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:728",
         "src/bactologix/ui_backend.py:730",
-        "src/bactologix/ui_backend.py:731"
+        "src/bactologix/ui_backend.py:732",
+        "src/bactologix/ui_backend.py:733"
       ]
     },
     {
@@ -2287,8 +2287,8 @@
         "refresh_plan"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:486",
-        "src/bactologix/ui_backend.py:488"
+        "src/bactologix/ui_backend.py:488",
+        "src/bactologix/ui_backend.py:490"
       ]
     },
     {
@@ -2304,10 +2304,10 @@
         "result_delivery"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:965",
         "src/bactologix/ui_backend.py:967",
-        "src/bactologix/ui_backend.py:968",
-        "src/bactologix/ui_backend.py:969"
+        "src/bactologix/ui_backend.py:969",
+        "src/bactologix/ui_backend.py:970",
+        "src/bactologix/ui_backend.py:971"
       ]
     },
     {
@@ -2323,8 +2323,8 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:981",
-        "src/bactologix/ui_backend.py:982"
+        "src/bactologix/ui_backend.py:983",
+        "src/bactologix/ui_backend.py:984"
       ]
     },
     {
@@ -2340,8 +2340,8 @@
         "sample_import"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:761",
-        "src/bactologix/ui_backend.py:762"
+        "src/bactologix/ui_backend.py:763",
+        "src/bactologix/ui_backend.py:764"
       ]
     },
     {
@@ -2361,13 +2361,13 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:906",
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
         "src/bactologix/ui_backend.py:908",
-        "src/bactologix/ui_backend.py:909",
+        "src/bactologix/ui_backend.py:910",
         "src/bactologix/ui_backend.py:911",
-        "src/bactologix/ui_backend.py:912"
+        "src/bactologix/ui_backend.py:913",
+        "src/bactologix/ui_backend.py:914"
       ]
     },
     {
@@ -2383,8 +2383,8 @@
         "uninstall_plan"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:587",
-        "src/bactologix/ui_backend.py:588"
+        "src/bactologix/ui_backend.py:589",
+        "src/bactologix/ui_backend.py:590"
       ]
     },
     {
@@ -2400,8 +2400,8 @@
         "resource_repair"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:812",
-        "src/bactologix/ui_backend.py:814"
+        "src/bactologix/ui_backend.py:814",
+        "src/bactologix/ui_backend.py:816"
       ]
     },
     {
@@ -2421,11 +2421,11 @@
         "Queue change saved, but the worker could not start. Use Start / recover queue to retry."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1078",
-        "src/bactologix/ui_backend.py:1079",
         "src/bactologix/ui_backend.py:1080",
-        "src/bactologix/ui_backend.py:1084",
-        "src/bactologix/ui_backend.py:1091"
+        "src/bactologix/ui_backend.py:1081",
+        "src/bactologix/ui_backend.py:1082",
+        "src/bactologix/ui_backend.py:1086",
+        "src/bactologix/ui_backend.py:1093"
       ]
     },
     {
@@ -2441,10 +2441,10 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:424",
-        "src/bactologix/ui_backend.py:425",
-        "src/bactologix/ui_backend.py:429",
-        "src/bactologix/ui_backend.py:434"
+        "src/bactologix/ui_backend.py:426",
+        "src/bactologix/ui_backend.py:427",
+        "src/bactologix/ui_backend.py:431",
+        "src/bactologix/ui_backend.py:436"
       ]
     },
     {
@@ -2468,18 +2468,18 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:559",
         "src/bactologix/ui_backend.py:561",
-        "src/bactologix/ui_backend.py:562",
         "src/bactologix/ui_backend.py:563",
         "src/bactologix/ui_backend.py:564",
-        "src/bactologix/ui_backend.py:567",
-        "src/bactologix/ui_backend.py:573",
-        "src/bactologix/ui_backend.py:574",
-        "src/bactologix/ui_backend.py:575"
+        "src/bactologix/ui_backend.py:565",
+        "src/bactologix/ui_backend.py:566",
+        "src/bactologix/ui_backend.py:569",
+        "src/bactologix/ui_backend.py:575",
+        "src/bactologix/ui_backend.py:576",
+        "src/bactologix/ui_backend.py:577"
       ]
     },
     {
@@ -2491,14 +2491,14 @@
         "Worker requested; active jobs retain their lock. Pauses and holds remain in effect. Recovered interruptions pause the queue for review."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1092",
-        "src/bactologix/ui_backend.py:1094"
+        "src/bactologix/ui_backend.py:1094",
+        "src/bactologix/ui_backend.py:1096"
       ]
     },
     {
       "id": "refresh",
       "sources": [
-        "src/bactologix/ui_backend.py:495"
+        "src/bactologix/ui_backend.py:497"
       ]
     },
     {
@@ -2515,9 +2515,9 @@
         "Bactologix releases refreshed."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:506",
-        "src/bactologix/ui_backend.py:507",
-        "src/bactologix/ui_backend.py:508"
+        "src/bactologix/ui_backend.py:508",
+        "src/bactologix/ui_backend.py:509",
+        "src/bactologix/ui_backend.py:510"
       ]
     },
     {
@@ -2530,8 +2530,8 @@
         "Available GeneScope databases refreshed."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:531",
-        "src/bactologix/ui_backend.py:532"
+        "src/bactologix/ui_backend.py:533",
+        "src/bactologix/ui_backend.py:534"
       ]
     },
     {
@@ -2549,9 +2549,9 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:699",
-        "src/bactologix/ui_backend.py:705",
-        "src/bactologix/ui_backend.py:706"
+        "src/bactologix/ui_backend.py:701",
+        "src/bactologix/ui_backend.py:707",
+        "src/bactologix/ui_backend.py:708"
       ]
     },
     {
@@ -2574,11 +2574,11 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:489",
         "src/bactologix/ui_backend.py:491",
-        "src/bactologix/ui_backend.py:492",
         "src/bactologix/ui_backend.py:493",
-        "src/bactologix/ui_backend.py:494"
+        "src/bactologix/ui_backend.py:494",
+        "src/bactologix/ui_backend.py:495",
+        "src/bactologix/ui_backend.py:496"
       ]
     },
     {
@@ -2598,10 +2598,10 @@
         "Report registered."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1158",
-        "src/bactologix/ui_backend.py:1159",
-        "src/bactologix/ui_backend.py:1163",
-        "src/bactologix/ui_backend.py:1164"
+        "src/bactologix/ui_backend.py:1160",
+        "src/bactologix/ui_backend.py:1161",
+        "src/bactologix/ui_backend.py:1165",
+        "src/bactologix/ui_backend.py:1166"
       ]
     },
     {
@@ -2619,9 +2619,9 @@
         "Storage check passed. The queue remains paused. Choose which jobs to run."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1074",
         "src/bactologix/ui_backend.py:1076",
-        "src/bactologix/ui_backend.py:1077"
+        "src/bactologix/ui_backend.py:1078",
+        "src/bactologix/ui_backend.py:1079"
       ]
     },
     {
@@ -2637,9 +2637,9 @@
         "removed_sample"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:750",
-        "src/bactologix/ui_backend.py:751",
-        "src/bactologix/ui_backend.py:755"
+        "src/bactologix/ui_backend.py:752",
+        "src/bactologix/ui_backend.py:753",
+        "src/bactologix/ui_backend.py:757"
       ]
     },
     {
@@ -2656,11 +2656,11 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:714",
-        "src/bactologix/ui_backend.py:715",
-        "src/bactologix/ui_backend.py:724",
+        "src/bactologix/ui_backend.py:716",
+        "src/bactologix/ui_backend.py:717",
         "src/bactologix/ui_backend.py:726",
-        "src/bactologix/ui_backend.py:727"
+        "src/bactologix/ui_backend.py:728",
+        "src/bactologix/ui_backend.py:729"
       ]
     },
     {
@@ -2674,10 +2674,10 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:412",
-        "src/bactologix/ui_backend.py:415",
-        "src/bactologix/ui_backend.py:416",
-        "src/bactologix/ui_backend.py:417"
+        "src/bactologix/ui_backend.py:414",
+        "src/bactologix/ui_backend.py:417",
+        "src/bactologix/ui_backend.py:418",
+        "src/bactologix/ui_backend.py:419"
       ]
     },
     {
@@ -2690,9 +2690,9 @@
         "Workspace opened in your browser. You can close the app window; the server and jobs keep running."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:463",
-        "src/bactologix/ui_backend.py:466",
-        "src/bactologix/ui_backend.py:473"
+        "src/bactologix/ui_backend.py:465",
+        "src/bactologix/ui_backend.py:468",
+        "src/bactologix/ui_backend.py:475"
       ]
     },
     {
@@ -2706,8 +2706,8 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:281",
-        "src/bactologix/ui_backend.py:756",
-        "src/bactologix/ui_backend.py:759"
+        "src/bactologix/ui_backend.py:758",
+        "src/bactologix/ui_backend.py:761"
       ]
     },
     {
@@ -2723,10 +2723,10 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:637",
-        "src/bactologix/ui_backend.py:638",
         "src/bactologix/ui_backend.py:639",
-        "src/bactologix/ui_backend.py:644"
+        "src/bactologix/ui_backend.py:640",
+        "src/bactologix/ui_backend.py:641",
+        "src/bactologix/ui_backend.py:646"
       ]
     },
     {
@@ -2746,10 +2746,10 @@
         "Resume requested. Storage will be checked again before the run continues."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1095",
-        "src/bactologix/ui_backend.py:1100",
-        "src/bactologix/ui_backend.py:1104",
-        "src/bactologix/ui_backend.py:1105"
+        "src/bactologix/ui_backend.py:1097",
+        "src/bactologix/ui_backend.py:1102",
+        "src/bactologix/ui_backend.py:1106",
+        "src/bactologix/ui_backend.py:1107"
       ]
     },
     {
@@ -2765,9 +2765,9 @@
         "keep_modal"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:584",
-        "src/bactologix/ui_backend.py:585",
-        "src/bactologix/ui_backend.py:586"
+        "src/bactologix/ui_backend.py:586",
+        "src/bactologix/ui_backend.py:587",
+        "src/bactologix/ui_backend.py:588"
       ]
     },
     {
@@ -2776,8 +2776,8 @@
         "run_revisions.apply"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1049",
-        "src/bactologix/ui_backend.py:1051"
+        "src/bactologix/ui_backend.py:1051",
+        "src/bactologix/ui_backend.py:1053"
       ]
     },
     {
@@ -2807,15 +2807,15 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:827",
         "src/bactologix/ui_backend.py:829",
-        "src/bactologix/ui_backend.py:830",
-        "src/bactologix/ui_backend.py:835",
-        "src/bactologix/ui_backend.py:836",
+        "src/bactologix/ui_backend.py:831",
+        "src/bactologix/ui_backend.py:832",
         "src/bactologix/ui_backend.py:837",
         "src/bactologix/ui_backend.py:838",
-        "src/bactologix/ui_backend.py:841",
-        "src/bactologix/ui_backend.py:842"
+        "src/bactologix/ui_backend.py:839",
+        "src/bactologix/ui_backend.py:840",
+        "src/bactologix/ui_backend.py:843",
+        "src/bactologix/ui_backend.py:844"
       ]
     },
     {
@@ -2833,9 +2833,9 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:500",
-        "src/bactologix/ui_backend.py:501",
-        "src/bactologix/ui_backend.py:502"
+        "src/bactologix/ui_backend.py:502",
+        "src/bactologix/ui_backend.py:503",
+        "src/bactologix/ui_backend.py:504"
       ]
     },
     {
@@ -2853,10 +2853,10 @@
         "Conda location saved."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:690",
-        "src/bactologix/ui_backend.py:691",
-        "src/bactologix/ui_backend.py:694",
-        "src/bactologix/ui_backend.py:695"
+        "src/bactologix/ui_backend.py:692",
+        "src/bactologix/ui_backend.py:693",
+        "src/bactologix/ui_backend.py:696",
+        "src/bactologix/ui_backend.py:697"
       ]
     },
     {
@@ -2877,13 +2877,13 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:771",
         "src/bactologix/ui_backend.py:773",
-        "src/bactologix/ui_backend.py:790",
-        "src/bactologix/ui_backend.py:791",
+        "src/bactologix/ui_backend.py:775",
+        "src/bactologix/ui_backend.py:792",
         "src/bactologix/ui_backend.py:793",
         "src/bactologix/ui_backend.py:795",
-        "src/bactologix/ui_backend.py:798"
+        "src/bactologix/ui_backend.py:797",
+        "src/bactologix/ui_backend.py:800"
       ]
     },
     {
@@ -2907,9 +2907,9 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:663",
         "src/bactologix/ui_backend.py:665",
-        "src/bactologix/ui_backend.py:666"
+        "src/bactologix/ui_backend.py:667",
+        "src/bactologix/ui_backend.py:668"
       ]
     },
     {
@@ -2922,8 +2922,8 @@
       ],
       "sources": [
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:769",
-        "src/bactologix/ui_backend.py:770"
+        "src/bactologix/ui_backend.py:771",
+        "src/bactologix/ui_backend.py:772"
       ]
     },
     {
@@ -2947,10 +2947,10 @@
         "Choice saved. The run is still awaiting review."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1013",
         "src/bactologix/ui_backend.py:1015",
-        "src/bactologix/ui_backend.py:1018",
-        "src/bactologix/ui_backend.py:1022"
+        "src/bactologix/ui_backend.py:1017",
+        "src/bactologix/ui_backend.py:1020",
+        "src/bactologix/ui_backend.py:1024"
       ]
     },
     {
@@ -2959,9 +2959,9 @@
         "notifications.configure"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:439",
-        "src/bactologix/ui_backend.py:445",
-        "src/bactologix/ui_backend.py:446"
+        "src/bactologix/ui_backend.py:441",
+        "src/bactologix/ui_backend.py:447",
+        "src/bactologix/ui_backend.py:448"
       ]
     },
     {
@@ -2985,14 +2985,14 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:854",
         "src/bactologix/ui_backend.py:856",
-        "src/bactologix/ui_backend.py:857",
         "src/bactologix/ui_backend.py:858",
         "src/bactologix/ui_backend.py:859",
+        "src/bactologix/ui_backend.py:860",
         "src/bactologix/ui_backend.py:861",
-        "src/bactologix/ui_backend.py:862",
-        "src/bactologix/ui_backend.py:872"
+        "src/bactologix/ui_backend.py:863",
+        "src/bactologix/ui_backend.py:864",
+        "src/bactologix/ui_backend.py:874"
       ]
     },
     {
@@ -3012,13 +3012,13 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
         "src/bactologix/ui_backend.py:274",
-        "src/bactologix/ui_backend.py:533",
         "src/bactologix/ui_backend.py:535",
-        "src/bactologix/ui_backend.py:538",
-        "src/bactologix/ui_backend.py:539"
+        "src/bactologix/ui_backend.py:537",
+        "src/bactologix/ui_backend.py:540",
+        "src/bactologix/ui_backend.py:541"
       ]
     },
     {
@@ -3042,11 +3042,11 @@
       ],
       "sources": [
         "src/bactologix/async_tasks.py:16",
-        "src/bactologix/ui_backend.py:1202",
-        "src/bactologix/ui_backend.py:1203",
-        "src/bactologix/ui_backend.py:918",
-        "src/bactologix/ui_backend.py:919",
-        "src/bactologix/ui_backend.py:920"
+        "src/bactologix/ui_backend.py:1204",
+        "src/bactologix/ui_backend.py:1205",
+        "src/bactologix/ui_backend.py:920",
+        "src/bactologix/ui_backend.py:921",
+        "src/bactologix/ui_backend.py:922"
       ]
     },
     {
@@ -3067,10 +3067,10 @@
         "Environment folder saved for this installation and future drafts. Matching environments are reused automatically."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:580",
-        "src/bactologix/ui_backend.py:581",
         "src/bactologix/ui_backend.py:582",
-        "src/bactologix/ui_backend.py:583"
+        "src/bactologix/ui_backend.py:583",
+        "src/bactologix/ui_backend.py:584",
+        "src/bactologix/ui_backend.py:585"
       ]
     },
     {
@@ -3087,11 +3087,11 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:714",
-        "src/bactologix/ui_backend.py:715",
-        "src/bactologix/ui_backend.py:724",
+        "src/bactologix/ui_backend.py:716",
+        "src/bactologix/ui_backend.py:717",
         "src/bactologix/ui_backend.py:726",
-        "src/bactologix/ui_backend.py:727"
+        "src/bactologix/ui_backend.py:728",
+        "src/bactologix/ui_backend.py:729"
       ]
     },
     {
@@ -3101,8 +3101,8 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:696",
-        "src/bactologix/ui_backend.py:698"
+        "src/bactologix/ui_backend.py:698",
+        "src/bactologix/ui_backend.py:700"
       ]
     },
     {
@@ -3118,9 +3118,9 @@
         "workflow_job_id"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1023",
         "src/bactologix/ui_backend.py:1025",
-        "src/bactologix/ui_backend.py:1026"
+        "src/bactologix/ui_backend.py:1027",
+        "src/bactologix/ui_backend.py:1028"
       ]
     },
     {
@@ -3150,8 +3150,8 @@
         "src/bactologix/isolate_actions.py:151",
         "src/bactologix/isolate_actions.py:152",
         "src/bactologix/isolate_actions.py:153",
-        "src/bactologix/ui_backend.py:461",
-        "src/bactologix/ui_backend.py:462"
+        "src/bactologix/ui_backend.py:463",
+        "src/bactologix/ui_backend.py:464"
       ]
     },
     {
@@ -3168,8 +3168,8 @@
         "support"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1135",
-        "src/bactologix/ui_backend.py:1136"
+        "src/bactologix/ui_backend.py:1137",
+        "src/bactologix/ui_backend.py:1138"
       ]
     },
     {
@@ -3186,8 +3186,8 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:589",
-        "src/bactologix/ui_backend.py:590"
+        "src/bactologix/ui_backend.py:591",
+        "src/bactologix/ui_backend.py:592"
       ]
     },
     {
@@ -3205,16 +3205,16 @@
         "Unlock queued. The analysis queue stays paused; no analysis will start."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:994",
         "src/bactologix/ui_backend.py:996",
-        "src/bactologix/ui_backend.py:997"
+        "src/bactologix/ui_backend.py:998",
+        "src/bactologix/ui_backend.py:999"
       ]
     },
     {
       "id": "update_all",
       "sources": [
-        "src/bactologix/ui_backend.py:509",
-        "src/bactologix/ui_backend.py:510"
+        "src/bactologix/ui_backend.py:511",
+        "src/bactologix/ui_backend.py:512"
       ],
       "unavailable_reasons": [
         "Global updates have been removed. Use Update Bactologix for the application, or Install & update for each pipeline."
@@ -3238,12 +3238,12 @@
         "navigate"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:511",
-        "src/bactologix/ui_backend.py:512",
         "src/bactologix/ui_backend.py:513",
-        "src/bactologix/ui_backend.py:516",
-        "src/bactologix/ui_backend.py:521",
-        "src/bactologix/ui_backend.py:522"
+        "src/bactologix/ui_backend.py:514",
+        "src/bactologix/ui_backend.py:515",
+        "src/bactologix/ui_backend.py:518",
+        "src/bactologix/ui_backend.py:523",
+        "src/bactologix/ui_backend.py:524"
       ]
     },
     {
@@ -3252,8 +3252,8 @@
         "run_revisions.apply"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1049",
-        "src/bactologix/ui_backend.py:1051"
+        "src/bactologix/ui_backend.py:1051",
+        "src/bactologix/ui_backend.py:1053"
       ]
     },
     {
@@ -3274,11 +3274,11 @@
         "Downloaded location selected. Save locations to use it for future drafts."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:645",
-        "src/bactologix/ui_backend.py:646",
-        "src/bactologix/ui_backend.py:649",
-        "src/bactologix/ui_backend.py:655",
-        "src/bactologix/ui_backend.py:656"
+        "src/bactologix/ui_backend.py:647",
+        "src/bactologix/ui_backend.py:648",
+        "src/bactologix/ui_backend.py:651",
+        "src/bactologix/ui_backend.py:657",
+        "src/bactologix/ui_backend.py:658"
       ]
     },
     {
@@ -3296,11 +3296,11 @@
         "Version selected for future drafts."
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:714",
-        "src/bactologix/ui_backend.py:715",
-        "src/bactologix/ui_backend.py:718",
-        "src/bactologix/ui_backend.py:721",
-        "src/bactologix/ui_backend.py:722"
+        "src/bactologix/ui_backend.py:716",
+        "src/bactologix/ui_backend.py:717",
+        "src/bactologix/ui_backend.py:720",
+        "src/bactologix/ui_backend.py:723",
+        "src/bactologix/ui_backend.py:724"
       ]
     },
     {
@@ -3315,9 +3315,9 @@
         "message"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:622",
-        "src/bactologix/ui_backend.py:623",
-        "src/bactologix/ui_backend.py:624"
+        "src/bactologix/ui_backend.py:624",
+        "src/bactologix/ui_backend.py:625",
+        "src/bactologix/ui_backend.py:626"
       ]
     },
     {
@@ -3331,10 +3331,10 @@
         "ids"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:1027",
         "src/bactologix/ui_backend.py:1029",
-        "src/bactologix/ui_backend.py:1033",
-        "src/bactologix/ui_backend.py:1038",
+        "src/bactologix/ui_backend.py:1031",
+        "src/bactologix/ui_backend.py:1035",
+        "src/bactologix/ui_backend.py:1040",
         "src/bactologix/ui_backend.py:281"
       ]
     },
@@ -3351,8 +3351,8 @@
         "report"
       ],
       "sources": [
-        "src/bactologix/ui_backend.py:482",
-        "src/bactologix/ui_backend.py:483"
+        "src/bactologix/ui_backend.py:484",
+        "src/bactologix/ui_backend.py:485"
       ]
     }
   ],
@@ -3370,7 +3370,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3304"
+        "src/bactologix/ui/workspace.js:3378"
       ]
     },
     {
@@ -3386,7 +3386,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1317",
-        "src/bactologix/ui/workspace.js:3541"
+        "src/bactologix/ui/workspace.js:3615"
       ]
     },
     {
@@ -3413,7 +3413,7 @@
         "src/bactologix/ui/shell.html:12",
         "src/bactologix/ui/workspace.js:1065",
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3240",
+        "src/bactologix/ui/workspace.js:3314",
         "src/bactologix/ui/workspace.js:847"
       ]
     },
@@ -3430,7 +3430,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3198"
+        "src/bactologix/ui/workspace.js:3272"
       ],
       "transit_dialogs": [
         "app-window-help"
@@ -3455,8 +3455,8 @@
         "text"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2890",
-        "src/bactologix/ui/workspace.js:3494"
+        "src/bactologix/ui/workspace.js:2962",
+        "src/bactologix/ui/workspace.js:3568"
       ]
     },
     {
@@ -3481,7 +3481,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1063",
-        "src/bactologix/ui/workspace.js:3367"
+        "src/bactologix/ui/workspace.js:3441"
       ]
     },
     {
@@ -3507,9 +3507,9 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2752",
-        "src/bactologix/ui/workspace.js:3355",
-        "src/bactologix/ui/workspace.js:3357"
+        "src/bactologix/ui/workspace.js:2824",
+        "src/bactologix/ui/workspace.js:3429",
+        "src/bactologix/ui/workspace.js:3431"
       ]
     },
     {
@@ -3525,7 +3525,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1597",
-        "src/bactologix/ui/workspace.js:3269"
+        "src/bactologix/ui/workspace.js:3343"
       ]
     },
     {
@@ -3550,8 +3550,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2816",
-        "src/bactologix/ui/workspace.js:3485"
+        "src/bactologix/ui/workspace.js:2888",
+        "src/bactologix/ui/workspace.js:3559"
       ]
     },
     {
@@ -3577,7 +3577,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2294",
-        "src/bactologix/ui/workspace.js:3317",
+        "src/bactologix/ui/workspace.js:3391",
         "src/bactologix/ui/workspace.js:438"
       ]
     },
@@ -3602,7 +3602,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3319",
+        "src/bactologix/ui/workspace.js:3393",
         "src/bactologix/ui/workspace.js:802"
       ]
     },
@@ -3628,7 +3628,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3105"
+        "src/bactologix/ui/workspace.js:3177"
       ]
     },
     {
@@ -3659,7 +3659,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1804",
-        "src/bactologix/ui/workspace.js:3244",
+        "src/bactologix/ui/workspace.js:3318",
         "src/bactologix/ui/workspace.js:445",
         "src/bactologix/ui/workspace.js:464"
       ]
@@ -3678,7 +3678,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2061",
-        "src/bactologix/ui/workspace.js:3381"
+        "src/bactologix/ui/workspace.js:3455"
       ]
     },
     {
@@ -3702,7 +3702,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2070",
-        "src/bactologix/ui/workspace.js:3428"
+        "src/bactologix/ui/workspace.js:3502"
       ]
     },
     {
@@ -3730,7 +3730,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2069",
-        "src/bactologix/ui/workspace.js:3430"
+        "src/bactologix/ui/workspace.js:3504"
       ]
     },
     {
@@ -3755,8 +3755,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2069",
-        "src/bactologix/ui/workspace.js:2873",
-        "src/bactologix/ui/workspace.js:3429"
+        "src/bactologix/ui/workspace.js:2945",
+        "src/bactologix/ui/workspace.js:3503"
       ]
     },
     {
@@ -3783,7 +3783,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2074",
-        "src/bactologix/ui/workspace.js:3431"
+        "src/bactologix/ui/workspace.js:3505"
       ]
     },
     {
@@ -3804,8 +3804,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1941",
-        "src/bactologix/ui/workspace.js:3375",
-        "src/bactologix/ui/workspace.js:3376"
+        "src/bactologix/ui/workspace.js:3449",
+        "src/bactologix/ui/workspace.js:3450"
       ]
     },
     {
@@ -3831,8 +3831,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1934",
-        "src/bactologix/ui/workspace.js:3382",
-        "src/bactologix/ui/workspace.js:3385"
+        "src/bactologix/ui/workspace.js:3456",
+        "src/bactologix/ui/workspace.js:3459"
       ]
     },
     {
@@ -3853,10 +3853,10 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2631",
-        "src/bactologix/ui/workspace.js:3396",
-        "src/bactologix/ui/workspace.js:3401",
-        "src/bactologix/ui/workspace.js:3403"
+        "src/bactologix/ui/workspace.js:2703",
+        "src/bactologix/ui/workspace.js:3470",
+        "src/bactologix/ui/workspace.js:3475",
+        "src/bactologix/ui/workspace.js:3477"
       ]
     },
     {
@@ -3872,7 +3872,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2029",
-        "src/bactologix/ui/workspace.js:3415"
+        "src/bactologix/ui/workspace.js:3489"
       ]
     },
     {
@@ -3902,10 +3902,10 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2064",
-        "src/bactologix/ui/workspace.js:3396",
-        "src/bactologix/ui/workspace.js:3401",
-        "src/bactologix/ui/workspace.js:3402",
-        "src/bactologix/ui/workspace.js:3403"
+        "src/bactologix/ui/workspace.js:3470",
+        "src/bactologix/ui/workspace.js:3475",
+        "src/bactologix/ui/workspace.js:3476",
+        "src/bactologix/ui/workspace.js:3477"
       ]
     },
     {
@@ -3927,7 +3927,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1995",
-        "src/bactologix/ui/workspace.js:3423"
+        "src/bactologix/ui/workspace.js:3497"
       ]
     },
     {
@@ -3954,8 +3954,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2012",
-        "src/bactologix/ui/workspace.js:3424",
-        "src/bactologix/ui/workspace.js:3426"
+        "src/bactologix/ui/workspace.js:3498",
+        "src/bactologix/ui/workspace.js:3500"
       ]
     },
     {
@@ -3980,8 +3980,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1984",
-        "src/bactologix/ui/workspace.js:3411",
-        "src/bactologix/ui/workspace.js:3412"
+        "src/bactologix/ui/workspace.js:3485",
+        "src/bactologix/ui/workspace.js:3486"
       ]
     },
     {
@@ -4004,9 +4004,9 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2064",
-        "src/bactologix/ui/workspace.js:3396",
-        "src/bactologix/ui/workspace.js:3401",
-        "src/bactologix/ui/workspace.js:3403"
+        "src/bactologix/ui/workspace.js:3470",
+        "src/bactologix/ui/workspace.js:3475",
+        "src/bactologix/ui/workspace.js:3477"
       ]
     },
     {
@@ -4025,8 +4025,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1987",
-        "src/bactologix/ui/workspace.js:3405",
-        "src/bactologix/ui/workspace.js:3409"
+        "src/bactologix/ui/workspace.js:3479",
+        "src/bactologix/ui/workspace.js:3483"
       ]
     },
     {
@@ -4045,8 +4045,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1985",
-        "src/bactologix/ui/workspace.js:3405",
-        "src/bactologix/ui/workspace.js:3409"
+        "src/bactologix/ui/workspace.js:3479",
+        "src/bactologix/ui/workspace.js:3483"
       ]
     },
     {
@@ -4077,8 +4077,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2029",
-        "src/bactologix/ui/workspace.js:3416",
-        "src/bactologix/ui/workspace.js:3419"
+        "src/bactologix/ui/workspace.js:3490",
+        "src/bactologix/ui/workspace.js:3493"
       ]
     },
     {
@@ -4097,9 +4097,9 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1992",
-        "src/bactologix/ui/workspace.js:3405",
-        "src/bactologix/ui/workspace.js:3408",
-        "src/bactologix/ui/workspace.js:3409"
+        "src/bactologix/ui/workspace.js:3479",
+        "src/bactologix/ui/workspace.js:3482",
+        "src/bactologix/ui/workspace.js:3483"
       ]
     },
     {
@@ -4115,7 +4115,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2030",
-        "src/bactologix/ui/workspace.js:3414"
+        "src/bactologix/ui/workspace.js:3488"
       ]
     },
     {
@@ -4132,7 +4132,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2061",
-        "src/bactologix/ui/workspace.js:3379"
+        "src/bactologix/ui/workspace.js:3453"
       ]
     },
     {
@@ -4217,7 +4217,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1067",
-        "src/bactologix/ui/workspace.js:3326"
+        "src/bactologix/ui/workspace.js:3400"
       ]
     },
     {
@@ -4234,7 +4234,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2090",
-        "src/bactologix/ui/workspace.js:3443"
+        "src/bactologix/ui/workspace.js:3517"
       ]
     },
     {
@@ -4249,8 +4249,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2761",
-        "src/bactologix/ui/workspace.js:3371"
+        "src/bactologix/ui/workspace.js:2833",
+        "src/bactologix/ui/workspace.js:3445"
       ]
     },
     {
@@ -4277,13 +4277,13 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2084",
-        "src/bactologix/ui/workspace.js:2820",
-        "src/bactologix/ui/workspace.js:2823",
-        "src/bactologix/ui/workspace.js:2842",
-        "src/bactologix/ui/workspace.js:2843",
-        "src/bactologix/ui/workspace.js:2848",
-        "src/bactologix/ui/workspace.js:2850",
-        "src/bactologix/ui/workspace.js:3208",
+        "src/bactologix/ui/workspace.js:2892",
+        "src/bactologix/ui/workspace.js:2895",
+        "src/bactologix/ui/workspace.js:2914",
+        "src/bactologix/ui/workspace.js:2915",
+        "src/bactologix/ui/workspace.js:2920",
+        "src/bactologix/ui/workspace.js:2922",
+        "src/bactologix/ui/workspace.js:3282",
         "src/bactologix/ui/workspace.js:520"
       ]
     },
@@ -4301,7 +4301,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1000",
-        "src/bactologix/ui/workspace.js:3528"
+        "src/bactologix/ui/workspace.js:3602"
       ]
     },
     {
@@ -4329,7 +4329,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1859",
-        "src/bactologix/ui/workspace.js:3434"
+        "src/bactologix/ui/workspace.js:3508"
       ]
     },
     {
@@ -4348,7 +4348,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1439",
-        "src/bactologix/ui/workspace.js:3364"
+        "src/bactologix/ui/workspace.js:3438"
       ]
     },
     {
@@ -4363,8 +4363,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2890",
-        "src/bactologix/ui/workspace.js:3493"
+        "src/bactologix/ui/workspace.js:2962",
+        "src/bactologix/ui/workspace.js:3567"
       ]
     },
     {
@@ -4396,7 +4396,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1234",
-        "src/bactologix/ui/workspace.js:3538",
+        "src/bactologix/ui/workspace.js:3612",
         "src/bactologix/ui/workspace.js:398",
         "src/bactologix/ui/workspace.js:838"
       ]
@@ -4416,7 +4416,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:166",
-        "src/bactologix/ui/workspace.js:3124"
+        "src/bactologix/ui/workspace.js:3198"
       ]
     },
     {
@@ -4431,8 +4431,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2752",
-        "src/bactologix/ui/workspace.js:3354"
+        "src/bactologix/ui/workspace.js:2824",
+        "src/bactologix/ui/workspace.js:3428"
       ]
     },
     {
@@ -4457,7 +4457,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2094",
-        "src/bactologix/ui/workspace.js:3444"
+        "src/bactologix/ui/workspace.js:3518"
       ]
     },
     {
@@ -4480,8 +4480,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2762",
-        "src/bactologix/ui/workspace.js:3373"
+        "src/bactologix/ui/workspace.js:2834",
+        "src/bactologix/ui/workspace.js:3447"
       ]
     },
     {
@@ -4508,7 +4508,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1068",
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3345"
+        "src/bactologix/ui/workspace.js:3419"
       ]
     },
     {
@@ -4533,7 +4533,7 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3537",
+        "src/bactologix/ui/workspace.js:3611",
         "src/bactologix/ui/workspace.js:392"
       ]
     },
@@ -4555,7 +4555,7 @@
         "src/bactologix/ui/workspace.js:1340",
         "src/bactologix/ui/workspace.js:1744",
         "src/bactologix/ui/workspace.js:1754",
-        "src/bactologix/ui/workspace.js:3297"
+        "src/bactologix/ui/workspace.js:3371"
       ]
     },
     {
@@ -4573,7 +4573,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2294",
-        "src/bactologix/ui/workspace.js:3474"
+        "src/bactologix/ui/workspace.js:3548"
       ]
     },
     {
@@ -4605,14 +4605,14 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1036",
         "src/bactologix/ui/workspace.js:1305",
-        "src/bactologix/ui/workspace.js:2901",
-        "src/bactologix/ui/workspace.js:3332"
+        "src/bactologix/ui/workspace.js:2973",
+        "src/bactologix/ui/workspace.js:3406"
       ]
     },
     {
       "id": "choose-input-source",
       "sources": [
-        "src/bactologix/ui/workspace.js:3260"
+        "src/bactologix/ui/workspace.js:3334"
       ]
     },
     {
@@ -4634,8 +4634,8 @@
         "tool"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2844",
-        "src/bactologix/ui/workspace.js:3225"
+        "src/bactologix/ui/workspace.js:2916",
+        "src/bactologix/ui/workspace.js:3299"
       ]
     },
     {
@@ -4655,8 +4655,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2937",
-        "src/bactologix/ui/workspace.js:3305"
+        "src/bactologix/ui/workspace.js:3009",
+        "src/bactologix/ui/workspace.js:3379"
       ]
     },
     {
@@ -4674,7 +4674,7 @@
       "sources": [
         "src/bactologix/ui/shell.html:12",
         "src/bactologix/ui/shell.html:9",
-        "src/bactologix/ui/workspace.js:3304"
+        "src/bactologix/ui/workspace.js:3378"
       ]
     },
     {
@@ -4686,7 +4686,7 @@
         "storageCleanupPanel"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3515",
+        "src/bactologix/ui/workspace.js:3589",
         "src/bactologix/ui/workspace.js:936"
       ]
     },
@@ -4702,7 +4702,7 @@
         "storageCleanupPanel"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3517",
+        "src/bactologix/ui/workspace.js:3591",
         "src/bactologix/ui/workspace.js:936"
       ]
     },
@@ -4719,7 +4719,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1313",
-        "src/bactologix/ui/workspace.js:3513"
+        "src/bactologix/ui/workspace.js:3587"
       ]
     },
     {
@@ -4744,7 +4744,7 @@
       ],
       "renderers": [
         "guidancePanel",
-        "renderLucy",
+        "paintLucySavedItems",
         "storageCleanupPanel"
       ],
       "request_fields": [
@@ -4752,8 +4752,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1036",
-        "src/bactologix/ui/workspace.js:2616",
-        "src/bactologix/ui/workspace.js:3521",
+        "src/bactologix/ui/workspace.js:2586",
+        "src/bactologix/ui/workspace.js:3595",
         "src/bactologix/ui/workspace.js:936"
       ]
     },
@@ -4769,7 +4769,7 @@
         "cleanupCandidateRow"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3519",
+        "src/bactologix/ui/workspace.js:3593",
         "src/bactologix/ui/workspace.js:911"
       ]
     },
@@ -4782,7 +4782,7 @@
         "storageCleanupPanel"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3516",
+        "src/bactologix/ui/workspace.js:3590",
         "src/bactologix/ui/workspace.js:936"
       ]
     },
@@ -4798,8 +4798,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2759",
-        "src/bactologix/ui/workspace.js:3368"
+        "src/bactologix/ui/workspace.js:2831",
+        "src/bactologix/ui/workspace.js:3442"
       ]
     },
     {
@@ -4815,7 +4815,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1314",
-        "src/bactologix/ui/workspace.js:3328"
+        "src/bactologix/ui/workspace.js:3402"
       ]
     },
     {
@@ -4837,7 +4837,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1314",
-        "src/bactologix/ui/workspace.js:3329"
+        "src/bactologix/ui/workspace.js:3403"
       ],
       "transit_dialogs": [
         "clear-job-history"
@@ -4856,7 +4856,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1717",
-        "src/bactologix/ui/workspace.js:3261"
+        "src/bactologix/ui/workspace.js:3335"
       ]
     },
     {
@@ -4871,7 +4871,7 @@
         "runsPage"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3312",
+        "src/bactologix/ui/workspace.js:3386",
         "src/bactologix/ui/workspace.js:800"
       ]
     },
@@ -4887,7 +4887,7 @@
         "runsPage"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3311",
+        "src/bactologix/ui/workspace.js:3385",
         "src/bactologix/ui/workspace.js:801"
       ]
     },
@@ -4906,7 +4906,7 @@
         "runsPage"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3458",
+        "src/bactologix/ui/workspace.js:3532",
         "src/bactologix/ui/workspace.js:802",
         "src/bactologix/ui/workspace.js:808"
       ]
@@ -4921,8 +4921,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2938",
-        "src/bactologix/ui/workspace.js:3139"
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3213"
       ]
     },
     {
@@ -4941,7 +4941,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3193"
+        "src/bactologix/ui/workspace.js:3267"
       ]
     },
     {
@@ -4955,7 +4955,7 @@
       "sources": [
         "src/bactologix/ui/shell.html:4",
         "src/bactologix/ui/shell.html:6",
-        "src/bactologix/ui/workspace.js:3138"
+        "src/bactologix/ui/workspace.js:3212"
       ]
     },
     {
@@ -4976,7 +4976,7 @@
         "ids"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3313",
+        "src/bactologix/ui/workspace.js:3387",
         "src/bactologix/ui/workspace.js:819"
       ]
     },
@@ -4995,7 +4995,7 @@
         "runsPage"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3316",
+        "src/bactologix/ui/workspace.js:3390",
         "src/bactologix/ui/workspace.js:802"
       ]
     },
@@ -5012,7 +5012,7 @@
         "comparisonTable"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3314",
+        "src/bactologix/ui/workspace.js:3388",
         "src/bactologix/ui/workspace.js:825"
       ]
     },
@@ -5025,7 +5025,7 @@
         "comparisons"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3315",
+        "src/bactologix/ui/workspace.js:3389",
         "src/bactologix/ui/workspace.js:809"
       ]
     },
@@ -5045,7 +5045,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1067",
-        "src/bactologix/ui/workspace.js:3253"
+        "src/bactologix/ui/workspace.js:3327"
       ],
       "transit_dialogs": [
         "conda"
@@ -5061,7 +5061,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1340",
-        "src/bactologix/ui/workspace.js:3439"
+        "src/bactologix/ui/workspace.js:3513"
       ]
     },
     {
@@ -5082,8 +5082,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2712",
-        "src/bactologix/ui/workspace.js:3330"
+        "src/bactologix/ui/workspace.js:2784",
+        "src/bactologix/ui/workspace.js:3404"
       ]
     },
     {
@@ -5104,9 +5104,9 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2934",
-        "src/bactologix/ui/workspace.js:3194",
-        "src/bactologix/ui/workspace.js:3195"
+        "src/bactologix/ui/workspace.js:3006",
+        "src/bactologix/ui/workspace.js:3268",
+        "src/bactologix/ui/workspace.js:3269"
       ]
     },
     {
@@ -5131,8 +5131,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2655",
-        "src/bactologix/ui/workspace.js:3161"
+        "src/bactologix/ui/workspace.js:2727",
+        "src/bactologix/ui/workspace.js:3235"
       ]
     },
     {
@@ -5149,8 +5149,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3165",
-        "src/bactologix/ui/workspace.js:3166"
+        "src/bactologix/ui/workspace.js:3239",
+        "src/bactologix/ui/workspace.js:3240"
       ]
     },
     {
@@ -5171,8 +5171,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2714",
-        "src/bactologix/ui/workspace.js:3205"
+        "src/bactologix/ui/workspace.js:2786",
+        "src/bactologix/ui/workspace.js:3279"
       ]
     },
     {
@@ -5197,8 +5197,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2684",
-        "src/bactologix/ui/workspace.js:3321"
+        "src/bactologix/ui/workspace.js:2756",
+        "src/bactologix/ui/workspace.js:3395"
       ]
     },
     {
@@ -5227,8 +5227,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2725",
-        "src/bactologix/ui/workspace.js:3229"
+        "src/bactologix/ui/workspace.js:2797",
+        "src/bactologix/ui/workspace.js:3303"
       ]
     },
     {
@@ -5254,8 +5254,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2650",
-        "src/bactologix/ui/workspace.js:3169"
+        "src/bactologix/ui/workspace.js:2722",
+        "src/bactologix/ui/workspace.js:3243"
       ]
     },
     {
@@ -5272,8 +5272,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3165",
-        "src/bactologix/ui/workspace.js:3166"
+        "src/bactologix/ui/workspace.js:3239",
+        "src/bactologix/ui/workspace.js:3240"
       ]
     },
     {
@@ -5294,9 +5294,9 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2926",
-        "src/bactologix/ui/workspace.js:3186",
-        "src/bactologix/ui/workspace.js:3187"
+        "src/bactologix/ui/workspace.js:2998",
+        "src/bactologix/ui/workspace.js:3260",
+        "src/bactologix/ui/workspace.js:3261"
       ]
     },
     {
@@ -5325,8 +5325,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2852",
-        "src/bactologix/ui/workspace.js:3227"
+        "src/bactologix/ui/workspace.js:2924",
+        "src/bactologix/ui/workspace.js:3301"
       ]
     },
     {
@@ -5351,8 +5351,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2693",
-        "src/bactologix/ui/workspace.js:3247"
+        "src/bactologix/ui/workspace.js:2765",
+        "src/bactologix/ui/workspace.js:3321"
       ]
     },
     {
@@ -5380,8 +5380,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2706",
-        "src/bactologix/ui/workspace.js:3472"
+        "src/bactologix/ui/workspace.js:2778",
+        "src/bactologix/ui/workspace.js:3546"
       ]
     },
     {
@@ -5397,7 +5397,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3473"
+        "src/bactologix/ui/workspace.js:3547"
       ]
     },
     {
@@ -5415,8 +5415,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2926",
-        "src/bactologix/ui/workspace.js:3189"
+        "src/bactologix/ui/workspace.js:2998",
+        "src/bactologix/ui/workspace.js:3263"
       ]
     },
     {
@@ -5444,7 +5444,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
-        "src/bactologix/ui/workspace.js:3160"
+        "src/bactologix/ui/workspace.js:3234"
       ]
     },
     {
@@ -5465,9 +5465,9 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2874",
-        "src/bactologix/ui/workspace.js:3387",
-        "src/bactologix/ui/workspace.js:3394"
+        "src/bactologix/ui/workspace.js:2946",
+        "src/bactologix/ui/workspace.js:3461",
+        "src/bactologix/ui/workspace.js:3468"
       ]
     },
     {
@@ -5494,8 +5494,8 @@
         "text"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2894",
-        "src/bactologix/ui/workspace.js:3495"
+        "src/bactologix/ui/workspace.js:2966",
+        "src/bactologix/ui/workspace.js:3569"
       ]
     },
     {
@@ -5512,8 +5512,8 @@
         "tool"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3449",
-        "src/bactologix/ui/workspace.js:3453"
+        "src/bactologix/ui/workspace.js:3523",
+        "src/bactologix/ui/workspace.js:3527"
       ]
     },
     {
@@ -5533,7 +5533,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1816",
-        "src/bactologix/ui/workspace.js:3483",
+        "src/bactologix/ui/workspace.js:3557",
         "src/bactologix/ui/workspace.js:438"
       ]
     },
@@ -5549,7 +5549,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:2077",
         "src/bactologix/ui/workspace.js:2082",
-        "src/bactologix/ui/workspace.js:3440"
+        "src/bactologix/ui/workspace.js:3514"
       ]
     },
     {
@@ -5567,7 +5567,7 @@
         "review_opener"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3162",
+        "src/bactologix/ui/workspace.js:3236",
         "src/bactologix/ui/workspace.js:683"
       ]
     },
@@ -5589,7 +5589,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1057",
         "src/bactologix/ui/workspace.js:1061",
-        "src/bactologix/ui/workspace.js:3362"
+        "src/bactologix/ui/workspace.js:3436"
       ]
     },
     {
@@ -5612,7 +5612,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1635",
-        "src/bactologix/ui/workspace.js:3204",
+        "src/bactologix/ui/workspace.js:3278",
         "src/bactologix/ui/workspace.js:83"
       ],
       "transit_dialogs": [
@@ -5640,7 +5640,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3313",
+        "src/bactologix/ui/workspace.js:3387",
         "src/bactologix/ui/workspace.js:819"
       ]
     },
@@ -5662,7 +5662,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3510",
+        "src/bactologix/ui/workspace.js:3584",
         "src/bactologix/ui/workspace.js:847"
       ]
     },
@@ -5687,7 +5687,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2094",
-        "src/bactologix/ui/workspace.js:3374"
+        "src/bactologix/ui/workspace.js:3448"
       ],
       "transit_dialogs": [
         "download-database"
@@ -5716,7 +5716,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1894",
-        "src/bactologix/ui/workspace.js:3380"
+        "src/bactologix/ui/workspace.js:3454"
       ]
     },
     {
@@ -5735,7 +5735,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1821",
-        "src/bactologix/ui/workspace.js:3496"
+        "src/bactologix/ui/workspace.js:3570"
       ]
     },
     {
@@ -5754,7 +5754,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1286",
-        "src/bactologix/ui/workspace.js:3331"
+        "src/bactologix/ui/workspace.js:3405"
       ]
     },
     {
@@ -5776,7 +5776,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3151",
+        "src/bactologix/ui/workspace.js:3225",
         "src/bactologix/ui/workspace.js:514"
       ]
     },
@@ -5807,8 +5807,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
-        "src/bactologix/ui/workspace.js:2908",
-        "src/bactologix/ui/workspace.js:3536"
+        "src/bactologix/ui/workspace.js:2980",
+        "src/bactologix/ui/workspace.js:3610"
       ]
     },
     {
@@ -5826,8 +5826,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2911",
-        "src/bactologix/ui/workspace.js:3547"
+        "src/bactologix/ui/workspace.js:2983",
+        "src/bactologix/ui/workspace.js:3621"
       ]
     },
     {
@@ -5848,7 +5848,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3523",
+        "src/bactologix/ui/workspace.js:3597",
         "src/bactologix/ui/workspace.js:983"
       ]
     },
@@ -5873,8 +5873,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2906",
-        "src/bactologix/ui/workspace.js:3501"
+        "src/bactologix/ui/workspace.js:2978",
+        "src/bactologix/ui/workspace.js:3575"
       ]
     },
     {
@@ -5893,7 +5893,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1340",
-        "src/bactologix/ui/workspace.js:3448"
+        "src/bactologix/ui/workspace.js:3522"
       ]
     },
     {
@@ -5911,7 +5911,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2294",
-        "src/bactologix/ui/workspace.js:3474"
+        "src/bactologix/ui/workspace.js:3548"
       ]
     },
     {
@@ -5926,8 +5926,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2891",
-        "src/bactologix/ui/workspace.js:3492"
+        "src/bactologix/ui/workspace.js:2963",
+        "src/bactologix/ui/workspace.js:3566"
       ]
     },
     {
@@ -5949,7 +5949,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1793",
-        "src/bactologix/ui/workspace.js:3486",
+        "src/bactologix/ui/workspace.js:3560",
         "src/bactologix/ui/workspace.js:438",
         "src/bactologix/ui/workspace.js:833"
       ]
@@ -5994,7 +5994,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
         "src/bactologix/ui/workspace.js:2294",
-        "src/bactologix/ui/workspace.js:3172"
+        "src/bactologix/ui/workspace.js:3246"
       ]
     },
     {
@@ -6022,8 +6022,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2801",
-        "src/bactologix/ui/workspace.js:3520"
+        "src/bactologix/ui/workspace.js:2873",
+        "src/bactologix/ui/workspace.js:3594"
       ]
     },
     {
@@ -6051,8 +6051,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2658",
-        "src/bactologix/ui/workspace.js:3134"
+        "src/bactologix/ui/workspace.js:2730",
+        "src/bactologix/ui/workspace.js:3208"
       ]
     },
     {
@@ -6074,7 +6074,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1068",
-        "src/bactologix/ui/workspace.js:3222"
+        "src/bactologix/ui/workspace.js:3296"
       ]
     },
     {
@@ -6090,7 +6090,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3306"
+        "src/bactologix/ui/workspace.js:3380"
       ]
     },
     {
@@ -6108,8 +6108,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2847",
-        "src/bactologix/ui/workspace.js:3223"
+        "src/bactologix/ui/workspace.js:2919",
+        "src/bactologix/ui/workspace.js:3297"
       ]
     },
     {
@@ -6133,8 +6133,8 @@
         "show_hidden"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2830",
-        "src/bactologix/ui/workspace.js:3210"
+        "src/bactologix/ui/workspace.js:2902",
+        "src/bactologix/ui/workspace.js:3284"
       ]
     },
     {
@@ -6158,8 +6158,8 @@
         "show_hidden"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2827",
-        "src/bactologix/ui/workspace.js:3210"
+        "src/bactologix/ui/workspace.js:2899",
+        "src/bactologix/ui/workspace.js:3284"
       ]
     },
     {
@@ -6181,9 +6181,9 @@
         "show_hidden"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2829",
-        "src/bactologix/ui/workspace.js:2832",
-        "src/bactologix/ui/workspace.js:3209"
+        "src/bactologix/ui/workspace.js:2901",
+        "src/bactologix/ui/workspace.js:2904",
+        "src/bactologix/ui/workspace.js:3283"
       ]
     },
     {
@@ -6208,8 +6208,8 @@
         "show_hidden"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2833",
-        "src/bactologix/ui/workspace.js:3210"
+        "src/bactologix/ui/workspace.js:2905",
+        "src/bactologix/ui/workspace.js:3284"
       ]
     },
     {
@@ -6224,8 +6224,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2837",
-        "src/bactologix/ui/workspace.js:3211"
+        "src/bactologix/ui/workspace.js:2909",
+        "src/bactologix/ui/workspace.js:3285"
       ]
     },
     {
@@ -6244,7 +6244,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1816",
-        "src/bactologix/ui/workspace.js:3491"
+        "src/bactologix/ui/workspace.js:3565"
       ]
     },
     {
@@ -6268,7 +6268,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2287",
-        "src/bactologix/ui/workspace.js:3199"
+        "src/bactologix/ui/workspace.js:3273"
       ]
     },
     {
@@ -6289,8 +6289,8 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:9",
-        "src/bactologix/ui/workspace.js:2908",
-        "src/bactologix/ui/workspace.js:3181"
+        "src/bactologix/ui/workspace.js:2980",
+        "src/bactologix/ui/workspace.js:3255"
       ]
     },
     {
@@ -6485,7 +6485,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1520",
-        "src/bactologix/ui/workspace.js:3283"
+        "src/bactologix/ui/workspace.js:3357"
       ]
     },
     {
@@ -6507,7 +6507,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1816",
-        "src/bactologix/ui/workspace.js:3490"
+        "src/bactologix/ui/workspace.js:3564"
       ]
     },
     {
@@ -6524,7 +6524,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1286",
-        "src/bactologix/ui/workspace.js:3327"
+        "src/bactologix/ui/workspace.js:3401"
       ]
     },
     {
@@ -6551,8 +6551,8 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1225",
         "src/bactologix/ui/workspace.js:2295",
-        "src/bactologix/ui/workspace.js:3338",
-        "src/bactologix/ui/workspace.js:3340",
+        "src/bactologix/ui/workspace.js:3412",
+        "src/bactologix/ui/workspace.js:3414",
         "src/bactologix/ui/workspace.js:398"
       ]
     },
@@ -6571,7 +6571,7 @@
         "overview"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3139",
+        "src/bactologix/ui/workspace.js:3213",
         "src/bactologix/ui/workspace.js:444",
         "src/bactologix/ui/workspace.js:457"
       ]
@@ -6591,7 +6591,7 @@
         "samples"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3252",
+        "src/bactologix/ui/workspace.js:3326",
         "src/bactologix/ui/workspace.js:464"
       ]
     },
@@ -6619,8 +6619,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2693",
-        "src/bactologix/ui/workspace.js:3246"
+        "src/bactologix/ui/workspace.js:2765",
+        "src/bactologix/ui/workspace.js:3320"
       ]
     },
     {
@@ -6645,8 +6645,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2854",
-        "src/bactologix/ui/workspace.js:3250"
+        "src/bactologix/ui/workspace.js:2926",
+        "src/bactologix/ui/workspace.js:3324"
       ]
     },
     {
@@ -6662,8 +6662,8 @@
         "sampleImportRows"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2961",
-        "src/bactologix/ui/workspace.js:3323"
+        "src/bactologix/ui/workspace.js:3033",
+        "src/bactologix/ui/workspace.js:3397"
       ]
     },
     {
@@ -6688,8 +6688,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2855",
-        "src/bactologix/ui/workspace.js:3324"
+        "src/bactologix/ui/workspace.js:2927",
+        "src/bactologix/ui/workspace.js:3398"
       ]
     },
     {
@@ -6711,8 +6711,8 @@
         "tool"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2842",
-        "src/bactologix/ui/workspace.js:3226"
+        "src/bactologix/ui/workspace.js:2914",
+        "src/bactologix/ui/workspace.js:3300"
       ]
     },
     {
@@ -6737,8 +6737,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2740",
-        "src/bactologix/ui/workspace.js:3243"
+        "src/bactologix/ui/workspace.js:2812",
+        "src/bactologix/ui/workspace.js:3317"
       ]
     },
     {
@@ -6761,8 +6761,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2762",
-        "src/bactologix/ui/workspace.js:3373"
+        "src/bactologix/ui/workspace.js:2834",
+        "src/bactologix/ui/workspace.js:3447"
       ]
     },
     {
@@ -6790,8 +6790,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2858",
-        "src/bactologix/ui/workspace.js:3344"
+        "src/bactologix/ui/workspace.js:2930",
+        "src/bactologix/ui/workspace.js:3418"
       ]
     },
     {
@@ -6815,8 +6815,8 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3142",
-        "src/bactologix/ui/workspace.js:3143",
+        "src/bactologix/ui/workspace.js:3216",
+        "src/bactologix/ui/workspace.js:3217",
         "src/bactologix/ui/workspace.js:465"
       ]
     },
@@ -6841,8 +6841,8 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3142",
-        "src/bactologix/ui/workspace.js:3143",
+        "src/bactologix/ui/workspace.js:3216",
+        "src/bactologix/ui/workspace.js:3217",
         "src/bactologix/ui/workspace.js:465"
       ]
     },
@@ -6877,7 +6877,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1036",
         "src/bactologix/ui/workspace.js:1269",
-        "src/bactologix/ui/workspace.js:3157",
+        "src/bactologix/ui/workspace.js:3231",
         "src/bactologix/ui/workspace.js:479",
         "src/bactologix/ui/workspace.js:838"
       ]
@@ -6885,7 +6885,7 @@
     {
       "id": "isolate-node",
       "sources": [
-        "src/bactologix/ui/workspace.js:3150"
+        "src/bactologix/ui/workspace.js:3224"
       ]
     },
     {
@@ -6897,8 +6897,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2664",
-        "src/bactologix/ui/workspace.js:3145"
+        "src/bactologix/ui/workspace.js:2736",
+        "src/bactologix/ui/workspace.js:3219"
       ]
     },
     {
@@ -6965,9 +6965,9 @@
         "src/bactologix/ui/workspace.js:1859",
         "src/bactologix/ui/workspace.js:2071",
         "src/bactologix/ui/workspace.js:2074",
-        "src/bactologix/ui/workspace.js:2807",
-        "src/bactologix/ui/workspace.js:2908",
-        "src/bactologix/ui/workspace.js:3504",
+        "src/bactologix/ui/workspace.js:2879",
+        "src/bactologix/ui/workspace.js:2980",
+        "src/bactologix/ui/workspace.js:3578",
         "src/bactologix/ui/workspace.js:398",
         "src/bactologix/ui/workspace.js:460",
         "src/bactologix/ui/workspace.js:525",
@@ -6994,7 +6994,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1313",
-        "src/bactologix/ui/workspace.js:3334",
+        "src/bactologix/ui/workspace.js:3408",
         "src/bactologix/ui/workspace.js:678"
       ],
       "transit_dialogs": [
@@ -7029,7 +7029,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
         "src/bactologix/ui/workspace.js:1104",
-        "src/bactologix/ui/workspace.js:3505"
+        "src/bactologix/ui/workspace.js:3579"
       ]
     },
     {
@@ -7049,7 +7049,20 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1632",
-        "src/bactologix/ui/workspace.js:3203"
+        "src/bactologix/ui/workspace.js:3277"
+      ]
+    },
+    {
+      "id": "lucy-actions",
+      "labels": [
+        "Actions"
+      ],
+      "renderers": [
+        "renderLucy"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2640",
+        "src/bactologix/ui/workspace.js:3179"
       ]
     },
     {
@@ -7061,8 +7074,8 @@
         "renderLucy"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2580",
-        "src/bactologix/ui/workspace.js:3120"
+        "src/bactologix/ui/workspace.js:2653",
+        "src/bactologix/ui/workspace.js:3194"
       ]
     },
     {
@@ -7074,8 +7087,8 @@
         "renderLucy"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2576",
-        "src/bactologix/ui/workspace.js:3106"
+        "src/bactologix/ui/workspace.js:2640",
+        "src/bactologix/ui/workspace.js:3178"
       ]
     },
     {
@@ -7087,8 +7100,21 @@
         "paintLucyGuided"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2557",
-        "src/bactologix/ui/workspace.js:3112"
+        "src/bactologix/ui/workspace.js:2570",
+        "src/bactologix/ui/workspace.js:3186"
+      ]
+    },
+    {
+      "id": "lucy-export-log",
+      "labels": [
+        "Export log"
+      ],
+      "renderers": [
+        "renderLucy"
+      ],
+      "sources": [
+        "src/bactologix/ui/workspace.js:2653",
+        "src/bactologix/ui/workspace.js:3180"
       ]
     },
     {
@@ -7097,8 +7123,8 @@
         "paintLucyGuided"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2556",
-        "src/bactologix/ui/workspace.js:3111"
+        "src/bactologix/ui/workspace.js:2567",
+        "src/bactologix/ui/workspace.js:3185"
       ]
     },
     {
@@ -7107,11 +7133,11 @@
         "Approve plan"
       ],
       "renderers": [
-        "renderLucy"
+        "paintLucyGuided"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2613",
-        "src/bactologix/ui/workspace.js:3113"
+        "src/bactologix/ui/workspace.js:2575",
+        "src/bactologix/ui/workspace.js:3187"
       ]
     },
     {
@@ -7120,11 +7146,11 @@
         "Cancel plan"
       ],
       "renderers": [
-        "renderLucy"
+        "paintLucyGuided"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2614",
-        "src/bactologix/ui/workspace.js:3113"
+        "src/bactologix/ui/workspace.js:2576",
+        "src/bactologix/ui/workspace.js:3187"
       ]
     },
     {
@@ -7133,12 +7159,12 @@
         "Revise"
       ],
       "renderers": [
-        "renderLucy"
+        "paintLucyGuided"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2614",
-        "src/bactologix/ui/workspace.js:3113",
-        "src/bactologix/ui/workspace.js:3116"
+        "src/bactologix/ui/workspace.js:2576",
+        "src/bactologix/ui/workspace.js:3187",
+        "src/bactologix/ui/workspace.js:3190"
       ]
     },
     {
@@ -7147,11 +7173,11 @@
         "Recover last review"
       ],
       "renderers": [
-        "renderLucy"
+        "paintLucyGuided"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2593",
-        "src/bactologix/ui/workspace.js:3119"
+        "src/bactologix/ui/workspace.js:2578",
+        "src/bactologix/ui/workspace.js:3193"
       ]
     },
     {
@@ -7163,8 +7189,8 @@
         "renderLucy"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2583",
-        "src/bactologix/ui/workspace.js:3121"
+        "src/bactologix/ui/workspace.js:2647",
+        "src/bactologix/ui/workspace.js:3195"
       ]
     },
     {
@@ -7176,8 +7202,8 @@
         "renderLucy"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2576",
-        "src/bactologix/ui/workspace.js:3107"
+        "src/bactologix/ui/workspace.js:2640",
+        "src/bactologix/ui/workspace.js:3181"
       ]
     },
     {
@@ -7189,7 +7215,7 @@
         "paintLucySettings"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2497"
+        "src/bactologix/ui/workspace.js:2501"
       ]
     },
     {
@@ -7201,7 +7227,7 @@
         "paintLucySettings"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2497"
+        "src/bactologix/ui/workspace.js:2501"
       ]
     },
     {
@@ -7213,7 +7239,7 @@
         "paintLucySettings"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2497"
+        "src/bactologix/ui/workspace.js:2501"
       ]
     },
     {
@@ -7231,7 +7257,7 @@
         "samples"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3248",
+        "src/bactologix/ui/workspace.js:3322",
         "src/bactologix/ui/workspace.js:464"
       ]
     },
@@ -7401,7 +7427,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1816",
-        "src/bactologix/ui/workspace.js:3489"
+        "src/bactologix/ui/workspace.js:3563"
       ]
     },
     {
@@ -7427,7 +7453,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1053",
         "src/bactologix/ui/workspace.js:1620",
-        "src/bactologix/ui/workspace.js:3254",
+        "src/bactologix/ui/workspace.js:3328",
         "src/bactologix/ui/workspace.js:437",
         "src/bactologix/ui/workspace.js:454",
         "src/bactologix/ui/workspace.js:799"
@@ -7456,7 +7482,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1053",
         "src/bactologix/ui/workspace.js:1731",
-        "src/bactologix/ui/workspace.js:3251",
+        "src/bactologix/ui/workspace.js:3325",
         "src/bactologix/ui/workspace.js:464",
         "src/bactologix/ui/workspace.js:465",
         "src/bactologix/ui/workspace.js:626"
@@ -7495,7 +7521,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3231"
+        "src/bactologix/ui/workspace.js:3305"
       ]
     },
     {
@@ -7517,7 +7543,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3232"
+        "src/bactologix/ui/workspace.js:3306"
       ]
     },
     {
@@ -7526,7 +7552,7 @@
         "notifications"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3230"
+        "src/bactologix/ui/workspace.js:3304"
       ]
     },
     {
@@ -7545,7 +7571,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3236"
+        "src/bactologix/ui/workspace.js:3310"
       ]
     },
     {
@@ -7570,7 +7596,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3234"
+        "src/bactologix/ui/workspace.js:3308"
       ]
     },
     {
@@ -7589,7 +7615,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3238"
+        "src/bactologix/ui/workspace.js:3312"
       ]
     },
     {
@@ -7609,7 +7635,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3237"
+        "src/bactologix/ui/workspace.js:3311"
       ]
     },
     {
@@ -7631,7 +7657,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3233"
+        "src/bactologix/ui/workspace.js:3307"
       ]
     },
     {
@@ -7653,7 +7679,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3235"
+        "src/bactologix/ui/workspace.js:3309"
       ]
     },
     {
@@ -7672,7 +7698,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2187",
-        "src/bactologix/ui/workspace.js:3239"
+        "src/bactologix/ui/workspace.js:3313"
       ]
     },
     {
@@ -7691,7 +7717,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
-        "src/bactologix/ui/workspace.js:3527"
+        "src/bactologix/ui/workspace.js:3601"
       ]
     },
     {
@@ -7711,7 +7737,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1355",
-        "src/bactologix/ui/workspace.js:3363"
+        "src/bactologix/ui/workspace.js:3437"
       ]
     },
     {
@@ -7730,7 +7756,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3132"
+        "src/bactologix/ui/workspace.js:3206"
       ]
     },
     {
@@ -7758,8 +7784,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2671",
-        "src/bactologix/ui/workspace.js:3149",
+        "src/bactologix/ui/workspace.js:2743",
+        "src/bactologix/ui/workspace.js:3223",
         "src/bactologix/ui/workspace.js:487"
       ]
     },
@@ -7784,8 +7810,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2678",
-        "src/bactologix/ui/workspace.js:3159"
+        "src/bactologix/ui/workspace.js:2750",
+        "src/bactologix/ui/workspace.js:3233"
       ]
     },
     {
@@ -7810,7 +7836,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3147",
+        "src/bactologix/ui/workspace.js:3221",
         "src/bactologix/ui/workspace.js:465"
       ]
     },
@@ -7836,7 +7862,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3148",
+        "src/bactologix/ui/workspace.js:3222",
         "src/bactologix/ui/workspace.js:487"
       ]
     },
@@ -7859,7 +7885,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1011",
-        "src/bactologix/ui/workspace.js:3480"
+        "src/bactologix/ui/workspace.js:3554"
       ]
     },
     {
@@ -7883,8 +7909,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2911",
-        "src/bactologix/ui/workspace.js:3546"
+        "src/bactologix/ui/workspace.js:2983",
+        "src/bactologix/ui/workspace.js:3620"
       ]
     },
     {
@@ -7903,7 +7929,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1000",
-        "src/bactologix/ui/workspace.js:3531"
+        "src/bactologix/ui/workspace.js:3605"
       ]
     },
     {
@@ -7931,7 +7957,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
         "src/bactologix/ui/workspace.js:1317",
-        "src/bactologix/ui/workspace.js:3544"
+        "src/bactologix/ui/workspace.js:3618"
       ]
     },
     {
@@ -7956,8 +7982,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2911",
-        "src/bactologix/ui/workspace.js:3545"
+        "src/bactologix/ui/workspace.js:2983",
+        "src/bactologix/ui/workspace.js:3619"
       ]
     },
     {
@@ -7984,7 +8010,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
-        "src/bactologix/ui/workspace.js:3534",
+        "src/bactologix/ui/workspace.js:3608",
         "src/bactologix/ui/workspace.js:831"
       ]
     },
@@ -8004,7 +8030,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
-        "src/bactologix/ui/workspace.js:3526"
+        "src/bactologix/ui/workspace.js:3600"
       ]
     },
     {
@@ -8021,7 +8047,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1000",
-        "src/bactologix/ui/workspace.js:3529"
+        "src/bactologix/ui/workspace.js:3603"
       ]
     },
     {
@@ -8048,8 +8074,8 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1225",
         "src/bactologix/ui/workspace.js:2295",
-        "src/bactologix/ui/workspace.js:3338",
-        "src/bactologix/ui/workspace.js:3340",
+        "src/bactologix/ui/workspace.js:3412",
+        "src/bactologix/ui/workspace.js:3414",
         "src/bactologix/ui/workspace.js:398"
       ]
     },
@@ -8076,7 +8102,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1355",
-        "src/bactologix/ui/workspace.js:3365"
+        "src/bactologix/ui/workspace.js:3439"
       ]
     },
     {
@@ -8093,7 +8119,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3474"
+        "src/bactologix/ui/workspace.js:3548"
       ]
     },
     {
@@ -8114,8 +8140,8 @@
         "path"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2690",
-        "src/bactologix/ui/workspace.js:3245"
+        "src/bactologix/ui/workspace.js:2762",
+        "src/bactologix/ui/workspace.js:3319"
       ]
     },
     {
@@ -8130,7 +8156,7 @@
         "storageCleanupPanel"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3518",
+        "src/bactologix/ui/workspace.js:3592",
         "src/bactologix/ui/workspace.js:936"
       ]
     },
@@ -8153,7 +8179,7 @@
         "delete_databases"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3133",
+        "src/bactologix/ui/workspace.js:3207",
         "src/bactologix/ui/workspace.js:960"
       ]
     },
@@ -8178,8 +8204,8 @@
         "taxid"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2703",
-        "src/bactologix/ui/workspace.js:3471"
+        "src/bactologix/ui/workspace.js:2775",
+        "src/bactologix/ui/workspace.js:3545"
       ]
     },
     {
@@ -8202,8 +8228,8 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3152",
-        "src/bactologix/ui/workspace.js:3154",
+        "src/bactologix/ui/workspace.js:3226",
+        "src/bactologix/ui/workspace.js:3228",
         "src/bactologix/ui/workspace.js:520"
       ]
     },
@@ -8225,8 +8251,8 @@
         "path"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2854",
-        "src/bactologix/ui/workspace.js:3249"
+        "src/bactologix/ui/workspace.js:2926",
+        "src/bactologix/ui/workspace.js:3323"
       ]
     },
     {
@@ -8256,7 +8282,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1006",
-        "src/bactologix/ui/workspace.js:3228"
+        "src/bactologix/ui/workspace.js:3302"
       ]
     },
     {
@@ -8277,8 +8303,8 @@
         "text"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2855",
-        "src/bactologix/ui/workspace.js:3322"
+        "src/bactologix/ui/workspace.js:2927",
+        "src/bactologix/ui/workspace.js:3396"
       ]
     },
     {
@@ -8306,7 +8332,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3369"
+        "src/bactologix/ui/workspace.js:3443"
       ]
     },
     {
@@ -8330,7 +8356,7 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3484",
+        "src/bactologix/ui/workspace.js:3558",
         "src/bactologix/ui/workspace.js:833"
       ]
     },
@@ -8359,8 +8385,8 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1225",
         "src/bactologix/ui/workspace.js:2295",
-        "src/bactologix/ui/workspace.js:3338",
-        "src/bactologix/ui/workspace.js:3340"
+        "src/bactologix/ui/workspace.js:3412",
+        "src/bactologix/ui/workspace.js:3414"
       ]
     },
     {
@@ -8388,8 +8414,8 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1225",
         "src/bactologix/ui/workspace.js:2295",
-        "src/bactologix/ui/workspace.js:3338",
-        "src/bactologix/ui/workspace.js:3340"
+        "src/bactologix/ui/workspace.js:3412",
+        "src/bactologix/ui/workspace.js:3414"
       ]
     },
     {
@@ -8405,7 +8431,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1793",
-        "src/bactologix/ui/workspace.js:3487"
+        "src/bactologix/ui/workspace.js:3561"
       ]
     },
     {
@@ -8427,7 +8453,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1313",
-        "src/bactologix/ui/workspace.js:3336"
+        "src/bactologix/ui/workspace.js:3410"
       ]
     },
     {
@@ -8449,7 +8475,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1036",
-        "src/bactologix/ui/workspace.js:3503"
+        "src/bactologix/ui/workspace.js:3577"
       ]
     },
     {
@@ -8475,7 +8501,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1036",
-        "src/bactologix/ui/workspace.js:3502",
+        "src/bactologix/ui/workspace.js:3576",
         "src/bactologix/ui/workspace.js:847"
       ]
     },
@@ -8506,7 +8532,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2094",
-        "src/bactologix/ui/workspace.js:3135"
+        "src/bactologix/ui/workspace.js:3209"
       ]
     },
     {
@@ -8532,7 +8558,7 @@
         "src/bactologix/ui/shell.html:13",
         "src/bactologix/ui/workspace.js:1053",
         "src/bactologix/ui/workspace.js:1313",
-        "src/bactologix/ui/workspace.js:3326"
+        "src/bactologix/ui/workspace.js:3400"
       ]
     },
     {
@@ -8550,8 +8576,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2734",
-        "src/bactologix/ui/workspace.js:3241"
+        "src/bactologix/ui/workspace.js:2806",
+        "src/bactologix/ui/workspace.js:3315"
       ]
     },
     {
@@ -8569,7 +8595,7 @@
         "compatibilityPanel"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3509",
+        "src/bactologix/ui/workspace.js:3583",
         "src/bactologix/ui/workspace.js:847"
       ]
     },
@@ -8593,7 +8619,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1935",
-        "src/bactologix/ui/workspace.js:3378"
+        "src/bactologix/ui/workspace.js:3452"
       ]
     },
     {
@@ -8614,8 +8640,8 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2666",
-        "src/bactologix/ui/workspace.js:3146"
+        "src/bactologix/ui/workspace.js:2738",
+        "src/bactologix/ui/workspace.js:3220"
       ]
     },
     {
@@ -8636,7 +8662,7 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3158",
+        "src/bactologix/ui/workspace.js:3232",
         "src/bactologix/ui/workspace.js:525"
       ]
     },
@@ -8660,7 +8686,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1768",
-        "src/bactologix/ui/workspace.js:3481"
+        "src/bactologix/ui/workspace.js:3555"
       ]
     },
     {
@@ -8675,8 +8701,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2656",
-        "src/bactologix/ui/workspace.js:3530"
+        "src/bactologix/ui/workspace.js:2728",
+        "src/bactologix/ui/workspace.js:3604"
       ]
     },
     {
@@ -8697,7 +8723,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1491",
-        "src/bactologix/ui/workspace.js:3242"
+        "src/bactologix/ui/workspace.js:3316"
       ]
     },
     {
@@ -8719,7 +8745,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1011",
-        "src/bactologix/ui/workspace.js:3525"
+        "src/bactologix/ui/workspace.js:3599"
       ]
     },
     {
@@ -8741,7 +8767,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1793",
-        "src/bactologix/ui/workspace.js:3469"
+        "src/bactologix/ui/workspace.js:3543"
       ]
     },
     {
@@ -8761,7 +8787,7 @@
         "storagePage"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3511",
+        "src/bactologix/ui/workspace.js:3585",
         "src/bactologix/ui/workspace.js:977"
       ]
     },
@@ -8780,7 +8806,7 @@
         "storageCleanupPanel"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3512",
+        "src/bactologix/ui/workspace.js:3586",
         "src/bactologix/ui/workspace.js:929",
         "src/bactologix/ui/workspace.js:936"
       ]
@@ -8803,8 +8829,8 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2909",
-        "src/bactologix/ui/workspace.js:3507"
+        "src/bactologix/ui/workspace.js:2981",
+        "src/bactologix/ui/workspace.js:3581"
       ]
     },
     {
@@ -8825,8 +8851,8 @@
         "tool"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2858",
-        "src/bactologix/ui/workspace.js:3343"
+        "src/bactologix/ui/workspace.js:2930",
+        "src/bactologix/ui/workspace.js:3417"
       ]
     },
     {
@@ -8847,7 +8873,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1316",
         "src/bactologix/ui/workspace.js:1317",
-        "src/bactologix/ui/workspace.js:3542"
+        "src/bactologix/ui/workspace.js:3616"
       ],
       "transit_dialogs": [
         "register-report"
@@ -8877,8 +8903,8 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1225",
         "src/bactologix/ui/workspace.js:2295",
-        "src/bactologix/ui/workspace.js:3338",
-        "src/bactologix/ui/workspace.js:3340",
+        "src/bactologix/ui/workspace.js:3412",
+        "src/bactologix/ui/workspace.js:3414",
         "src/bactologix/ui/workspace.js:398"
       ]
     },
@@ -8904,7 +8930,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1213",
-        "src/bactologix/ui/workspace.js:3337"
+        "src/bactologix/ui/workspace.js:3411"
       ]
     },
     {
@@ -8927,7 +8953,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2088",
-        "src/bactologix/ui/workspace.js:3441"
+        "src/bactologix/ui/workspace.js:3515"
       ]
     },
     {
@@ -8959,10 +8985,10 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1340",
         "src/bactologix/ui/workspace.js:1508",
-        "src/bactologix/ui/workspace.js:3291",
-        "src/bactologix/ui/workspace.js:3293",
-        "src/bactologix/ui/workspace.js:3294",
-        "src/bactologix/ui/workspace.js:3295"
+        "src/bactologix/ui/workspace.js:3365",
+        "src/bactologix/ui/workspace.js:3367",
+        "src/bactologix/ui/workspace.js:3368",
+        "src/bactologix/ui/workspace.js:3369"
       ]
     },
     {
@@ -8983,7 +9009,7 @@
         "review_opener"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3320",
+        "src/bactologix/ui/workspace.js:3394",
         "src/bactologix/ui/workspace.js:465"
       ]
     },
@@ -9007,8 +9033,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2762",
-        "src/bactologix/ui/workspace.js:3373"
+        "src/bactologix/ui/workspace.js:2834",
+        "src/bactologix/ui/workspace.js:3447"
       ]
     },
     {
@@ -9033,7 +9059,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3345"
+        "src/bactologix/ui/workspace.js:3419"
       ]
     },
     {
@@ -9048,8 +9074,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2719",
-        "src/bactologix/ui/workspace.js:3207"
+        "src/bactologix/ui/workspace.js:2791",
+        "src/bactologix/ui/workspace.js:3281"
       ]
     },
     {
@@ -9066,7 +9092,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2094",
-        "src/bactologix/ui/workspace.js:3445"
+        "src/bactologix/ui/workspace.js:3519"
       ]
     },
     {
@@ -9084,7 +9110,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1495",
-        "src/bactologix/ui/workspace.js:3298"
+        "src/bactologix/ui/workspace.js:3372"
       ]
     },
     {
@@ -9103,7 +9129,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3182"
+        "src/bactologix/ui/workspace.js:3256"
       ]
     },
     {
@@ -9120,7 +9146,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1859",
-        "src/bactologix/ui/workspace.js:3432"
+        "src/bactologix/ui/workspace.js:3506"
       ]
     },
     {
@@ -9162,7 +9188,7 @@
         "src/bactologix/ui/workspace.js:1036",
         "src/bactologix/ui/workspace.js:1305",
         "src/bactologix/ui/workspace.js:2294",
-        "src/bactologix/ui/workspace.js:3318",
+        "src/bactologix/ui/workspace.js:3392",
         "src/bactologix/ui/workspace.js:438",
         "src/bactologix/ui/workspace.js:834",
         "src/bactologix/ui/workspace.js:908"
@@ -9191,7 +9217,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1011",
-        "src/bactologix/ui/workspace.js:3532"
+        "src/bactologix/ui/workspace.js:3606"
       ]
     },
     {
@@ -9217,7 +9243,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1011",
-        "src/bactologix/ui/workspace.js:3533"
+        "src/bactologix/ui/workspace.js:3607"
       ]
     },
     {
@@ -9246,7 +9272,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1012",
-        "src/bactologix/ui/workspace.js:3535",
+        "src/bactologix/ui/workspace.js:3609",
         "src/bactologix/ui/workspace.js:831"
       ]
     },
@@ -9262,8 +9288,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2719",
-        "src/bactologix/ui/workspace.js:3206"
+        "src/bactologix/ui/workspace.js:2791",
+        "src/bactologix/ui/workspace.js:3280"
       ]
     },
     {
@@ -9286,7 +9312,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:340",
-        "src/bactologix/ui/workspace.js:3539"
+        "src/bactologix/ui/workspace.js:3613"
       ]
     },
     {
@@ -9312,7 +9338,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1836",
-        "src/bactologix/ui/workspace.js:3438"
+        "src/bactologix/ui/workspace.js:3512"
       ]
     },
     {
@@ -9340,7 +9366,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1245",
         "src/bactologix/ui/workspace.js:2295",
-        "src/bactologix/ui/workspace.js:3335"
+        "src/bactologix/ui/workspace.js:3409"
       ]
     },
     {
@@ -9367,8 +9393,8 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1225",
         "src/bactologix/ui/workspace.js:2295",
-        "src/bactologix/ui/workspace.js:3338",
-        "src/bactologix/ui/workspace.js:3340",
+        "src/bactologix/ui/workspace.js:3412",
+        "src/bactologix/ui/workspace.js:3414",
         "src/bactologix/ui/workspace.js:398"
       ]
     },
@@ -9381,7 +9407,7 @@
         "wizardBanner"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3202",
+        "src/bactologix/ui/workspace.js:3276",
         "src/bactologix/ui/workspace.js:83"
       ]
     },
@@ -9400,8 +9426,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2777",
-        "src/bactologix/ui/workspace.js:3514"
+        "src/bactologix/ui/workspace.js:2849",
+        "src/bactologix/ui/workspace.js:3588"
       ]
     },
     {
@@ -9429,7 +9455,7 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3470",
+        "src/bactologix/ui/workspace.js:3544",
         "src/bactologix/ui/workspace.js:438",
         "src/bactologix/ui/workspace.js:443",
         "src/bactologix/ui/workspace.js:457"
@@ -9453,8 +9479,8 @@
         "ids"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2749",
-        "src/bactologix/ui/workspace.js:3353"
+        "src/bactologix/ui/workspace.js:2821",
+        "src/bactologix/ui/workspace.js:3427"
       ]
     },
     {
@@ -9471,7 +9497,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1594",
-        "src/bactologix/ui/workspace.js:3269"
+        "src/bactologix/ui/workspace.js:3343"
       ]
     },
     {
@@ -9489,7 +9515,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2294",
-        "src/bactologix/ui/workspace.js:3474"
+        "src/bactologix/ui/workspace.js:3548"
       ]
     },
     {
@@ -9504,7 +9530,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1516",
-        "src/bactologix/ui/workspace.js:3287"
+        "src/bactologix/ui/workspace.js:3361"
       ]
     },
     {
@@ -9540,7 +9566,7 @@
         "src/bactologix/ui/workspace.js:1743",
         "src/bactologix/ui/workspace.js:1750",
         "src/bactologix/ui/workspace.js:1752",
-        "src/bactologix/ui/workspace.js:3277",
+        "src/bactologix/ui/workspace.js:3351",
         "src/bactologix/ui/workspace.js:587"
       ]
     },
@@ -9579,7 +9605,7 @@
         "isolateHistory",
         "jobCard",
         "overview",
-        "renderLucy",
+        "paintLucySavedItems",
         "renderSavedRun",
         "runPage",
         "runTable",
@@ -9592,8 +9618,8 @@
         "src/bactologix/ui/workspace.js:1269",
         "src/bactologix/ui/workspace.js:1305",
         "src/bactologix/ui/workspace.js:1812",
-        "src/bactologix/ui/workspace.js:2615",
-        "src/bactologix/ui/workspace.js:3459",
+        "src/bactologix/ui/workspace.js:2585",
+        "src/bactologix/ui/workspace.js:3533",
         "src/bactologix/ui/workspace.js:438",
         "src/bactologix/ui/workspace.js:447",
         "src/bactologix/ui/workspace.js:458",
@@ -9615,7 +9641,7 @@
         "runsPage"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3309",
+        "src/bactologix/ui/workspace.js:3383",
         "src/bactologix/ui/workspace.js:800"
       ]
     },
@@ -9629,7 +9655,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1737",
-        "src/bactologix/ui/workspace.js:3268"
+        "src/bactologix/ui/workspace.js:3342"
       ]
     },
     {
@@ -9644,7 +9670,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1508",
-        "src/bactologix/ui/workspace.js:3290"
+        "src/bactologix/ui/workspace.js:3364"
       ]
     },
     {
@@ -9659,8 +9685,8 @@
         "samples"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3254",
-        "src/bactologix/ui/workspace.js:3257",
+        "src/bactologix/ui/workspace.js:3328",
+        "src/bactologix/ui/workspace.js:3331",
         "src/bactologix/ui/workspace.js:465"
       ]
     },
@@ -9679,7 +9705,7 @@
         "samples"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3310",
+        "src/bactologix/ui/workspace.js:3384",
         "src/bactologix/ui/workspace.js:465"
       ]
     },
@@ -9695,8 +9721,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2855",
-        "src/bactologix/ui/workspace.js:3308"
+        "src/bactologix/ui/workspace.js:2927",
+        "src/bactologix/ui/workspace.js:3382"
       ]
     },
     {
@@ -9720,8 +9746,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2856",
-        "src/bactologix/ui/workspace.js:3325"
+        "src/bactologix/ui/workspace.js:2928",
+        "src/bactologix/ui/workspace.js:3399"
       ]
     },
     {
@@ -9747,7 +9773,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1340",
-        "src/bactologix/ui/workspace.js:3447"
+        "src/bactologix/ui/workspace.js:3521"
       ]
     },
     {
@@ -9768,7 +9794,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3488"
+        "src/bactologix/ui/workspace.js:3562"
       ]
     },
     {
@@ -9797,7 +9823,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:2081",
         "src/bactologix/ui/workspace.js:2097",
-        "src/bactologix/ui/workspace.js:3446"
+        "src/bactologix/ui/workspace.js:3520"
       ]
     },
     {
@@ -9822,8 +9848,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2761",
-        "src/bactologix/ui/workspace.js:3372"
+        "src/bactologix/ui/workspace.js:2833",
+        "src/bactologix/ui/workspace.js:3446"
       ]
     },
     {
@@ -9850,8 +9876,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2706",
-        "src/bactologix/ui/workspace.js:3472"
+        "src/bactologix/ui/workspace.js:2778",
+        "src/bactologix/ui/workspace.js:3546"
       ]
     },
     {
@@ -9882,7 +9908,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1355",
-        "src/bactologix/ui/workspace.js:3366"
+        "src/bactologix/ui/workspace.js:3440"
       ]
     },
     {
@@ -9904,8 +9930,8 @@
         "path"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2910",
-        "src/bactologix/ui/workspace.js:3543"
+        "src/bactologix/ui/workspace.js:2982",
+        "src/bactologix/ui/workspace.js:3617"
       ]
     },
     {
@@ -9933,7 +9959,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1628",
-        "src/bactologix/ui/workspace.js:3488"
+        "src/bactologix/ui/workspace.js:3562"
       ]
     },
     {
@@ -9959,8 +9985,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2823",
-        "src/bactologix/ui/workspace.js:3307"
+        "src/bactologix/ui/workspace.js:2895",
+        "src/bactologix/ui/workspace.js:3381"
       ]
     },
     {
@@ -10017,7 +10043,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1793",
         "src/bactologix/ui/workspace.js:1799",
-        "src/bactologix/ui/workspace.js:3479"
+        "src/bactologix/ui/workspace.js:3553"
       ]
     },
     {
@@ -10041,7 +10067,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2084",
-        "src/bactologix/ui/workspace.js:3442"
+        "src/bactologix/ui/workspace.js:3516"
       ]
     },
     {
@@ -10060,8 +10086,8 @@
         "tool"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2843",
-        "src/bactologix/ui/workspace.js:3224"
+        "src/bactologix/ui/workspace.js:2915",
+        "src/bactologix/ui/workspace.js:3298"
       ]
     },
     {
@@ -10083,7 +10109,7 @@
         "revision"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3522",
+        "src/bactologix/ui/workspace.js:3596",
         "src/bactologix/ui/workspace.js:981"
       ]
     },
@@ -10108,8 +10134,8 @@
         "taxid"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2700",
-        "src/bactologix/ui/workspace.js:3471"
+        "src/bactologix/ui/workspace.js:2772",
+        "src/bactologix/ui/workspace.js:3545"
       ]
     },
     {
@@ -10137,7 +10163,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1859",
-        "src/bactologix/ui/workspace.js:3435"
+        "src/bactologix/ui/workspace.js:3509"
       ]
     },
     {
@@ -10152,8 +10178,8 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2759",
-        "src/bactologix/ui/workspace.js:3368"
+        "src/bactologix/ui/workspace.js:2831",
+        "src/bactologix/ui/workspace.js:3442"
       ]
     },
     {
@@ -10169,8 +10195,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1717",
-        "src/bactologix/ui/workspace.js:3261",
-        "src/bactologix/ui/workspace.js:3263"
+        "src/bactologix/ui/workspace.js:3335",
+        "src/bactologix/ui/workspace.js:3337"
       ]
     },
     {
@@ -10298,7 +10324,7 @@
         "sequenceCards"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3168",
+        "src/bactologix/ui/workspace.js:3242",
         "src/bactologix/ui/workspace.js:692"
       ]
     },
@@ -10316,7 +10342,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3171"
+        "src/bactologix/ui/workspace.js:3245"
       ]
     },
     {
@@ -10377,7 +10403,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3171"
+        "src/bactologix/ui/workspace.js:3245"
       ]
     },
     {
@@ -10420,7 +10446,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3171"
+        "src/bactologix/ui/workspace.js:3245"
       ]
     },
     {
@@ -10437,7 +10463,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3171"
+        "src/bactologix/ui/workspace.js:3245"
       ]
     },
     {
@@ -10481,7 +10507,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2293",
-        "src/bactologix/ui/workspace.js:3171"
+        "src/bactologix/ui/workspace.js:3245"
       ]
     },
     {
@@ -10528,7 +10554,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1051",
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3359"
+        "src/bactologix/ui/workspace.js:3433"
       ]
     },
     {
@@ -10554,7 +10580,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3345"
+        "src/bactologix/ui/workspace.js:3419"
       ]
     },
     {
@@ -10575,7 +10601,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1051",
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3359"
+        "src/bactologix/ui/workspace.js:3433"
       ]
     },
     {
@@ -10596,7 +10622,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1051",
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3359"
+        "src/bactologix/ui/workspace.js:3433"
       ]
     },
     {
@@ -10617,7 +10643,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1053",
         "src/bactologix/ui/workspace.js:1054",
-        "src/bactologix/ui/workspace.js:3361"
+        "src/bactologix/ui/workspace.js:3435"
       ]
     },
     {
@@ -10631,7 +10657,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1025",
-        "src/bactologix/ui/workspace.js:3360"
+        "src/bactologix/ui/workspace.js:3434"
       ]
     },
     {
@@ -10653,7 +10679,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1067",
-        "src/bactologix/ui/workspace.js:3326"
+        "src/bactologix/ui/workspace.js:3400"
       ]
     },
     {
@@ -10671,7 +10697,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2294",
-        "src/bactologix/ui/workspace.js:3467"
+        "src/bactologix/ui/workspace.js:3541"
       ]
     },
     {
@@ -10701,8 +10727,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2821",
-        "src/bactologix/ui/workspace.js:3436"
+        "src/bactologix/ui/workspace.js:2893",
+        "src/bactologix/ui/workspace.js:3510"
       ]
     },
     {
@@ -10733,8 +10759,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2659",
-        "src/bactologix/ui/workspace.js:3136"
+        "src/bactologix/ui/workspace.js:2731",
+        "src/bactologix/ui/workspace.js:3210"
       ]
     },
     {
@@ -10759,8 +10785,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2666",
-        "src/bactologix/ui/workspace.js:3156"
+        "src/bactologix/ui/workspace.js:2738",
+        "src/bactologix/ui/workspace.js:3230"
       ]
     },
     {
@@ -10785,7 +10811,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1031",
-        "src/bactologix/ui/workspace.js:3497"
+        "src/bactologix/ui/workspace.js:3571"
       ]
     },
     {
@@ -10803,7 +10829,7 @@
         "review_opener"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3162",
+        "src/bactologix/ui/workspace.js:3236",
         "src/bactologix/ui/workspace.js:682"
       ]
     },
@@ -10816,7 +10842,7 @@
         "storagePage"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3524",
+        "src/bactologix/ui/workspace.js:3598",
         "src/bactologix/ui/workspace.js:984"
       ]
     },
@@ -10840,9 +10866,9 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:9",
-        "src/bactologix/ui/workspace.js:3173",
-        "src/bactologix/ui/workspace.js:3178",
-        "src/bactologix/ui/workspace.js:3179"
+        "src/bactologix/ui/workspace.js:3247",
+        "src/bactologix/ui/workspace.js:3252",
+        "src/bactologix/ui/workspace.js:3253"
       ]
     },
     {
@@ -10860,8 +10886,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2897",
-        "src/bactologix/ui/workspace.js:3200"
+        "src/bactologix/ui/workspace.js:2969",
+        "src/bactologix/ui/workspace.js:3274"
       ]
     },
     {
@@ -10880,7 +10906,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2897"
+        "src/bactologix/ui/workspace.js:2969"
       ],
       "matching_prefixes": [
         "support-download-"
@@ -10901,7 +10927,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2897"
+        "src/bactologix/ui/workspace.js:2969"
       ],
       "matching_prefixes": [
         "support-download-"
@@ -10917,7 +10943,7 @@
       ],
       "sources": [
         "src/bactologix/ui/shell.html:12",
-        "src/bactologix/ui/workspace.js:3138"
+        "src/bactologix/ui/workspace.js:3212"
       ]
     },
     {
@@ -10942,8 +10968,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2767",
-        "src/bactologix/ui/workspace.js:3370"
+        "src/bactologix/ui/workspace.js:2839",
+        "src/bactologix/ui/workspace.js:3444"
       ]
     },
     {
@@ -10968,8 +10994,8 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2901",
-        "src/bactologix/ui/workspace.js:3333"
+        "src/bactologix/ui/workspace.js:2973",
+        "src/bactologix/ui/workspace.js:3407"
       ]
     },
     {
@@ -10987,7 +11013,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2909"
+        "src/bactologix/ui/workspace.js:2981"
       ],
       "matching_prefixes": [
         "usage-download-"
@@ -11008,7 +11034,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2909"
+        "src/bactologix/ui/workspace.js:2981"
       ],
       "matching_prefixes": [
         "usage-download-"
@@ -11029,7 +11055,7 @@
         "action_confirmation"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2909"
+        "src/bactologix/ui/workspace.js:2981"
       ],
       "matching_prefixes": [
         "usage-download-"
@@ -11045,7 +11071,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1199",
-        "src/bactologix/ui/workspace.js:3506"
+        "src/bactologix/ui/workspace.js:3580"
       ]
     },
     {
@@ -11071,9 +11097,9 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2081",
-        "src/bactologix/ui/workspace.js:3346",
-        "src/bactologix/ui/workspace.js:3350",
-        "src/bactologix/ui/workspace.js:3351"
+        "src/bactologix/ui/workspace.js:3420",
+        "src/bactologix/ui/workspace.js:3424",
+        "src/bactologix/ui/workspace.js:3425"
       ]
     },
     {
@@ -11099,7 +11125,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1836",
-        "src/bactologix/ui/workspace.js:3437"
+        "src/bactologix/ui/workspace.js:3511"
       ]
     },
     {
@@ -11125,7 +11151,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1069",
-        "src/bactologix/ui/workspace.js:3345"
+        "src/bactologix/ui/workspace.js:3419"
       ]
     },
     {
@@ -11149,9 +11175,9 @@
         "ids"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3346",
-        "src/bactologix/ui/workspace.js:3350",
-        "src/bactologix/ui/workspace.js:3351",
+        "src/bactologix/ui/workspace.js:3420",
+        "src/bactologix/ui/workspace.js:3424",
+        "src/bactologix/ui/workspace.js:3425",
         "src/bactologix/ui/workspace.js:833"
       ]
     },
@@ -11175,7 +11201,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1859",
-        "src/bactologix/ui/workspace.js:3433"
+        "src/bactologix/ui/workspace.js:3507"
       ]
     },
     {
@@ -11198,7 +11224,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1068",
-        "src/bactologix/ui/workspace.js:3342",
+        "src/bactologix/ui/workspace.js:3416",
         "src/bactologix/ui/workspace.js:847"
       ]
     },
@@ -11235,8 +11261,8 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1014",
         "src/bactologix/ui/workspace.js:1793",
-        "src/bactologix/ui/workspace.js:2884",
-        "src/bactologix/ui/workspace.js:3540",
+        "src/bactologix/ui/workspace.js:2956",
+        "src/bactologix/ui/workspace.js:3614",
         "src/bactologix/ui/workspace.js:446",
         "src/bactologix/ui/workspace.js:808",
         "src/bactologix/ui/workspace.js:847",
@@ -11268,8 +11294,8 @@
         "review_opener"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3183",
-        "src/bactologix/ui/workspace.js:3184",
+        "src/bactologix/ui/workspace.js:3257",
+        "src/bactologix/ui/workspace.js:3258",
         "src/bactologix/ui/workspace.js:888"
       ]
     },
@@ -11304,9 +11330,9 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1031",
         "src/bactologix/ui/workspace.js:1269",
-        "src/bactologix/ui/workspace.js:2906",
-        "src/bactologix/ui/workspace.js:2911",
-        "src/bactologix/ui/workspace.js:3498"
+        "src/bactologix/ui/workspace.js:2978",
+        "src/bactologix/ui/workspace.js:2983",
+        "src/bactologix/ui/workspace.js:3572"
       ]
     },
     {
@@ -11331,7 +11357,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:1042",
-        "src/bactologix/ui/workspace.js:3499"
+        "src/bactologix/ui/workspace.js:3573"
       ]
     },
     {
@@ -11355,8 +11381,8 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2906",
-        "src/bactologix/ui/workspace.js:3500"
+        "src/bactologix/ui/workspace.js:2978",
+        "src/bactologix/ui/workspace.js:3574"
       ]
     }
   ],
@@ -11371,13 +11397,13 @@
         "ids"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3478"
+        "src/bactologix/ui/workspace.js:3552"
       ]
     },
     {
       "prefix": "go-",
       "sources": [
-        "src/bactologix/ui/workspace.js:3139"
+        "src/bactologix/ui/workspace.js:3213"
       ]
     },
     {
@@ -11390,7 +11416,7 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3482"
+        "src/bactologix/ui/workspace.js:3556"
       ]
     },
     {
@@ -11404,7 +11430,7 @@
         "text"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3201"
+        "src/bactologix/ui/workspace.js:3275"
       ]
     },
     {
@@ -11417,7 +11443,7 @@
         "id"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3508"
+        "src/bactologix/ui/workspace.js:3582"
       ]
     }
   ],
@@ -11437,7 +11463,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2690"
+        "src/bactologix/ui/workspace.js:2762"
       ]
     },
     {
@@ -11493,7 +11519,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2869"
+        "src/bactologix/ui/workspace.js:2941"
       ]
     },
     {
@@ -11511,7 +11537,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2868"
+        "src/bactologix/ui/workspace.js:2940"
       ]
     },
     {
@@ -11534,7 +11560,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2867"
+        "src/bactologix/ui/workspace.js:2939"
       ]
     },
     {
@@ -11552,7 +11578,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2871"
+        "src/bactologix/ui/workspace.js:2943"
       ]
     },
     {
@@ -11570,7 +11596,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2868"
+        "src/bactologix/ui/workspace.js:2940"
       ]
     },
     {
@@ -11585,7 +11611,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2872"
+        "src/bactologix/ui/workspace.js:2944"
       ]
     },
     {
@@ -11603,7 +11629,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2870"
+        "src/bactologix/ui/workspace.js:2942"
       ]
     },
     {
@@ -11618,7 +11644,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2868"
+        "src/bactologix/ui/workspace.js:2940"
       ]
     },
     {
@@ -11636,7 +11662,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2866"
+        "src/bactologix/ui/workspace.js:2938"
       ]
     },
     {
@@ -11801,7 +11827,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2796"
+        "src/bactologix/ui/workspace.js:2868"
       ]
     },
     {
@@ -11816,7 +11842,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2797"
+        "src/bactologix/ui/workspace.js:2869"
       ]
     },
     {
@@ -12046,7 +12072,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2856"
+        "src/bactologix/ui/workspace.js:2928"
       ]
     },
     {
@@ -12064,7 +12090,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2654"
+        "src/bactologix/ui/workspace.js:2726"
       ]
     },
     {
@@ -12082,7 +12108,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2843"
+        "src/bactologix/ui/workspace.js:2915"
       ]
     },
     {
@@ -12100,7 +12126,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2820"
+        "src/bactologix/ui/workspace.js:2892"
       ]
     },
     {
@@ -12118,7 +12144,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2820"
+        "src/bactologix/ui/workspace.js:2892"
       ]
     },
     {
@@ -12136,7 +12162,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2820"
+        "src/bactologix/ui/workspace.js:2892"
       ]
     },
     {
@@ -12154,7 +12180,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2820"
+        "src/bactologix/ui/workspace.js:2892"
       ]
     },
     {
@@ -12172,7 +12198,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2850"
+        "src/bactologix/ui/workspace.js:2922"
       ]
     },
     {
@@ -12190,7 +12216,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2848"
+        "src/bactologix/ui/workspace.js:2920"
       ]
     },
     {
@@ -12212,7 +12238,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2847"
+        "src/bactologix/ui/workspace.js:2919"
       ]
     },
     {
@@ -12230,7 +12256,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2842"
+        "src/bactologix/ui/workspace.js:2914"
       ]
     },
     {
@@ -12248,7 +12274,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2829"
+        "src/bactologix/ui/workspace.js:2901"
       ]
     },
     {
@@ -12266,7 +12292,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2827"
+        "src/bactologix/ui/workspace.js:2899"
       ]
     },
     {
@@ -12284,7 +12310,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2830"
+        "src/bactologix/ui/workspace.js:2902"
       ]
     },
     {
@@ -12302,7 +12328,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2893"
+        "src/bactologix/ui/workspace.js:2965"
       ]
     },
     {
@@ -12448,7 +12474,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2702"
+        "src/bactologix/ui/workspace.js:2774"
       ]
     },
     {
@@ -12470,7 +12496,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2702"
+        "src/bactologix/ui/workspace.js:2774"
       ]
     },
     {
@@ -12488,7 +12514,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2700"
+        "src/bactologix/ui/workspace.js:2772"
       ]
     },
     {
@@ -12506,7 +12532,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2702"
+        "src/bactologix/ui/workspace.js:2774"
       ]
     },
     {
@@ -12558,7 +12584,7 @@
         "paintLucySettings"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2492"
+        "src/bactologix/ui/workspace.js:2496"
       ]
     },
     {
@@ -12573,7 +12599,7 @@
         "renderLucy"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2576"
+        "src/bactologix/ui/workspace.js:2640"
       ]
     },
     {
@@ -12588,7 +12614,7 @@
         "renderLucy"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2576"
+        "src/bactologix/ui/workspace.js:2640"
       ]
     },
     {
@@ -12600,7 +12626,7 @@
         "paintLucySettings"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2492"
+        "src/bactologix/ui/workspace.js:2496"
       ]
     },
     {
@@ -12618,7 +12644,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2854"
+        "src/bactologix/ui/workspace.js:2926"
       ]
     },
     {
@@ -12784,7 +12810,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2858"
+        "src/bactologix/ui/workspace.js:2930"
       ]
     },
     {
@@ -12802,7 +12828,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2910"
+        "src/bactologix/ui/workspace.js:2982"
       ]
     },
     {
@@ -12820,7 +12846,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2910"
+        "src/bactologix/ui/workspace.js:2982"
       ]
     },
     {
@@ -13080,7 +13106,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2823"
+        "src/bactologix/ui/workspace.js:2895"
       ]
     },
     {
@@ -13098,7 +13124,7 @@
         "sampleImportPreview"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2957"
+        "src/bactologix/ui/workspace.js:3029"
       ]
     },
     {
@@ -13121,7 +13147,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2823"
+        "src/bactologix/ui/workspace.js:2895"
       ]
     },
     {
@@ -13139,7 +13165,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2823"
+        "src/bactologix/ui/workspace.js:2895"
       ]
     },
     {
@@ -13154,7 +13180,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2855"
+        "src/bactologix/ui/workspace.js:2927"
       ]
     },
     {
@@ -13172,7 +13198,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2649"
+        "src/bactologix/ui/workspace.js:2721"
       ]
     },
     {
@@ -13319,7 +13345,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2858"
+        "src/bactologix/ui/workspace.js:2930"
       ]
     },
     {
@@ -13337,7 +13363,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2858"
+        "src/bactologix/ui/workspace.js:2930"
       ]
     },
     {
@@ -13352,7 +13378,7 @@
         "renderModal"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2925"
+        "src/bactologix/ui/workspace.js:2997"
       ]
     },
     {
@@ -13401,7 +13427,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:103",
         "src/bactologix/ui/workspace.js:218",
-        "src/bactologix/ui/workspace.js:3316"
+        "src/bactologix/ui/workspace.js:3390"
       ],
       "label": "Comparisons"
     },
@@ -13437,10 +13463,10 @@
         "src/bactologix/ui/workspace.js:1063",
         "src/bactologix/ui/workspace.js:2104",
         "src/bactologix/ui/workspace.js:218",
-        "src/bactologix/ui/workspace.js:3256",
-        "src/bactologix/ui/workspace.js:3363",
-        "src/bactologix/ui/workspace.js:3376",
-        "src/bactologix/ui/workspace.js:3502"
+        "src/bactologix/ui/workspace.js:3330",
+        "src/bactologix/ui/workspace.js:3437",
+        "src/bactologix/ui/workspace.js:3450",
+        "src/bactologix/ui/workspace.js:3576"
       ],
       "label": "Pipelines & databases"
     },
@@ -13487,7 +13513,7 @@
       "id": "resources",
       "sources": [
         "src/bactologix/ui/workspace.js:2098",
-        "src/bactologix/ui/workspace.js:3503"
+        "src/bactologix/ui/workspace.js:3577"
       ]
     },
     {
@@ -13500,8 +13526,8 @@
         "src/bactologix/ui/workspace.js:2139",
         "src/bactologix/ui/workspace.js:218",
         "src/bactologix/ui/workspace.js:2311",
-        "src/bactologix/ui/workspace.js:3175",
-        "src/bactologix/ui/workspace.js:3769"
+        "src/bactologix/ui/workspace.js:3249",
+        "src/bactologix/ui/workspace.js:3844"
       ]
     },
     {
@@ -13512,9 +13538,9 @@
       "sources": [
         "src/bactologix/ui/workspace.js:103",
         "src/bactologix/ui/workspace.js:2327",
-        "src/bactologix/ui/workspace.js:3203",
-        "src/bactologix/ui/workspace.js:3205",
-        "src/bactologix/ui/workspace.js:3310"
+        "src/bactologix/ui/workspace.js:3277",
+        "src/bactologix/ui/workspace.js:3279",
+        "src/bactologix/ui/workspace.js:3384"
       ],
       "label": "Runs"
     },
@@ -13525,7 +13551,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:103",
-        "src/bactologix/ui/workspace.js:3203"
+        "src/bactologix/ui/workspace.js:3277"
       ],
       "label": "Samples"
     },
@@ -13567,9 +13593,9 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2208",
-        "src/bactologix/ui/workspace.js:2731",
-        "src/bactologix/ui/workspace.js:2732",
-        "src/bactologix/ui/workspace.js:3240"
+        "src/bactologix/ui/workspace.js:2803",
+        "src/bactologix/ui/workspace.js:2804",
+        "src/bactologix/ui/workspace.js:3314"
       ]
     },
     {
@@ -13581,8 +13607,8 @@
         "Open Bactologix as an app"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2936",
-        "src/bactologix/ui/workspace.js:3198"
+        "src/bactologix/ui/workspace.js:3008",
+        "src/bactologix/ui/workspace.js:3272"
       ]
     },
     {
@@ -13594,10 +13620,10 @@
         "Use saved databases"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2742",
-        "src/bactologix/ui/workspace.js:2743",
-        "src/bactologix/ui/workspace.js:2938",
-        "src/bactologix/ui/workspace.js:3350"
+        "src/bactologix/ui/workspace.js:2814",
+        "src/bactologix/ui/workspace.js:2815",
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3424"
       ]
     },
     {
@@ -13609,9 +13635,9 @@
         "AWARE outputs"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2687",
-        "src/bactologix/ui/workspace.js:2689",
-        "src/bactologix/ui/workspace.js:3244"
+        "src/bactologix/ui/workspace.js:2759",
+        "src/bactologix/ui/workspace.js:2761",
+        "src/bactologix/ui/workspace.js:3318"
       ]
     },
     {
@@ -13624,9 +13650,9 @@
         "Extend reference catalog"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2860",
-        "src/bactologix/ui/workspace.js:2863",
-        "src/bactologix/ui/workspace.js:3385"
+        "src/bactologix/ui/workspace.js:2932",
+        "src/bactologix/ui/workspace.js:2935",
+        "src/bactologix/ui/workspace.js:3459"
       ]
     },
     {
@@ -13638,10 +13664,10 @@
         "Reference item"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2627",
-        "src/bactologix/ui/workspace.js:2628",
-        "src/bactologix/ui/workspace.js:2947",
-        "src/bactologix/ui/workspace.js:3412"
+        "src/bactologix/ui/workspace.js:2699",
+        "src/bactologix/ui/workspace.js:2700",
+        "src/bactologix/ui/workspace.js:3019",
+        "src/bactologix/ui/workspace.js:3486"
       ]
     },
     {
@@ -13653,9 +13679,9 @@
         "Reference item reviews"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2623",
-        "src/bactologix/ui/workspace.js:2624",
-        "src/bactologix/ui/workspace.js:3401"
+        "src/bactologix/ui/workspace.js:2695",
+        "src/bactologix/ui/workspace.js:2696",
+        "src/bactologix/ui/workspace.js:3475"
       ]
     },
     {
@@ -13669,11 +13695,11 @@
         "Review permanent cleanup"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2769",
-        "src/bactologix/ui/workspace.js:2771",
-        "src/bactologix/ui/workspace.js:2772",
-        "src/bactologix/ui/workspace.js:2938",
-        "src/bactologix/ui/workspace.js:2946",
+        "src/bactologix/ui/workspace.js:2841",
+        "src/bactologix/ui/workspace.js:2843",
+        "src/bactologix/ui/workspace.js:2844",
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3018",
         "src/bactologix/ui/workspace.js:954"
       ]
     },
@@ -13686,9 +13712,9 @@
         "Cleanup receipt"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2803",
-        "src/bactologix/ui/workspace.js:2804",
-        "src/bactologix/ui/workspace.js:3521"
+        "src/bactologix/ui/workspace.js:2875",
+        "src/bactologix/ui/workspace.js:2876",
+        "src/bactologix/ui/workspace.js:3595"
       ]
     },
     {
@@ -13700,9 +13726,9 @@
         "Clear job history?"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2709",
-        "src/bactologix/ui/workspace.js:2710",
-        "src/bactologix/ui/workspace.js:3329"
+        "src/bactologix/ui/workspace.js:2781",
+        "src/bactologix/ui/workspace.js:2782",
+        "src/bactologix/ui/workspace.js:3403"
       ]
     },
     {
@@ -13717,10 +13743,10 @@
         "Closing Bactologix…"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2929",
-        "src/bactologix/ui/workspace.js:2931",
-        "src/bactologix/ui/workspace.js:2932",
-        "src/bactologix/ui/workspace.js:3193"
+        "src/bactologix/ui/workspace.js:3001",
+        "src/bactologix/ui/workspace.js:3003",
+        "src/bactologix/ui/workspace.js:3004",
+        "src/bactologix/ui/workspace.js:3267"
       ]
     },
     {
@@ -13732,8 +13758,8 @@
         "Choose Conda"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2856",
-        "src/bactologix/ui/workspace.js:3253"
+        "src/bactologix/ui/workspace.js:2928",
+        "src/bactologix/ui/workspace.js:3327"
       ]
     },
     {
@@ -13745,15 +13771,15 @@
         "Citations & credits"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2937",
-        "src/bactologix/ui/workspace.js:3304"
+        "src/bactologix/ui/workspace.js:3009",
+        "src/bactologix/ui/workspace.js:3378"
       ]
     },
     {
       "id": "delete-sequence",
       "sources": [
-        "src/bactologix/ui/workspace.js:2633",
-        "src/bactologix/ui/workspace.js:2634"
+        "src/bactologix/ui/workspace.js:2705",
+        "src/bactologix/ui/workspace.js:2706"
       ]
     },
     {
@@ -13762,8 +13788,8 @@
         "Copy results to isolate folder"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2652",
-        "src/bactologix/ui/workspace.js:3160"
+        "src/bactologix/ui/workspace.js:2724",
+        "src/bactologix/ui/workspace.js:3234"
       ]
     },
     {
@@ -13775,8 +13801,8 @@
         "Discard unfinished edits?"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2714",
-        "src/bactologix/ui/workspace.js:3204"
+        "src/bactologix/ui/workspace.js:2786",
+        "src/bactologix/ui/workspace.js:3278"
       ]
     },
     {
@@ -13785,10 +13811,10 @@
         "Choose a location and review the preparation steps."
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2818",
-        "src/bactologix/ui/workspace.js:2819",
-        "src/bactologix/ui/workspace.js:2938",
-        "src/bactologix/ui/workspace.js:3374"
+        "src/bactologix/ui/workspace.js:2890",
+        "src/bactologix/ui/workspace.js:2891",
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3448"
       ]
     },
     {
@@ -13800,8 +13826,8 @@
         "Unfinished edits"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2715",
-        "src/bactologix/ui/workspace.js:2717",
+        "src/bactologix/ui/workspace.js:2787",
+        "src/bactologix/ui/workspace.js:2789",
         "src/bactologix/ui/workspace.js:95"
       ]
     },
@@ -13813,10 +13839,10 @@
         "Repair environments"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2755",
-        "src/bactologix/ui/workspace.js:2757",
-        "src/bactologix/ui/workspace.js:2945",
-        "src/bactologix/ui/workspace.js:3359"
+        "src/bactologix/ui/workspace.js:2827",
+        "src/bactologix/ui/workspace.js:2829",
+        "src/bactologix/ui/workspace.js:3017",
+        "src/bactologix/ui/workspace.js:3433"
       ]
     },
     {
@@ -13825,9 +13851,9 @@
         "Choose a checkout and reuse a compatible runner."
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2839",
-        "src/bactologix/ui/workspace.js:2841",
-        "src/bactologix/ui/workspace.js:3222"
+        "src/bactologix/ui/workspace.js:2911",
+        "src/bactologix/ui/workspace.js:2913",
+        "src/bactologix/ui/workspace.js:3296"
       ]
     },
     {
@@ -13839,8 +13865,8 @@
         "Review workspace reset"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2658",
-        "src/bactologix/ui/workspace.js:3132"
+        "src/bactologix/ui/workspace.js:2730",
+        "src/bactologix/ui/workspace.js:3206"
       ]
     },
     {
@@ -13853,8 +13879,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:260",
-        "src/bactologix/ui/workspace.js:2824",
-        "src/bactologix/ui/workspace.js:2825"
+        "src/bactologix/ui/workspace.js:2896",
+        "src/bactologix/ui/workspace.js:2897"
       ]
     },
     {
@@ -13863,9 +13889,9 @@
         "Review saved screening for follow-up"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2876",
-        "src/bactologix/ui/workspace.js:2877",
-        "src/bactologix/ui/workspace.js:3491"
+        "src/bactologix/ui/workspace.js:2948",
+        "src/bactologix/ui/workspace.js:2949",
+        "src/bactologix/ui/workspace.js:3565"
       ]
     },
     {
@@ -13877,9 +13903,9 @@
         "Review identification"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2695",
-        "src/bactologix/ui/workspace.js:2697",
-        "src/bactologix/ui/workspace.js:3470"
+        "src/bactologix/ui/workspace.js:2767",
+        "src/bactologix/ui/workspace.js:2769",
+        "src/bactologix/ui/workspace.js:3544"
       ]
     },
     {
@@ -13891,9 +13917,9 @@
         "Import a sample table"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2855",
-        "src/bactologix/ui/workspace.js:2942",
-        "src/bactologix/ui/workspace.js:3252"
+        "src/bactologix/ui/workspace.js:2927",
+        "src/bactologix/ui/workspace.js:3014",
+        "src/bactologix/ui/workspace.js:3326"
       ]
     },
     {
@@ -13902,11 +13928,11 @@
         "Original inputs, linked analyses and recorded history in one place."
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2661",
-        "src/bactologix/ui/workspace.js:2662",
-        "src/bactologix/ui/workspace.js:2938",
-        "src/bactologix/ui/workspace.js:2950",
-        "src/bactologix/ui/workspace.js:3143"
+        "src/bactologix/ui/workspace.js:2733",
+        "src/bactologix/ui/workspace.js:2734",
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3022",
+        "src/bactologix/ui/workspace.js:3217"
       ]
     },
     {
@@ -13918,9 +13944,9 @@
         "Isolate export receipt"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2674",
-        "src/bactologix/ui/workspace.js:2675",
-        "src/bactologix/ui/workspace.js:3157"
+        "src/bactologix/ui/workspace.js:2746",
+        "src/bactologix/ui/workspace.js:2747",
+        "src/bactologix/ui/workspace.js:3231"
       ]
     },
     {
@@ -13929,9 +13955,9 @@
         "Choose a saved analysis folder. Linked pipelines can use separate folders."
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2668",
-        "src/bactologix/ui/workspace.js:2669",
-        "src/bactologix/ui/workspace.js:2938"
+        "src/bactologix/ui/workspace.js:2740",
+        "src/bactologix/ui/workspace.js:2741",
+        "src/bactologix/ui/workspace.js:3010"
       ]
     },
     {
@@ -13943,9 +13969,9 @@
         "Job recovery"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2727",
-        "src/bactologix/ui/workspace.js:2728",
-        "src/bactologix/ui/workspace.js:3334"
+        "src/bactologix/ui/workspace.js:2799",
+        "src/bactologix/ui/workspace.js:2800",
+        "src/bactologix/ui/workspace.js:3408"
       ]
     },
     {
@@ -13955,8 +13981,8 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2206",
-        "src/bactologix/ui/workspace.js:2908",
-        "src/bactologix/ui/workspace.js:3504"
+        "src/bactologix/ui/workspace.js:2980",
+        "src/bactologix/ui/workspace.js:3578"
       ]
     },
     {
@@ -13968,8 +13994,8 @@
         "Import HybAs libraries"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2854",
-        "src/bactologix/ui/workspace.js:3248"
+        "src/bactologix/ui/workspace.js:2926",
+        "src/bactologix/ui/workspace.js:3322"
       ]
     },
     {
@@ -13981,9 +14007,9 @@
         "Notifications"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2657",
-        "src/bactologix/ui/workspace.js:2938",
-        "src/bactologix/ui/workspace.js:3230"
+        "src/bactologix/ui/workspace.js:2729",
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3304"
       ]
     },
     {
@@ -13995,8 +14021,8 @@
         "All tool outputs"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2656",
-        "src/bactologix/ui/workspace.js:3526"
+        "src/bactologix/ui/workspace.js:2728",
+        "src/bactologix/ui/workspace.js:3600"
       ]
     },
     {
@@ -14008,8 +14034,8 @@
         "Download database again"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2659",
-        "src/bactologix/ui/workspace.js:3135"
+        "src/bactologix/ui/workspace.js:2731",
+        "src/bactologix/ui/workspace.js:3209"
       ]
     },
     {
@@ -14021,8 +14047,8 @@
         "Add an existing HTML report"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2910",
-        "src/bactologix/ui/workspace.js:3542"
+        "src/bactologix/ui/workspace.js:2982",
+        "src/bactologix/ui/workspace.js:3616"
       ]
     },
     {
@@ -14034,21 +14060,21 @@
         "Remove sample from list?"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2680",
-        "src/bactologix/ui/workspace.js:2682",
-        "src/bactologix/ui/workspace.js:3320"
+        "src/bactologix/ui/workspace.js:2752",
+        "src/bactologix/ui/workspace.js:2754",
+        "src/bactologix/ui/workspace.js:3394"
       ]
     },
     {
       "id": "report",
       "sources": [
-        "src/bactologix/ui/workspace.js:2911",
-        "src/bactologix/ui/workspace.js:2938",
-        "src/bactologix/ui/workspace.js:2940",
-        "src/bactologix/ui/workspace.js:3500",
-        "src/bactologix/ui/workspace.js:3534",
-        "src/bactologix/ui/workspace.js:3544",
-        "src/bactologix/ui/workspace.js:3791"
+        "src/bactologix/ui/workspace.js:2983",
+        "src/bactologix/ui/workspace.js:3010",
+        "src/bactologix/ui/workspace.js:3012",
+        "src/bactologix/ui/workspace.js:3574",
+        "src/bactologix/ui/workspace.js:3608",
+        "src/bactologix/ui/workspace.js:3618",
+        "src/bactologix/ui/workspace.js:3866"
       ]
     },
     {
@@ -14060,15 +14086,15 @@
         "Regenerate report"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2722",
-        "src/bactologix/ui/workspace.js:2723",
-        "src/bactologix/ui/workspace.js:3228"
+        "src/bactologix/ui/workspace.js:2794",
+        "src/bactologix/ui/workspace.js:2795",
+        "src/bactologix/ui/workspace.js:3302"
       ]
     },
     {
       "id": "run",
       "sources": [
-        "src/bactologix/ui/workspace.js:2938"
+        "src/bactologix/ui/workspace.js:3010"
       ]
     },
     {
@@ -14080,8 +14106,8 @@
         "Add a sample"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2823",
-        "src/bactologix/ui/workspace.js:3251"
+        "src/bactologix/ui/workspace.js:2895",
+        "src/bactologix/ui/workspace.js:3325"
       ]
     },
     {
@@ -14090,15 +14116,15 @@
         "Copy combined results"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2646",
-        "src/bactologix/ui/workspace.js:2649",
-        "src/bactologix/ui/workspace.js:3168"
+        "src/bactologix/ui/workspace.js:2718",
+        "src/bactologix/ui/workspace.js:2721",
+        "src/bactologix/ui/workspace.js:3242"
       ]
     },
     {
       "id": "stop-sequence",
       "sources": [
-        "src/bactologix/ui/workspace.js:2633"
+        "src/bactologix/ui/workspace.js:2705"
       ]
     },
     {
@@ -14110,10 +14136,10 @@
         "Get support"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2897",
-        "src/bactologix/ui/workspace.js:2941",
-        "src/bactologix/ui/workspace.js:3178",
-        "src/bactologix/ui/workspace.js:3181"
+        "src/bactologix/ui/workspace.js:2969",
+        "src/bactologix/ui/workspace.js:3013",
+        "src/bactologix/ui/workspace.js:3252",
+        "src/bactologix/ui/workspace.js:3255"
       ]
     },
     {
@@ -14122,9 +14148,9 @@
         "Uninstall pipeline version"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2764",
-        "src/bactologix/ui/workspace.js:2765",
-        "src/bactologix/ui/workspace.js:3369"
+        "src/bactologix/ui/workspace.js:2836",
+        "src/bactologix/ui/workspace.js:2837",
+        "src/bactologix/ui/workspace.js:3443"
       ]
     },
     {
@@ -14133,17 +14159,17 @@
         "Resource use & progress"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2909",
-        "src/bactologix/ui/workspace.js:3505"
+        "src/bactologix/ui/workspace.js:2981",
+        "src/bactologix/ui/workspace.js:3579"
       ]
     },
     {
       "id": "versions",
       "sources": [
         "src/bactologix/ui/workspace.js:2209",
-        "src/bactologix/ui/workspace.js:2858",
-        "src/bactologix/ui/workspace.js:2943",
-        "src/bactologix/ui/workspace.js:3342"
+        "src/bactologix/ui/workspace.js:2930",
+        "src/bactologix/ui/workspace.js:3015",
+        "src/bactologix/ui/workspace.js:3416"
       ]
     },
     {
@@ -14155,9 +14181,9 @@
         "Repair VFDB reference"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2809",
-        "src/bactologix/ui/workspace.js:2811",
-        "src/bactologix/ui/workspace.js:3484"
+        "src/bactologix/ui/workspace.js:2881",
+        "src/bactologix/ui/workspace.js:2883",
+        "src/bactologix/ui/workspace.js:3558"
       ]
     },
     {
@@ -14169,10 +14195,10 @@
         "Windows disk maintenance"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2912",
-        "src/bactologix/ui/workspace.js:2914",
-        "src/bactologix/ui/workspace.js:2915",
-        "src/bactologix/ui/workspace.js:3184"
+        "src/bactologix/ui/workspace.js:2984",
+        "src/bactologix/ui/workspace.js:2986",
+        "src/bactologix/ui/workspace.js:2987",
+        "src/bactologix/ui/workspace.js:3258"
       ]
     },
     {
@@ -14184,8 +14210,8 @@
         "Workflow lock"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2898",
-        "src/bactologix/ui/workspace.js:2899"
+        "src/bactologix/ui/workspace.js:2970",
+        "src/bactologix/ui/workspace.js:2971"
       ]
     },
     {
@@ -14194,9 +14220,9 @@
         "Workstation check"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:2903",
-        "src/bactologix/ui/workspace.js:2904",
-        "src/bactologix/ui/workspace.js:3498"
+        "src/bactologix/ui/workspace.js:2975",
+        "src/bactologix/ui/workspace.js:2976",
+        "src/bactologix/ui/workspace.js:3572"
       ]
     }
   ],
@@ -14213,7 +14239,7 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1629",
         "src/bactologix/ui/workspace.js:1791",
-        "src/bactologix/ui/workspace.js:2643",
+        "src/bactologix/ui/workspace.js:2715",
         "src/bactologix/ui/workspace.js:456",
         "src/bactologix/ui/workspace.js:680"
       ]
@@ -14238,7 +14264,7 @@
         "src/bactologix/ui/workspace.js:1662",
         "src/bactologix/ui/workspace.js:2084",
         "src/bactologix/ui/workspace.js:2090",
-        "src/bactologix/ui/workspace.js:2761"
+        "src/bactologix/ui/workspace.js:2833"
       ]
     },
     {
@@ -14247,7 +14273,7 @@
         "click"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3163"
+        "src/bactologix/ui/workspace.js:3237"
       ]
     },
     {
@@ -14256,9 +14282,9 @@
         "click"
       ],
       "sources": [
-        "src/bactologix/ui/workspace.js:3123",
-        "src/bactologix/ui/workspace.js:3139",
-        "src/bactologix/ui/workspace.js:3524"
+        "src/bactologix/ui/workspace.js:3197",
+        "src/bactologix/ui/workspace.js:3213",
+        "src/bactologix/ui/workspace.js:3598"
       ]
     },
     {
@@ -14269,7 +14295,7 @@
       ],
       "sources": [
         "src/bactologix/ui/workspace.js:2139",
-        "src/bactologix/ui/workspace.js:3836",
+        "src/bactologix/ui/workspace.js:3911",
         "src/bactologix/ui/workspace.js:993"
       ]
     },
@@ -14286,9 +14312,9 @@
       "sources": [
         "src/bactologix/ui/workspace.js:1355",
         "src/bactologix/ui/workspace.js:2091",
-        "src/bactologix/ui/workspace.js:2886",
-        "src/bactologix/ui/workspace.js:2887",
-        "src/bactologix/ui/workspace.js:2889"
+        "src/bactologix/ui/workspace.js:2958",
+        "src/bactologix/ui/workspace.js:2959",
+        "src/bactologix/ui/workspace.js:2961"
       ]
     }
   ]

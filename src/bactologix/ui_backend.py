@@ -356,9 +356,11 @@ def _basis_item_action(store, kind, p):
     return response
 
 
-def _create_run_drafts(store, p, *, receipt=None, folder_sample=None):
+def _create_run_drafts(store, p, *, receipt=None, folder_sample=None, review_check=None):
     """Save the same validated drafts for the wizard and the conversation."""
     receipt_arg = {"receipt": receipt} if receipt else {}
+    if review_check is not None:
+        receipt_arg["review_check"] = review_check
     tool = _tool(p)
     defaults = hardware.run_defaults(store, tool)
     cores, memory = int(p.get("cores", defaults['cores'])), int(p.get("memory_mb", defaults['memory_mb']))

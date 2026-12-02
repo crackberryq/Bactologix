@@ -5,7 +5,7 @@ import json
 import re
 import secrets
 
-from . import lucy_plan_model, lucy_plan_native, lucy_plan_tools
+from . import lucy_diagnostics, lucy_plan_model, lucy_plan_native, lucy_plan_tools
 from .lucy_review_evidence import settings_evidence
 from .lucy_tasks import plan_progress
 
@@ -14,7 +14,7 @@ RECORD = 'lucy_plan_reviews'
 APPROVE = re.compile(r'(?:approve(?: (?:the |this )?(?:plan|revision))?|yes(?: please)?|confirm(?: plan)?|go ahead|proceed)', re.I)
 CANCEL = re.compile(r'(?:cancel(?: (?:the |this )?(?:plan|review))?|discard (?:the |this )?plan|no|never ?mind)', re.I)
 
-DRAFT_ACTIONS = ('save_assembly_draft', 'edit_assembly_draft')
+DRAFT_ACTIONS = ('save_assembly_draft', 'edit_assembly_draft', 'save_downstream_draft')
 DRAFT_STATUS_WORDS = frozenset("""
     a actually already an another any are been both change changed changes create created did do done draft drafts
     duplicated duplicate edit edited existing first forst had has have i is it just last made make many my
@@ -46,7 +46,8 @@ def _asking_about_draft_write(message):
 
 def _draft_write_status(record, draft_steps, ctx):
     if record['status'] == 'pending':
-        creates = [s['args']['sample_id'] for s in draft_steps if s['action'] == 'save_assembly_draft']
+        creates = [s['args'].get('sample_id') or s['bindings']['sample_id'] for s in draft_steps
+                   if s['action'] in ('save_assembly_draft', 'save_downstream_draft')]
         edits = [s['args']['run_id'] for s in draft_steps if s['action'] == 'edit_assembly_draft']
         lines = ['This plan is still awaiting approval. None of its draft changes have been saved.']
         if creates:
@@ -173,6 +174,7 @@ def _execute(store, cid, record, ctx, snapshot):
         plan_progress(f"Running approved step {i + 1} of {len(record['steps'])}.")
         try:
             step = record['steps'][i]
+            lucy_diagnostics.event('tool_started', action=step['action'], plan_id=record['id'], step=i+1)
             if step['action'] == 'use_native_control':
                 outcome, browser = _native_step(store, cid, record, step, snapshot, ctx)
                 if browser is not None:
@@ -183,6 +185,10 @@ def _execute(store, cid, record, ctx, snapshot):
         except (ValueError, OSError, RuntimeError) as exc:
             record.update(status='stopped', failure=str(exc)[:1200] or 'Bactologix could not verify the action.')
             break
+        lucy_diagnostics.event('tool_receipt', action=step['action'], plan_id=record['id'], step=i+1,
+                               status=outcome.get('status') or ('queued' if outcome.get('job_ids') else 'completed'),
+                               job_ids=outcome.get('job_ids'), run_id=outcome.get('run_id'),
+                               sequence_id=outcome.get('sequence_id'))
         record['outcomes'].append(outcome)
         store.put(RECORD, cid, record)
     else:
@@ -392,6 +398,7 @@ def _handle(store, payload, cid):
             return _reply('Execution already began. Check Jobs or Runs for the recorded actions.', ctx)
         if status not in ('pending', 'executing'):
             return _reply('That revision is no longer awaiting approval. Ask for a fresh plan.', ctx)
+        lucy_diagnostics.event('approval', decision='cancelled' if cancel else 'approved', plan_id=target)
         if cancel:
             store.put(RECORD, cid, {'status': 'cancelled', 'id': target, 'base_turns': base})
             return _reply('Plan cancelled.', ctx)
@@ -488,6 +495,7 @@ def _handle(store, payload, cid):
     if scope:
         deficiencies = _missing_evidence(scope, proposal['steps'])
         if deficiencies:
+            lucy_diagnostics.event('plan_repair', reason='missing evidence', deficiencies=deficiencies)
             repaired = _repair_evidence(message, scope, ctx)
             proposal = {'kind':'plan', 'steps':repaired}
             if _missing_evidence(scope, repaired):
@@ -495,6 +503,7 @@ def _handle(store, payload, cid):
     try:
         steps = lucy_plan_tools.prepare(store, proposal['steps'], snapshot=payload.get('snapshot'))
     except ValueError as exc:
+        lucy_diagnostics.event('plan_rejected', error=str(exc))
         return question(str(exc))
     if prior:
         effects = lucy_plan_tools.catalogue()
@@ -538,4 +547,5 @@ def handle(store, payload):
         if payload.get('workspace_guided') is True or 'guided' in payload:
             from . import lucy_native_guided
             return lucy_native_guided.handle(store, payload, cid)
+        lucy_diagnostics.event('route', handler='review')
         return _handle(store, payload, cid)

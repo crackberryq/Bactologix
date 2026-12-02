@@ -69,7 +69,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   flow.captured = snapshot;
   turn.transportId = flow.history.length ? nextId() : turn.id;
   flow.phase = 'planning';
-  send({message:flow.goal, context:state.context || {}, request_id:turn.transportId,
+  send({message:flow.goal, context:state.context || {}, request_id:turn.transportId, origin_turn_id:turn.id,
         snapshot, history:flow.history, ...(turn.planMode ? {
          plan_mode:true, workspace_guided:true, conversation_id:turn.conversationId, turns:recentDialogue(turn),
          ...(turn.guided ? {guided:turn.guided} : {}),

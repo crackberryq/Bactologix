@@ -99,7 +99,8 @@ def test_unavailable_init_stale_button_and_explicit_approval(workspace, sample, 
     chat.send('Cancel plan')
     workspace.put('settings', 'active-hybas', 'missing')
     reply = chat.choose('assembly')
-    assert reply['guided']['actions'] == [] and 'ready HybAs' in reply['guided']['description']
+    assert [a['id'] for a in reply['guided']['actions']] == ['workflows']
+    assert 'ready HybAs' in reply['guided']['description']
     assert 'ready HybAs' in Conversation(workspace).choose('assembly')['text']
 
 

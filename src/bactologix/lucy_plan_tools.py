@@ -1,9 +1,11 @@
 """Bind proposed Lucy actions to exact workspace records before a plan can be approved."""
 from collections import defaultdict
+from functools import partial
 import hashlib
 import json
+import sqlite3
 
-from . import hardware, lucy_plan_catalogue, lucy_plan_measurements, lucy_plan_native, lucy_report_values, lucy_resource_status, lucy_result_inventory, run_config, run_preflight_chain, sequences
+from . import hardware, lucy_downstream, lucy_plan_catalogue, lucy_plan_measurements, lucy_plan_native, lucy_report_values, lucy_resource_status, lucy_result_inventory, run_config, run_preflight_chain, sequences
 from .run_revisions import signature as run_signature
 from .runs import dry_run_current, run_status
 
@@ -54,11 +56,14 @@ TOOLS = {
     'save_assembly_draft': _tool('write', 'Save one HybAs assembly draft for registered reads, optionally overriding supported settings. Does not start jobs.', {
         'sample_id': ID, 'settings': SETTINGS, 'cores': {'type': 'integer', 'minimum': 1, 'maximum': 512},
         'memory_mb': {'type': 'integer', 'minimum': 512, 'maximum': 2000000}}, ['sample_id']),
+    'save_downstream_draft': _tool('write', 'Save one native BaSIS or GeneScope draft from a compatible registered annotation or completed HybAs output. Choose exactly one input. GeneScope requires a guided reference ID, or descriptors for a registered annotation.', {
+        'tool': {'type': 'string', 'enum': list(lucy_downstream.DOWNSTREAM)}, 'sample_id': ID,
+        'source_run_id': ID, 'reference_id': ID}, ['tool']),
     'edit_assembly_draft': _tool('write', 'Change supported settings on one existing editable HybAs draft.',
                                  {'run_id': ID, 'settings': SETTINGS}, ['run_id', 'settings']),
     'save_sequence': _tool('write', 'Save a draft sequence with the listed samples and installed pipeline stages in order. Does not start jobs.',
                            {'sample_ids': SAMPLES, 'stages': STAGES, 'pilot': BOOL}, ['sample_ids', 'stages']),
-    'run_checked': _tool('queue', 'Queue validation, environment check and execution for a saved run. Later jobs require prior checks to pass. Use $draft for the assembly draft saved earlier in this plan.',
+    'run_checked': _tool('queue', 'Queue validation, environment check and execution for a saved run. Later jobs require prior checks to pass. Use $draft for the draft saved earlier in this plan.',
                          {'run_id': ID}, ['run_id']),
     'start_sequence': _tool('queue', 'Start a saved draft sequence. Use $sequence for the sequence saved earlier in this plan.',
                             {'sequence_id': ID}, ['sequence_id']),
@@ -189,6 +194,10 @@ def _ground(store, step):
         overrides = args.get('settings') or {}
         if overrides:
             label += '. Set ' + ', '.join(f'{row["label"]} = {row["after"]}' for row in rows if row['name'] in overrides)
+    elif action == 'save_downstream_draft':
+        bindings['pipeline'] = _pipeline(store, args['tool'])
+        chosen, label = lucy_downstream.ground(store, args)
+        bindings.update(chosen)
     elif action == 'save_sequence':
         stages = args['stages']
         if 'hybas' in stages and stages[0] != 'hybas':
@@ -205,7 +214,7 @@ def _ground(store, step):
                 raise ValueError(f'{rid} is archived. Restore the draft before starting a job.')
             run_preflight_chain._eligible(run)
             bindings['generation'] = run.get('draft_generation', 0)
-        target = 'the new HybAs draft from this plan' if rid == '$draft' else f'{rid} ({run["sample"]["id"]})'
+        target = 'the new draft from this plan' if rid == '$draft' else f'{rid} ({run["sample"]["id"]})'
         label = (f'Queue validation → check required environments → run {target}. Execution requires both '
                  'checks to pass and the environments to be available')
     elif action == 'start_sequence':
@@ -270,8 +279,8 @@ def prepare(store, steps, *, snapshot=None):
                 raise ValueError('Place the native workspace control last so its result can be observed in the open view.')
             grounded.append(lucy_plan_native.prepare(store, args, snapshot))
             continue
-        if args.get('run_id') == '$draft' and not (action == 'run_checked' and 'save_assembly_draft' in saved):
-            raise ValueError('The new-draft reference requires an earlier assembly draft in this plan.')
+        if args.get('run_id') == '$draft' and not (action == 'run_checked' and saved.intersection({'save_assembly_draft', 'save_downstream_draft'})):
+            raise ValueError('The new-draft reference requires an earlier saved draft in this plan.')
         if args.get('sequence_id') == '$sequence' and 'save_sequence' not in saved:
             raise ValueError('The new-sequence reference requires an earlier sequence draft in this plan.')
         if TOOLS[action]['effect'] == 'queue' and index != len(steps) - 1:
@@ -294,8 +303,11 @@ def prepare(store, steps, *, snapshot=None):
 
 
 def _saved_run(run):
-    return {'text': f'Saved HybAs draft {run["id"]} for {run["sample"]["id"]}.', 'run_id': run['id'],
-            'context': {'last_run': run['id'], 'sample': run['sample']['id']}, 'created_draft': run['id'],
+    context = {'last_run': run['id'], 'sample': run['sample']['id']}
+    if run['tool'] in lucy_downstream.DOWNSTREAM:
+        context['guided_workflow'] = run['tool']
+    return {'text': f'Saved {sequences.TOOLS[run["tool"]]} draft {run["id"]} for {run["sample"]["id"]}.', 'run_id': run['id'],
+            'context': context, 'created_draft': run['id'],
             'run_signature': run_signature(run)}
 
 
@@ -354,12 +366,12 @@ def execute(store, step, *, request_id, prior=()):
     if action != 'run_checked':
         token = 'lucy-plan-' + token
     sig = _digest(step)
-    receipts = {'save_assembly_draft': 'lucy_draft_receipts', 'edit_assembly_draft': 'lucy_plan_edit_receipts',
+    receipts = {'save_assembly_draft': 'lucy_draft_receipts', 'save_downstream_draft': 'lucy_draft_receipts', 'edit_assembly_draft': 'lucy_plan_edit_receipts',
                 'save_sequence': 'lucy_sequence_receipts', 'start_sequence':'lucy_sequence_starts'}
     receipt = store.get(receipts[action], token) if action in receipts else None
     if receipt and receipt['signature'] != sig:
         raise ValueError('This request already belongs to another reviewed action.')
-    if receipt and action == 'save_assembly_draft':
+    if receipt and action in ('save_assembly_draft', 'save_downstream_draft'):
         saved = _record(store, 'runs', receipt['run_id'])
         if run_signature(saved) != receipt.get('run_signature'):
             raise ValueError('The draft was saved and later edited. Review its current settings before continuing.')
@@ -427,17 +439,22 @@ def execute(store, step, *, request_id, prior=()):
         return lucy_report_values._show(run, args['metrics'], ctx, with_measurements=True)
     if action == 'check_resources':
         return lucy_resource_status.answer(store, 'check resources' + (' for ' + rid if rid else ''), ctx)
-    if action == 'save_assembly_draft':
+    if action in ('save_assembly_draft', 'save_downstream_draft'):
         from .ui_backend import _create_run_drafts
-        params = {'tool': 'hybas', 'ids': [sid]}
-        for key in ('cores', 'memory_mb'):
-            if key in args:
-                params[key] = args[key]
-        params['config'] = {'tool': 'hybas', 'text': run_config.defaults(store, 'hybas'),
-                            'changes': step['bindings']['changes']}
+        verification = {}
+        if action == 'save_downstream_draft':
+            params = lucy_downstream.draft_parameters(step)
+            verification['review_check'] = partial(lucy_downstream.verify_draft, step)
+        else:
+            params = {'tool': 'hybas', 'ids': [sid]}
+            for key in ('cores', 'memory_mb'):
+                if key in args:
+                    params[key] = args[key]
+            params['config'] = {'tool': 'hybas', 'text': run_config.defaults(store, 'hybas'),
+                                'changes': step['bindings']['changes']}
         try:
-            run, = _create_run_drafts(store, params, receipt=(token, sig))
-        except ValueError:
+            run, = _create_run_drafts(store, params, receipt=(token, sig), **verification)
+        except (ValueError, sqlite3.IntegrityError):
             replay = store.get('lucy_draft_receipts', token)
             if not replay or replay['signature'] != sig:
                 raise
