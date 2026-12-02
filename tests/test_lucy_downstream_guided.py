@@ -110,6 +110,8 @@ def test_genescope_registered_annotation_supports_descriptors_without_database(g
     plan = chat.choose('reference', 'descriptors')['plan_review']
     response = chat.send('Approve plan', plan_id=plan['id'])
     assert response['plan_outcomes'][0]['status'] == 'completed'
+    assert response['result_plan_id'] == plan['id']
+    assert response['plan_outcomes'][0]['created_draft'] == chat.context['last_run']
     assert not parse_config(genescope.get('runs', chat.context['last_run'])['config']).get('reference_database')
     with pytest.raises(ValueError, match='one registered sample'):
         lucy_plan_tools.prepare(genescope, [{'action': 'save_downstream_draft', 'args': {

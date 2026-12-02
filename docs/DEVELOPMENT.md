@@ -35,3 +35,7 @@ Test channel markers, cross-channel updates, symlink escape rejection, dedicated
 ## Deferred beta work
 
 Attributed user/device provenance and administrator approval/revocation remain a separate beta-launch design. No whitelist, tracking or remote deletion is implemented here. Future environmental engineering databases, including remediation research, can be developed and tested within GeneScope; measured proteomics may need a distinct adapter/pipeline.
+
+## Release citations
+
+After updating the package version, run `python scripts/generate_citations.py --date YYYY-MM-DD` with the release date. The generator uses the authors and title from the root CFF and the version and repository from `pyproject.toml`. It also stamps the three pipeline CFFs with their own channel refs and commits. Commit the root CFF and generated package files together. After building, run `python scripts/generate_citations.py --check --wheel dist/*.whl` to verify the release downloads. Pipeline citations use each pipeline’s own version and commit.

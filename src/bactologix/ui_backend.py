@@ -5,6 +5,7 @@ import base64
 import copy
 from functools import lru_cache
 import getpass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -26,7 +27,7 @@ from .storage_guard import activity
 from . import databases, updates, hardware, methods, telemetry, support, workstation, queue, results, storage, storage_cleanup, compatibility, comparisons, sample_imports
 from . import setup_state, assessment, compute_memory, variants
 from . import isolate_actions, output_inputs
-from . import desktop, trajectory_preview
+from . import citations, desktop, trajectory_preview
 from . import reference_catalog, basis_catalog_builder, basis_catalog_extension, basis_item_reviews
 from . import database_builder, followup, maintenance, database_runs, run_config, run_revisions, default_config, installations, readiness
 
@@ -252,8 +253,8 @@ def snapshot(store, *, cached=False):
                                    for d in store.all("database_downloads")],
             "download_options": {t: {**maintenance.download_panel_capability(store.get("installs", store.get("settings", "active-" + t)), store),
                                       "parent": str(store.home / "resources")}
-                                 for t in PIPELINES},
-            "citations": {f.name: f.read_text() for f in DATA.glob("CITATION.*")}}
+                                 for t in PIPELINES}}
+    result["citations"] = citations.workspace(catalogs, result["installs"], result["active"])
     if len(_SNAPSHOTS) >= 8:
         _SNAPSHOTS.pop(next(iter(_SNAPSHOTS)))
     _lucy_preferences(store, result)
@@ -801,6 +802,8 @@ def dispatch(store, kind, p):
                 "config": {"tool": tool, "text": text, "fields": configuration_fields(tool, text)}, "keep_modal": True}
     if kind == "edit_run_settings":
         response = run_revisions.editor(store, p.get("id"))
+        if p.get('draft_only') is True and not response['edit_run']['can_edit_draft']:
+            raise ValueError('This run can no longer be edited as a draft. Open the saved run to review its current state.')
         if p.get('variant'):
             from . import variants
             variants.eligible(store, _item(store, 'runs', p.get('id')))
@@ -949,10 +952,13 @@ def dispatch(store, kind, p):
         row = next((r for r in doc['reports'] if r['id'] == p.get('report_id')), None)
         if row is None:
             raise ValueError('Choose a report from this run.')
-        artifact = results.download(store, doc['id'], 'report', row['id'])
+        if row['state'] != 'available':
+            raise ValueError('Report is unavailable. Refresh the results centre.')
+        raw = results.read_file(row['path'], results.REPORT_LIMIT)
         run = store.get('runs', doc['id']) or {}
-        content = trajectory_preview.preview(artifact['base64'], row['path'], run.get('output'))
-        return {'report': {**row, 'run_id': doc['id'], 'base64': content}, 'keep_modal': True}
+        content = trajectory_preview.preview(base64.b64encode(raw).decode('ascii'), row['path'], run.get('output'))
+        return {'report': {**row, 'run_id': doc['id'], 'base64': content,
+                           'report_sha256': hashlib.sha256(raw).hexdigest()}, 'keep_modal': True}
     if kind == 'download_result':
         return {'download': results.download(store, p.get('id'), p.get('format'), p.get('report_id')), 'keep_modal': True}
     if kind == 'open_support':
@@ -1172,12 +1178,13 @@ def dispatch(store, kind, p):
             return {"message": "Requested your local browser." if opened else "No browser handler is available. Open the displayed local path with its companion files.", "keep_modal": True}
         if source.stat().st_size > 50 * 1024 * 1024:
             raise ValueError("This report exceeds the 50 MB viewer limit. Open the original: " + str(source))
-        content = base64.b64encode(source.read_bytes()).decode("ascii")
+        raw = source.read_bytes()
+        content = base64.b64encode(raw).decode("ascii")
         run = store.get("runs", report.get("run")) or {}
         edition = store.home / 'report-refreshes' / report['producing_job'] / 'edition' if report.get('refresh') and report.get('producing_job') else None
         measured = trajectory_preview.measured_tables(store, report, edition)
         rendered = trajectory_preview.preview(content, source, run.get("output"), edition, measured)
-        return {"report": report | {"base64": rendered}, "keep_modal": True}
+        return {"report": report | {"base64": rendered, "report_sha256": hashlib.sha256(raw).hexdigest()}, "keep_modal": True}
     raise ValueError("Unknown workspace action")
 
 
@@ -1218,6 +1225,9 @@ def handle_request(store, request, session):
                 value = dispatch(store, kind, payload)
         else:
             value = dispatch(store, kind, payload)
+        if kind in {'open_report', 'open_result_report'} and value.get('report'):
+            from .lucy_aware import remember_viewer
+            remember_viewer(store, session, value['report'])
         response = {"id": request["id"], "ok": True, **value}
     except Exception as exc:
         response = {"id": request["id"], "ok": False, "message": str(exc)}

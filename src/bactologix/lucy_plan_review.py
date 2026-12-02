@@ -105,6 +105,8 @@ def _observed(record, context):
         receipts.append({'action': record['steps'][index - 1]['action'],
                          'status': outcome.get('status') or ('queued' if outcome.get('job_ids') else 'completed'),
                          'text': outcome['text']})
+        if outcome.get('created_draft'):
+            receipts[-1]['created_draft'] = outcome['created_draft']
         ctx.update(outcome.get('context') or {})
     if record.get('failure'):
         i = len(lines)
@@ -116,7 +118,7 @@ def _observed(record, context):
             lines.append('The remaining steps were skipped.')
     if record.get('recommendation'):
         lines.append('Proposed workflow\n' + record['recommendation'])
-    return _reply('\n'.join(lines), ctx, plan_outcomes=receipts)
+    return _reply('\n'.join(lines), ctx, plan_outcomes=receipts, result_plan_id=record['id'])
 
 
 def _waiting(record, ctx):

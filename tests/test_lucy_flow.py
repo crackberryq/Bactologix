@@ -96,3 +96,61 @@ for(const [message, token, expected] of [['skip review','t1',0],['Approve plan',
  }
 }
 """], check=True, timeout=10)
+
+
+def test_explicit_report_turn_uses_one_subject_and_keeps_evidence_out_of_workspace_planning():
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('Node.js is required for the chat flow unit test')
+    script = (Path(__file__).resolve().parents[1] / 'src/bactologix/ui/lucy_flow.js').read_text()
+    subprocess.run([node, '-e', script + r"""
+const assert=require('node:assert/strict');
+const sent=[], controls={capture:()=>({surface:'s',controls:[]})};
+const origin={page:'reports',dialog:'report',report:{id:'r1',sha256:'a'.repeat(64)}};
+const state={turns:[],open:true,originKey:'report-1',conversationId:'c1',context:{last_run:'previous'},reviewPlans:true};
+const f=createLucyFlow({state,controls,busy:()=>false,send:p=>sent.push(p),render:()=>{}});
+function send(id,message,reportOp=null){
+ const turn={id,message,reportOp,status:'queued',origin,originKey:state.originKey};
+ f.prepareUserTurn(turn);state.turns.push(turn);f.tick();return turn;
+}
+const read=send('one','Read this report','read');
+assert.equal(sent[0].report_op,'read');
+assert.equal(sent[0].conversation_id,'c1');
+assert.equal(sent[0].snapshot,undefined);
+assert.equal(sent[0].context,undefined);
+f.receive(read,{text:'Read report r1',report_attached:true});
+assert.equal(state.reportAttached,true);
+const ask=send('two','What was recorded?','ask');
+f.receive(ask,{text:'private report excerpt',sources:[{id:'section-1',title:'Results'}],report_attached:true});
+assert.equal(ask.sources.length,1);
+const next=send('three','Show the general plan');
+assert.doesNotMatch(JSON.stringify(sent[2].turns),/private report excerpt|What was recorded/);
+assert.equal(sent[2].aware_origin.report.id,'r1');
+f.receive(next,{text:'Ready.'});
+const outstanding=send('four','Read this report','read');
+state.originKey='report-2';state.conversationId='c2';state.reportAttached=false;
+f.receive(outstanding,{report_attached:true,text:'stale text'});
+assert.equal(state.reportAttached,false);
+assert.doesNotMatch(outstanding.reply,/stale text/);
+"""], check=True)
+
+def test_created_draft_links_require_matching_native_receipts():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is required for the chat flow unit test")
+    script = (Path(__file__).resolve().parents[1] / "src/bactologix/ui/lucy_flow.js").read_text()
+    subprocess.run([node, "-e", script + r"""
+const assert=require('node:assert/strict');
+const flow=createLucyFlow({state:{context:{}}, render:()=>{}});
+const outcome={action:'save_downstream_draft',status:'completed',created_draft:'saved-1'};
+for(const [id,rows,expected] of [
+ ['approved',[outcome],['saved-1']],
+ ['approved',[outcome,{...outcome,action:'save_assembly_draft',created_draft:'saved-2'}],['saved-1','saved-2']],
+ ['stale',[outcome],[]],['approved',[{...outcome,status:'failed'}],[]],
+ ['approved',[{...outcome,action:'read_assembly_metrics'}],[]]
+]){
+ const turn={reviewId:'approved'};
+ flow.receive(turn,{result_plan_id:id,plan_outcomes:rows,context:{last_run:'unrelated'},text:'Saved unrelated.'});
+ assert.deepEqual(turn.createdDrafts||[],expected);
+}
+"""], check=True, timeout=10)

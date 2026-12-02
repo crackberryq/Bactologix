@@ -19,7 +19,7 @@ import zipfile
 
 import yaml
 
-from . import __version__
+from . import __version__, citations
 from .catalog import DATA, PIPELINES
 from .run_config import MODULE_NAMES
 from .runs import parse_config, tree_digest
@@ -632,7 +632,7 @@ def build(store, run):
     from .runs import input_identity
     document = {'id': run['id'], 'state': state, 'generated_at': now(), 'generator_version': __version__,
         'input_identity': input_identity(run), 'input_snapshots': run.get('inputs', []),
-        'created_with_bactologix': run.get('bactologix_version', UNKNOWN),
+        'created_with_bactologix': run.get('bactologix_version') or UNKNOWN,
         'pipeline': PIPELINES[run['tool']]['name'], 'source_commit': run['commit'],
         'config_sha256': run['config_sha256'], 'workflow_sha256': run['workflow_sha256'],
         'followup_transition': run.get('followup_transition'),
@@ -780,12 +780,8 @@ def download(store, run, format):
         citation = _read(Path(run['folder']) / 'workflow', 'CITATION.cff')
         if citation:
             archive.writestr('citations/pipeline-source-CITATION.cff', citation)
-        app_citation = yaml.safe_load((DATA / 'CITATION.cff').read_text())
-        if run.get('bactologix_version'):
-            app_citation['version'] = run['bactologix_version']
-        else:
-            app_citation.pop('version', None)
-        archive.writestr('citations/Bactologix-CITATION.cff', yaml.safe_dump(app_citation, sort_keys=False, allow_unicode=True))
+        archive.writestr('citations/pipeline-CITATION.cff', citations.pipeline_text(run['tool'], run['commit']))
+        archive.writestr('citations/Bactologix-CITATION.cff', citations.application_for_run(run.get('bactologix_version')))
         archive.writestr('README.txt', VALIDATION_STATUS + '\nReview Methods and unresolved items before publication.\nThe YAML, diagram and supplement contain local paths and sample identifiers.\nSoftware versions are recorded evidence, not current environment probes.\nThe diagram distinguishes recorded rule events from source-matched configured dependencies; neither establishes scientific validity.\nCite the pipeline source and tools/databases used; add verified publication references.\nThe workflow configuration and execution behavior were not changed by this export.\n')
     return {'name': name, 'base64': base64.b64encode(buffer.getvalue()).decode(), 'type': 'application/zip'}
 

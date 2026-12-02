@@ -23,6 +23,14 @@ In Lucy, try **“Show the command catalogue”**, **“Search the catalogue for
 
 Ask **“What can I do in Storage?”** or **“How do I check my environments?”** to get the feature guide in chat. Each guide identifies the page, selection, native controls, scope of the change, applicable confirmation and where to verify the outcome. **“List feature guides”** shows the available topics. **“Explain command feature:environments”** also lists inventory IDs for the installation dialog and the separate run-specific check. The inspector and how-to answers work offline. A request to perform a change still needs an eligible action and a current target.
 
+## Use the screen or report as context
+
+Open **Lucy AWARE** from the screen you are working on. The context label identifies that screen and its selection. This gives a question such as “which run is this?” a specific subject. Open Lucy from a different screen to change the context.
+
+In a saved HTML report, choose **Read this report**. Ask for a summary or name the row or measurement you are interested in. Lucy reads the report locally and cites its visible text and tables. If OpenAI is selected, a question can send relevant excerpts to OpenAI. A local log you choose to export includes the questions and replies you saw, which can quote the report. A quantity found only in a figure or an external file may be unavailable. Open the relevant report and select **Read this report** again to ask about a different one.
+
+On a draft preview, **Save and edit options** saves the reviewed draft and opens its native settings editor. This is useful when the pipeline has more settings than fit in the chat. You can return to a saved draft from Lucy’s actions panel.
+
 ## Use a Lucy log to investigate a conversation
 
 Open **Lucy → Actions → Export log** in the conversation you want to review. On a wide screen the actions panel is already visible. The download is JSON Lines. Each line is a record you can read in a text editor or load individually with a JSON parser.

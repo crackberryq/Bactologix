@@ -1821,6 +1821,40 @@
       "native_refs": [
         "page:reports"
       ]
+    },
+    {
+      "id": "ask_open_report",
+      "title": "Ask about an open report",
+      "description": "Answer a question from the text and tables of the particular report the user opened and attached to Lucy AWARE.",
+      "domain": "Results & reports",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_report_reader.py:respond",
+      "inputs": [
+        {
+          "name": "question",
+          "type": "string",
+          "required": true,
+          "description": "A question about the selected report."
+        }
+      ],
+      "context": [
+        "Open the report in Bactologix, open Lucy and choose Read this report."
+      ],
+      "effects": "Shows a grounded reply and its report evidence in the chat.",
+      "confirmation": "The user selects the report to read.",
+      "verification": "Checks the selected report identity and edition and cites the source passage.",
+      "native_refs": [
+        "ui:lucy-report-read",
+        "ui:lucy-report-summary"
+      ],
+      "examples": [
+        "Summarize this report",
+        "What GC content did this report record?"
+      ],
+      "tests": [
+        "tests/test_browser_lucy_connection.py::test_report_lucy_binds_only_the_report_selected_by_the_reader"
+      ]
     }
   ]
 }
