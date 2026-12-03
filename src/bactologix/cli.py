@@ -27,9 +27,35 @@ def main():
     options.add_argument('--coverage', action='store_true', help='Show inventory counts grouped by type and coverage evidence')
     parser.add_argument('--type', dest='entry_type', metavar='TYPE', help='Limit catalogue browsing or search to one entry type')
     parser.add_argument('--area', metavar='AREA', help='Limit catalogue browsing or search to one application area')
+    parser.add_argument('--screen-map', action='store_true', help='Browse the detailed source map and browser evidence')
+    parser.add_argument('--offset', type=int, default=0, help='Offset into a screen-map result list')
     args = parser.parse_args()
     if args.command == 'catalogue':
         from . import lucy_catalog as catalogue
+        if args.screen_map:
+            from . import lucy_screen_map
+            group = lucy_screen_map.group_name(args.entry_type or '')
+            if args.tools or (group and group not in lucy_screen_map.GROUPS):
+                parser.error('Screen map types are ' + ', '.join(lucy_screen_map.GROUPS) + '.')
+            if args.offset < 0 or ((group or args.area or args.offset) and (args.coverage or args.detail is not None or args.json)):
+                parser.error('Use a nonnegative offset and screen-map filters only with browsing or search.')
+            if args.json:
+                print(json.dumps(lucy_screen_map.data(), ensure_ascii=False))
+            elif args.detail is not None:
+                detail = lucy_screen_map.describe(args.detail)
+                if detail is None:
+                    parser.exit(1, 'No screen map entry matches that ID.\n')
+                print(detail)
+            elif args.coverage or (args.search is None and not (args.area or group or args.offset)):
+                print(lucy_screen_map.summary())
+            else:
+                result, following = lucy_screen_map.page(args.search or '', args.area or '', group, args.offset, 25)
+                print(result)
+                if following is not None:
+                    print(f'Continue with --offset {following}.')
+            return
+        if args.offset:
+            parser.error('Use --screen-map to page through source-map results.')
         group = catalogue.group_for(args.entry_type) if args.entry_type else ''
         if args.entry_type and group is None:
             parser.error('Unknown catalogue type. Choose ' + ', '.join(catalogue.TYPE_NAMES) + '.')
@@ -56,7 +82,7 @@ def main():
         else:
             print(catalogue.overview())
         return
-    if args.json or args.tools or args.search is not None or args.detail is not None or args.entry_type or args.area or args.coverage:
+    if args.json or args.tools or args.search is not None or args.detail is not None or args.entry_type or args.area or args.coverage or args.screen_map or args.offset:
         parser.error('Use the catalogue command for inventory, coverage and tool options.')
     if bool(args.desktop_control) != bool(args.desktop_session):
         parser.error('Desktop control directory and session identity must be supplied together.')

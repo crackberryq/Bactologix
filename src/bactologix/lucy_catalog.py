@@ -109,11 +109,13 @@ def coverage():
 
 
 def export():
+    from . import lucy_screen_map
     return {'schema_version': 1, 'app_version': __version__, 'commands': commands(),
             'features': features(), 'screen_readings': readings(),
             'screen_reading_access_modes': _read('lucy_screen_readings.json')['access_modes'],
             'native_inventory': inventory(),
-            'native_catalogue': native_catalogue(), 'coverage_summary': coverage()}
+            'native_catalogue': native_catalogue(), 'coverage_summary': coverage(),
+            'screen_map': lucy_screen_map.data()}
 
 
 def _terms(value):
@@ -284,7 +286,8 @@ def coverage_text():
     lines.append("Evidence for native entries")
     lines.extend(f"{COVERAGE_LABELS.get(key, key)} · {count}"
                  for key, count in data['native_entries_by_evidence'].items())
-    lines.append('Source counts describe this build. Actual availability depends on the selected item and active view.')
+    lines.append('Source counts describe this build. Actual availability depends on the selected item and active view. '
+                 'Ask “Show the screen map” for item-level sources and browser scenarios.')
     return '\n'.join(lines)
 
 
@@ -294,7 +297,7 @@ def overview():
             f'{counts["commands"]} conversational commands, {counts["features"]} feature guides, '
             f'{counts["readings"]} screen reading families, {counts["ui_actions"]} native UI actions and {counts["backend_commands"]} backend commands.\n'
             + 'Areas: ' + ', '.join(areas()) + '.\n'
-            'Try “List catalogue commands”, “List screen readings in Runs”, “List native controls in Storage”, “Show catalogue coverage”, '
+            'Try “Show the screen map”, “List catalogue commands”, “List screen readings in Runs”, “List native controls in Storage”, “Show catalogue coverage”, '
             '“Search the catalogue for drafts”, or “How do I check my environments?”.')
 
 
@@ -438,6 +441,9 @@ def _browse_request(text):
 
 def reading_help(message, context):
     """Recognize explicit reading catalogue requests ahead of either conversation mode."""
+    from . import lucy_screen_map
+    if result := lucy_screen_map.chat(message, context):
+        return result
     text = re.sub(r'^(?:please |lucy[, ]+)', '', message.strip().strip('.!?'), flags=re.I)
     cursor = context.get('catalogue_page')
     if re.fullmatch(r'(?:show )?(?:more|next) (?:commands|entries|pages|results|readings)', text, re.I):
@@ -457,6 +463,9 @@ def reading_help(message, context):
 
 def chat(message, context):
     """Read-only help remains available with Ollama offline, during a draft conversation."""
+    from . import lucy_screen_map
+    if result := lucy_screen_map.chat(message, context):
+        return result
     text = re.sub(r'^(?:please |lucy[, ]+)', '', message.strip().strip('.!?'), flags=re.I)
     if re.fullmatch(r'(?:help|what can you do(?: in bactologix)?|(?:show(?: me)? |open |browse )?(?:the |your )?(?:command )?catalog(?:ue)?)', text, re.I):
         return {'text': overview(), 'context': context}

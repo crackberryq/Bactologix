@@ -62,6 +62,15 @@ def require_adapter(store, tool, commit, cfg, source):
                          'enable preflight or authorise an unmatched model in an older frozen workflow.') from exc
 
 
+def editor_fields(version, *, saved_run=False):
+    """Fields exposed by a verified interface version in the native settings editor."""
+    additions = {'medaka_model_review_acknowledged': False, 'medaka_model_review_reason': '',
+                 'medaka_model_reviewed_model': ''}
+    if version == 2:
+        additions[POLICY_FIELD] = 'strict' if saved_run else 'documented_default'
+    return additions
+
+
 def editor_text(store, tool, text, run=None):
     """Add controls to an unsaved editor only for its verified source."""
     if tool != 'hybas':
@@ -81,11 +90,7 @@ def editor_text(store, tool, text, run=None):
         return text
     cfg = parse_config(text)
     changed = False
-    additions = {'medaka_model_review_acknowledged': False, 'medaka_model_review_reason': '',
-                 'medaka_model_reviewed_model': ''}
-    if version == 2:
-        additions[POLICY_FIELD] = 'strict' if run is not None else 'documented_default'
-    for key, value in additions.items():
+    for key, value in editor_fields(version, saved_run=run is not None).items():
         if key not in cfg:
             cfg[key] = value
             changed = True

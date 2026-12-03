@@ -17,6 +17,7 @@ SOURCES = (
     'lucy_commands.json',
     'lucy_features.json',
     'lucy_screen_readings.json',
+    'lucy_screen_map.json',
     'lucy_manuals.json',
     'lucy_native_inventory.json',
     'lucy_assembly_guidance.json',
@@ -35,7 +36,8 @@ def pack():
             'command_to_adapter maps catalogue IDs to reviewed plan actions. '
             'adapters defines their parameters and effects. Lucy checks availability '
             'and validates each proposed action against the live workspace. '
-            'Manual sections carry source paths and release-specific guidance.'
+            'Manual sections carry source paths and release-specific guidance. The screen map includes static display '
+            'and control sites and a separate set of observed browser scenarios. These describe source evidence.'
         ),
         'resources': {
             name: json.loads(data.joinpath(name).read_text(encoding='utf-8'))

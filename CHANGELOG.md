@@ -1,3 +1,7 @@
+## 0.1.0a176.dev1 — Screen map and recorded interface scenarios
+
+The package added a screen map and scenario records. It also changed the command catalogue, command-line interface and review display code. See the [Dev176 reconstruction record](docs/history/dev-174-177/176/).
+
 ## 0.1.0a175.dev1 — Screen readings and workspace management
 
 The file comparison shows changes in screen readings, sample registration, storage management, database records and the Lucy catalogue. See the [Dev175 reconstruction record](docs/history/dev-174-177/175/).
