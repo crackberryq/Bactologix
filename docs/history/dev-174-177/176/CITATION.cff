@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Cite this historical package with archive SHA-256 7e980a760c86b673bfb9d192ee513ffdb579a2cee8ae032e9e4582aac4e45d39."
+type: software
+license: MIT
+title: Bactologix Dev 176 (historical Windows package)
+version: 0.1.0a176.dev1
+repository-code: https://github.com/crackberryq/Bactologix
+authors:
+- family-names: Goldstein
+  given-names: Jimi
+  affiliation: Human Link
+  orcid: https://orcid.org/0000-0002-7829-0090
+url: https://github.com/crackberryq/Bactologix/tree/3b8973d3c6ac609066c059f580deed5b35c72410/docs/history/dev-174-177/176
