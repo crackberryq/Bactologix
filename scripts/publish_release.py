@@ -92,7 +92,7 @@ def finish_draft(release, expected, version):
     if release.get('draft'):
         raise ValueError('Release is still a draft.')
     record = verify_receipts(release, expected, version)
-    print('Published installable release: ' + record['url'])
+    print('GitHub accepted the release: ' + record['url'])
     return record
 
 
@@ -201,5 +201,8 @@ def publish(root, dist, commit):
 
 
 if __name__ == '__main__':
-    validate_publication_context(Path.cwd(), os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GITHUB_REF'))
-    publish(Path.cwd(), Path('dist'), os.environ['GITHUB_SHA'])
+    version = validate_publication_context(Path.cwd(), os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GITHUB_REF'))
+    receipt = publish(Path.cwd(), Path('dist'), os.environ['GITHUB_SHA'])
+    if version.is_devrelease:
+        from verify_public_dev import confirm_publication
+        confirm_publication(str(version), receipt)
