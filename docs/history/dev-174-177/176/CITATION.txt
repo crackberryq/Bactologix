@@ -1,2 +1,2 @@
-Goldstein, Jimi (2026). Bactologix Dev 176 (historical windows package), version 0.1.0a176.dev1. https://github.com/crackberryq/Bactologix/tree/history-dev-174-178/docs/history/dev-174-178/176
+Goldstein, Jimi (2026). Bactologix Dev 176 (historical Windows package), version 0.1.0a176.dev1. https://github.com/crackberryq/Bactologix/tree/3b8973d3c6ac609066c059f580deed5b35c72410/docs/history/dev-174-177/176
 Archive SHA-256 7e980a760c86b673bfb9d192ee513ffdb579a2cee8ae032e9e4582aac4e45d39
