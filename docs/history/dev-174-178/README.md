@@ -29,6 +29,8 @@ The commits adding these records date from the audit. We have kept the local sou
 
 ## How to verify the evidence
 
+The corrected citations point to the [fixed evidence snapshot](https://github.com/crackberryq/Bactologix/tree/1321d714adc4fc25192ddf2b4a6808db068811a2/docs/history/dev-174-178) so that branch changes cannot move the evidence they identify.
+
 Use a trusted checkout of this record. Run these optional checks from this directory with Python 3. The verifier reads bytes without unpacking or running the application. No network access or third-party packages are required.
 
 ```text
