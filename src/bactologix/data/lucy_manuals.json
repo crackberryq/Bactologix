@@ -1,51 +1,51 @@
 {
- "version": "0.1.0a173.dev1",
+ "version": "0.1.0a174.dev1",
  "sections": [
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 3,
    "text": "Open **Lucy AWARE** beside **Notifications**. In **Lucy settings**, select **OpenAI**, paste your project API key in the masked field, and save. Bactologix Dev reads the saved key on later launches. Use this panel to test the connection, replace the key, or remove it. The key is stored as plain text in an owner-only file in the Linux or WSL account at ~/.config/bactologix-dev/lucy-openai.key. Cloud chat sends your request and the workspace information needed to interpret it to OpenAI. Local and offline use remain available."
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 5,
-   "text": "The context shown in **Lucy AWARE** identifies the screen and selection it opened from. In a saved HTML report, open Lucy and choose **Read this report**. Ask about a value, a table, or the report summary. Lucy uses the selected report for these questions and identifies the supporting text. Use the actions beside the conversation to start **Assembly**, **BaSIS**, or **GeneScope**. Lucy shows the inputs available in the current workspace and asks you to review a draft before saving it. For Assembly, BaSIS and GeneScope, choose **Save and edit options** on the draft preview to open the run editor with that draft selected. Choose **Export log** to download a diagnostic record of the conversation and the actions Lucy handled."
+   "text": "The context shown in **Lucy AWARE** identifies the screen and selection it opened from. In a saved HTML report, open Lucy and choose **Read this report** or ask “read this report for me.” Ask about a value, a table, or the report summary. Lucy uses the selected report for these questions and identifies the supporting text. Use the actions beside the conversation to start **Assembly**, **BaSIS**, or **GeneScope**. Lucy shows the inputs available in the current workspace and asks you to review a draft before saving it. For Assembly, BaSIS and GeneScope, choose **Save and edit options** on the draft preview to open the run editor with that draft selected. Choose **Export log** to download a diagnostic record of the conversation and the actions Lucy handled."
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 9,
    "text": "The chat opens in the center of the Bactologix window with the same rounded corners and shadow as the workspace. Close it and reopen it to return to the conversation. Ask “How many registered samples do I have?” for the current workspace total, or say “Add samples” to open registration. To plan a run, try “I want to assemble isolate 1.” Lucy checks the available isolates and asks which one you mean if several match. Lucy can enter field values, choose options, open dialogs and read back the resulting workspace state. Free-form planning can use the selected provider. Direct control labels also work offline. You can enter a required Bactologix acknowledgement yourself in chat. File pickers, passwords and verification codes use the native interface."
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 11,
    "text": "Lucy can also save a run directly from the conversation. For example, ask “Create a HybAs draft for isolate 8.” If several isolates match, reply with the one you want. Lucy confirms with the saved run ID. Reply with a number to choose from the list Lucy just showed. Ask “What settings do you recommend for this draft?” to review its saved configuration. After previewing an edit, “save draft” updates the same run. “List the isolates with HybAs results” looks up result files associated with saved runs and registered isolate folders."
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 13,
    "text": "From any page, ask “Check my results” to see which saved outputs Lucy can find. Ask “Any assembly results ready?” for final assemblies, or “Isolate 13 results” to look up one isolate. Follow with “reports” to see the saved reports for that isolate. These lookups work with Ollama offline. To use several installed pipelines on the same samples, ask “Can we build a pipeline?” Give Lucy the steps in order and the registered samples to include. Review the sequence in chat before saving its draft."
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 17,
    "text": "For a saved result, try “What is the GC content of isolate 1?” or “Which AMR gene names did BaSIS report for isolate 1?” A follow-up such as “What did PathogenFinder score it?” uses the selected run. “Email the results for this run” prepares a message with the run’s reports. “Check resources” reads current capacity and job observations. For run management, try “Archive this run” or “Delete this run.” Lucy uses the workspace’s review and confirmation controls."
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 19,
    "text": "Ask Lucy “Show the command catalogue” or “Search the catalogue for drafts” to find supported requests and the controls behind them. Ask “How do I check my environments?” or “What can I do in Storage?” for a guide to the relevant page and controls. For local model development, bactologix-dev catalogue --json exports command descriptions, feature guides and the native inventory. Use --tools for model-callable function definitions. To take the versioned guidance, examples, native inventory and action mappings to another model, run python -m bactologix.lucy_knowledge lucy-knowledge.json from the Bactologix Python environment. The catalogue guide explains how to add examples, test a command and configure another installed Ollama model. Lucy command catalogue",
@@ -57,8 +57,8 @@
    ]
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 21,
    "text": "For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See report regeneration. In a BaSIS draft, open **Settings → DeepSafe** to inspect the comparison references, documented gaps and available placement panels. To manage your own version, open **Pipelines & databases → Databases & models → BaSIS**. Working with DeepSafe references · Collaborating on item reviews",
@@ -78,8 +78,8 @@
    ]
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 25,
    "text": "HybAs manifest inputs HybAs can reuse an existing Kraken2 database on your Windows drive or another local volume. Dev reads the index in place for classification and swap estimates. See Connect an existing Kraken2 database. HybAs AWARE v10.0.0a7 fixes BUSCO database preparation. The pipeline now checks the lineage folder that BUSCO extracts before making the dataset ready for use. Existing HybAs v10.0.0a6 tool environments can be reused. In **Jobs & progress**, choose **Clean up failed items** to review the disk space used by failed runs and failed database or pipeline installations. See cleaning up failed work. The Dev workspace also supports verified isolate export and analysis history.",
@@ -103,8 +103,8 @@
    ]
   },
   {
-   "title": "Bactologix 0.1.0a173.dev1 — Experimental development",
-   "anchor": "bactologix-010a173dev1--experimental-development",
+   "title": "Bactologix 0.1.0a174.dev1 — Experimental development",
+   "anchor": "bactologix-010a174dev1--experimental-development",
    "path": "README.md",
    "line": 39,
    "text": "For the private Windows Dev test build, extract the supplied ZIP and open Bactologix-Dev-Setup.cmd. The installer includes the pinned Dev application wheel and reuses your Dev workspace. Internet access is required for dependencies. See parallel testing. Closing the last dedicated app/browser window stops only that desktop session's jobs and server. Completed outputs remain available. Reopen the app and choose the saved run to resume it. Independent Ubuntu terminals, pipelines and other desktop sessions stay running. If WSL installation requires a Windows restart or an initial Linux username/password, setup explains that step and can be rerun. Windows details and limitations.",
@@ -2046,7 +2046,14 @@
    "anchor": "use-the-screen-or-report-as-context",
    "path": "docs/lucy-command-catalogue.md",
    "line": 28,
-   "text": "Open **Lucy AWARE** from the screen you are working on. The context label identifies that screen and its selection. This gives a question such as “which run is this?” a specific subject. Open Lucy from a different screen to change the context. In a saved HTML report, choose **Read this report**. Ask for a summary or name the row or measurement you are interested in. Lucy reads the report locally and cites its visible text and tables. If OpenAI is selected, a question can send relevant excerpts to OpenAI. A local log you choose to export includes the questions and replies you saw, which can quote the report. A quantity found only in a figure or an external file may be unavailable. Open the relevant report and select **Read this report** again to ask about a different one."
+   "text": "Open **Lucy AWARE** from the screen you are working on. The context label identifies that screen and its selection. This gives a question such as “which run is this?” a specific subject. Open Lucy from a different screen to change the context."
+  },
+  {
+   "title": "Use the screen or report as context",
+   "anchor": "use-the-screen-or-report-as-context",
+   "path": "docs/lucy-command-catalogue.md",
+   "line": 30,
+   "text": "In a saved HTML report, choose **Read this report** or type “read this report for me.” Ask for a summary or name the row or measurement you are interested in. Lucy reads the report locally and cites its visible text and tables. If OpenAI is selected, a question can send relevant excerpts to OpenAI. A local log you choose to export includes the questions and replies you saw, which can quote the report. A quantity found only in a figure or an external file may be unavailable. For a classification question, Lucy distinguishes the measured result for a sample from the target selected by the operator. A MultiQC column description alone cannot establish the top species in a particular sample. Open the relevant report and select **Read this report** again to ask about a different one."
   },
   {
    "title": "Use the screen or report as context",
@@ -2060,7 +2067,7 @@
    "anchor": "use-a-lucy-log-to-investigate-a-conversation",
    "path": "docs/lucy-command-catalogue.md",
    "line": 36,
-   "text": "Open **Lucy → Actions → Export log** in the conversation you want to review. On a wide screen the actions panel is already visible. The download is JSON Lines. Each line is a record you can read in a text editor or load individually with a JSON parser. For a misunderstood request, find the user’s wording, then follow that turn’s routing, model calls, proposed actions and visible reply. If the plan used the wrong tool, compare the tool ID and its arguments with the catalogue for the app version in the log header. If the plan looked right, check approval and the individual tool outcomes. A queued job has its own ID. Open Activity for its later progress."
+   "text": "Open **Lucy → Actions → Export log** in the conversation you want to review. On a wide screen the actions panel is already visible. The download is JSON Lines. Each line is a record you can read in a text editor or load individually with a JSON parser. For a misunderstood request, find the user’s wording, then follow that turn’s routing, model calls, proposed actions and visible reply. If the plan used the wrong tool, compare the tool ID and its arguments with the catalogue for the app version in the log header. For a question about an open report, look at the evidence IDs considered and the ones cited in the answer. If the plan looked right, check approval and the individual tool outcomes. A queued job has its own ID. Open Activity for its later progress."
   },
   {
    "title": "Use a Lucy log to investigate a conversation",

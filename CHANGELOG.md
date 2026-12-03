@@ -1,3 +1,7 @@
+## 0.1.0a174.dev1 — Lucy report summaries and conversational review
+
+Changes covered report summaries, links between answers and displayed evidence, and how Lucy interprets replies to a pending review. See the [Dev174 reconstruction record](docs/history/dev-174-177/174/).
+
 ## 0.1.0a173.dev1 — Lucy AWARE, report questions and current citations
 
 Lucy AWARE opens with the current screen and selection. In a report, choose **Read this report** to ask questions about its contents. The larger chat window follows the latest reply and keeps workflow buttons in their own panel. **Save and edit options** opens the draft in the native editor after saving it.

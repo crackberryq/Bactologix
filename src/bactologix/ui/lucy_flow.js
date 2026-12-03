@@ -1,3 +1,38 @@
+// Match one mistyped character in a named object, after the whole command has matched.
+function lucyReportWord(word, expected){
+ if(word===expected)return true;
+ if(Math.abs(word.length-expected.length)>1)return false;
+ let i=0;
+ while(i<word.length&&i<expected.length&&word[i]===expected[i])i++;
+ const typed=word.slice(i), correct=expected.slice(i);
+ if(word.length>expected.length)return typed.slice(1)===correct;
+ if(word.length<expected.length)return typed===correct.slice(1);
+ return typed[0]===correct[1]&&typed[1]===correct[0]&&typed.slice(2)===correct.slice(2);
+}
+
+function lucyReportReviewBlock(chat){
+ return chat.planPreview||chat.recoverId||chat.controlConfirmation?'Finish the current review before reading the open report.':'';
+}
+
+// A typed request can perform the same local read as the button. Questions and
+// negated or compound statements do not grant permission to attach a report.
+function lucyTypedReportTurn(chat,message){
+ if(chat.origin?.dialog!=='report')return {};
+ const text=message.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/[,\s]+/g,' ').trim()
+  .replace(/^lucy(?: aware)? /,'').replace(/^please /,'')
+  .replace(/^(?:(?:can|could|would|will) you|i(?: want|'d like| would like) you to) (?:please )?/,'')
+  .replace(/ (?:please|thanks)$/,'');
+ const match=/^(?:read|attach) (?:(?:this|that|the|my) )?(?:(?:open|current|selected) )?([a-z]+)(?: ([a-z]+) me)?$/.exec(text);
+ const reading=match&&match[1]!=='reports'&&lucyReportWord(match[1],'report')&&
+  (!match[2]||match[2]==='to'||lucyReportWord(match[2],'for'));
+ const pending=lucyReportReviewBlock(chat);
+ if(reading&&chat.origin.report){
+  if(pending)return {reportOp:'read',localBlock:pending};
+  return {reportOp:'read'};
+ }
+ return pending||chat.reportDetached||chat.guidedSession?{}:{reportOp:'ask'};
+}
+
 // Coordinate one chat goal with the ordinary workspace UI, across host rerenders.
 // Planner replies describe a single proposed control. The browser rechecks and
 // activates it, then the next step receives the actual resulting workspace.
@@ -9,7 +44,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  const nextId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
                                   n => n.toString(16).padStart(8, '0')).join('');
  const confirm = /^(?:yes(?:[, ]+(?:please|proceed|confirm|do it|go ahead))?|confirm(?:ed)?|go ahead|proceed|do it)[.!]?$/i;
- const approvePlan = /^(?:approve(?: (?:the |this )?(?:plan|revision))?|yes(?: please)?|confirm(?: plan)?|go ahead|proceed)[.!? ]*$/i;
+ const approvePlan = /^(?:approved|approve(?: (?:the |this )?(?:plan|revision))?|yes(?: please)?|confirm(?: plan)?|go ahead|proceed)[.! ]*$/i;
  const cancelPlan = /^(?:cancel(?: (?:the |this )?(?:plan|review))?|discard (?:the |this )?plan|no|never ?mind)[.!? ]*$/i;
  const cancel = /^(?:no(?: thanks)?|cancel(?: it)?|stop|never ?mind)[.!]?$/i;
 
@@ -122,7 +157,9 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   turn.status = 'working';
   if (turn.localBlock) { finish(turn, turn.localBlock); wake(); return; }
   if(turn.reportOp){
-   if(turn.originKey!==state.originKey){finish(turn,'The selected report changed. Choose the current report to continue.');wake();return;}
+   if(turn.originKey!==state.originKey||turn.conversationId!==state.conversationId){finish(turn,'The selected report changed. Choose the current report to continue.');wake();return;}
+   const blocked=turn.reportOp==='read'&&lucyReportReviewBlock(state);
+   if(blocked){finish(turn,blocked);wake();return;}
    turn.flow={goal:turn.message,history:[],keys:[],phase:'ready'};
    plan(turn);return;
   }

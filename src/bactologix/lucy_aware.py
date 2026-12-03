@@ -149,10 +149,10 @@ def prepare(store, payload, state):
             state.pop('attachment', None)
             return reply('Left report questions.', report_attached=False)
         if op not in ('read', 'ask') or not viewer:
-            return reply('Open a report and choose Read this report to ask questions about it.', report_attached=False)
+            return reply('Open a report, then type or choose “Read this report” to ask about it.', report_attached=False)
         binding = state.get('attachment')
         if op == 'ask' and not binding:
-            return reply('Choose Read this report before asking about its contents.', report_attached=False)
+            return reply('Type or choose “Read this report” so I can answer from the open report.', report_attached=False)
         from . import lucy_report_reader
         request = {'op': op, 'id': viewer['id'], 'sha256': viewer['sha256']}
         if viewer.get('run'):

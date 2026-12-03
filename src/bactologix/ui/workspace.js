@@ -2367,8 +2367,8 @@ function sendLucyMessage(command,{catalogueHelp=false,recoverReview=false,guided
   (guided||recoverReview||command==='Approve plan'||command==='Cancel plan');
  const chat=U.lucy;
  if(!chat.turns.some(t=>t.status==='working')&&!chat.planPreview&&!chat.controlConfirmation)bindLucyOrigin(true);
- if(!command&&chat.origin?.dialog==='report'&&!U.report?.workstation&&!chat.reportDetached&&!chat.planPreview&&!chat.recoverId&&!chat.guidedSession&&!chat.controlConfirmation)reportOp='ask';
  const turn={id:lucyId(),message,status:'queued',catalogueHelp,recoverReview,guided,reportOp,editAfterSave,origin:chat.origin,originKey:chat.originKey};
+ if(!command&&!U.report?.workstation)Object.assign(turn,lucyTypedReportTurn(chat,message));
  U.lucy.revising=false;
  lucyFlow.prepareUserTurn(turn);U.lucy.turns.push(turn);
  if(!command){composer.value='';U.lucy.composer='';}

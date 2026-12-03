@@ -1,4 +1,5 @@
 """Lucy AWARE reads only the exact, user-opened report. The model can select evidence IDs."""
+from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
 from html.parser import HTMLParser
@@ -6,7 +7,8 @@ import json
 from pathlib import Path
 import re
 
-from . import lucy_connection, lucy_diagnostics, lucy_plan_model, lucy_provider, results
+from . import lucy_connection, lucy_diagnostics, lucy_plan_model, lucy_provider, lucy_report_taxonomy, results
+from .lucy_report_summary import measurement_summary
 from .runs import report_candidates
 
 
@@ -30,6 +32,10 @@ class Passage:
     heading: str
     text: str
     columns: tuple = ()
+    group: int = 0
+    sample: str = ''
+    # HTML header identifiers and visible hover text, scoped to this row's own table.
+    headers: tuple = ()
 
 
 def _space(s):
@@ -46,14 +52,23 @@ class ReportText(HTMLParser):
         self.buffer = []
         self.row = None
         self.headers = []
+        self.header_details = {}
+        self.header_id = ''
+        self.header_title = ''
         self.has_value_cell = False
         self.card_tags = []
         self.term = ''
         self.used = 0
         self.truncated = False
         self.title = ''
+        self.group_number = 0
+        self.pair_group = 0
 
-    def add(self, text, columns=()):
+    def new_group(self):
+        self.group_number += 1
+        return self.group_number
+
+    def add(self, text, columns=(), group=0, sample='', headers=()):
         text = _space(text)
         if not text:
             return
@@ -64,8 +79,36 @@ class ReportText(HTMLParser):
                 self.truncated = True
                 return
             self.passages.append(Passage('R' + str(len(self.passages)+1), heading, piece,
-                                         columns if len(text) <= MAX_PASSAGE else ()))
+                                         columns if len(text) <= MAX_PASSAGE else (), group, sample, headers))
             self.used += len(piece)
+
+    def add_columns(self, columns):
+        sample = next((v for _, k, v in columns if _space(k.casefold().replace('_',' ')) in
+                       ('sample','isolate','sample id','isolate id','sample name')), '')
+        group = self.new_group()
+
+        def emit(chunk):
+            # Use column position. Different providers can display the same taxon name in neighboring columns.
+            details = tuple((i, *self.header_details[index]) for i, (index, _, _) in enumerate(chunk)
+                            if index in self.header_details)
+            pairs = tuple((k, v) for _, k, v in chunk)
+            self.add(' · '.join(f'{k}: {v}' for k, v in pairs), pairs, group, sample, details)
+
+        chunk = []
+        length = 0
+        for index, key, value in columns:
+            size = len(key) + len(value) + 2
+            if chunk and length + size + 3 > MAX_PASSAGE:
+                emit(chunk)
+                chunk, length = [], 0
+            if size > MAX_PASSAGE:
+                # A long free-text cell can still be searched, without inventing a partial numeric value.
+                self.add(f'{key}: {value}', group=group, sample=sample)
+            else:
+                chunk.append((index, key, value))
+                length += size + (3 if len(chunk) > 1 else 0)
+        if chunk:
+            emit(chunk)
 
     def flush(self):
         if self.buffer:
@@ -95,13 +138,26 @@ class ReportText(HTMLParser):
         if re.fullmatch('h[1-6]', tag):
             self.flush()
             self.heading_level = int(tag[1])
-        elif tag == 'table':
+        elif tag in ('table','dl'):
             self.flush()
-            self.headers = []
+            self.pair_group = self.new_group()
+            if tag == 'table':
+                self.headers = []
+                self.header_details = {}
         elif tag == 'tr':
             self.flush()
             self.row = []
+            self.row_headers = {}
             self.has_value_cell = False
+        elif tag == 'th':
+            self.header_id = (attr.get('id') or '').removeprefix('header_')
+            self.header_title = ''
+        elif tag == 'span' and self.row is not None:
+            classes = (attr.get('class') or '').split()
+            if 'mqc_table_tooltip' in classes and self.header_id:
+                self.header_title = (attr.get('title') or '')[:300]
+            if 'th-sample-name' in classes and not self.has_value_cell and not self.row:
+                self.buffer.clear()  # MultiQC adds an expansion arrow before the visible sample ID.
         elif tag == 'td':
             self.has_value_cell = True
         elif tag == 'br':
@@ -143,18 +199,27 @@ class ReportText(HTMLParser):
                     self.title = text
             self.heading_level = 0
         elif tag in ('td', 'th') and self.row is not None:
-            self.row.append(_space(''.join(self.buffer)))
+            cell = _space(''.join(self.buffer))
+            if tag == 'th' and self.header_id and self.header_title:
+                self.row_headers[len(self.row)] = self.header_id, self.header_title
+            self.header_id = ''
+            self.row.append(cell)
             self.buffer.clear()
         elif tag == 'tr' and self.row is not None:
             cells = self.row
             if not self.has_value_cell and cells:
                 self.headers = cells
+                counts = Counter(cells)
+                self.header_details = dict(self.row_headers)
+                for index, cell in enumerate(cells):
+                    if counts[cell] > 1:
+                        self.header_details.setdefault(index, ('', ''))
             elif (len(self.headers) == len(cells) == 2 and self.headers[0].casefold() in ('measure','metric','statistic','parameter','field')
                   and self.headers[1].casefold() in ('value','result','measurement')):
-                self.add(f'{cells[0]}: {cells[1]}')
+                self.add(f'{cells[0]}: {cells[1]}', ((cells[0], cells[1]),), self.pair_group)
             elif len(self.headers) == len(cells) and cells:
-                columns = tuple((key, value) for key, value in zip(self.headers, cells) if value)
-                self.add(' · '.join(f'{key}: {value}' for key, value in columns), columns)
+                columns = tuple((i, key, value) for i, (key, value) in enumerate(zip(self.headers, cells)) if value)
+                self.add_columns(columns)
             else:
                 self.add(' · '.join(filter(None, cells)))
             self.row = None
@@ -162,7 +227,8 @@ class ReportText(HTMLParser):
             self.term = _space(''.join(self.buffer))[:160]
             self.buffer.clear()
         elif tag == 'dd' and self.term:
-            self.add(self.term + ' · ' + ''.join(self.buffer))
+            value = _space(''.join(self.buffer))
+            self.add(self.term + ' · ' + value, ((self.term, value),), self.pair_group)
             self.buffer.clear()
         elif tag == 'dl':
             self.term = ''
@@ -290,7 +356,7 @@ def _render(passage, question):
         matched = [(k, v) for k, v in passage.columns if _words(k) & metrics]
         if len(matched) == 1:
             name, value = matched[0]
-            subject = next((v for k, v in passage.columns if k.lower() in ('sample','isolate','sample id','isolate id')), '')
+            subject = passage.sample
             return f'{name}: {value}' + (f' ({subject})' if subject else '')
     return passage.text
 
@@ -329,20 +395,44 @@ def respond(store, request, *, attachment=None):
     if not isinstance(question,str) or not question.strip() or len(question)>4000:
         raise ValueError('Enter a question about the selected report.')
     chosen = _followup(question, doc, attachment)
+    strategy, reason = 'followup', 'previous_evidence'
+    answer = ''
+    pool = chosen or []
     if chosen is None:
-        candidates, overview = _rank(question, doc)
-        # A provider may select exact evidence for a paraphrase. An absent named metric
-        # cannot be established from another metric's passage.
-        if candidates or not METRIC.search(question):
-            pool = candidates or doc.passages[:MAX_MODEL_ROWS]
-            chosen = _model_selection(store, question, pool)
-        if chosen is None:
-            chosen = candidates[:3 if overview else 2]
+        sample = '' if binding['run'] == 'External report' else binding['sample']
+        taxon = lucy_report_taxonomy.answer(doc, question, sample)
+        if taxon is not None:
+            answer, chosen, reason = taxon
+            strategy, pool = 'taxonomy', chosen
+        else:
+            candidates, overview = _rank(question, doc)
+            summary = measurement_summary(doc) if overview else []
+            if summary:
+                strategy, reason = 'measurement_summary', 'recorded_measurements'
+                chosen = list({p.id:p for _, p in summary}.values())
+                pool = chosen
+                answer = '\n'.join(f'{line} [{p.id}]' for line, p in summary)
+            else:
+                strategy, reason = 'local_rank', 'matched_passages'
+                pool = candidates
+                if candidates or not METRIC.search(question):
+                    pool = candidates or doc.passages[:MAX_MODEL_ROWS]
+                    chosen = _model_selection(store, question, pool)
+                if chosen is None:
+                    chosen = candidates[:3 if overview else 2]
+                    if not chosen:
+                        reason = 'no_matching_measurement' if METRIC.search(question) else 'no_matching_passage'
+                else:
+                    strategy = 'model_selection'
+                    reason = 'model_selected_evidence' if chosen else 'model_returned_no_evidence'
+    lucy_diagnostics.event('report_evidence', strategy=strategy, reason=reason, status='answered' if chosen else 'no_evidence',
+                           candidate_ids=[p.id for p in pool], selected_ids=[p.id for p in chosen])
     if not chosen:
-        return {'text':f'I couldn’t find an answer to that question in the readable text of {binding["name"]}.' + note}
+        return {'text':(answer or f'I couldn’t find an answer to that question in the readable text of {binding["name"]}.') + note}
     citations = [{'id':p.id,'title':binding['name'],'version':binding['sha256'][:12],
                   'path':p.heading,'excerpt':p.text} for p in chosen]
-    answer = '\n'.join(f'{_render(p, question)} [{p.id}]' for p in chosen)
+    if not answer:
+        answer = '\n'.join(f'{_render(p, question)} [{p.id}]' for p in chosen)
     queried = list(dict.fromkeys(m.upper() for m in METRIC.findall(question)))
     if len(queried) > 1:
         found = {w for p in doc.passages for w in METRIC.findall(p.heading + ' ' + p.text)}

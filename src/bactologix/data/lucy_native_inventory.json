@@ -4,9 +4,9 @@
     "src/bactologix/async_tasks.py": "d54b0f68935018fd88ffb121b3ffac56d1e683b27bd606c345f35d65a7d91d19",
     "src/bactologix/isolate_actions.py": "f082aaa4915a2e1e1210a9716eb2dc48edaa848f6735c668e2cbdf04cf1ff56a",
     "src/bactologix/ui/lucy_controls.js": "91dd7b827f3ccd11f1d775f51eb5a332a380b49229d50ba4204d995524169e76",
-    "src/bactologix/ui/lucy_flow.js": "a67ab28c2f98a637172f5d2301b902743d01334e6e339f0cfddc6ec4945c10d3",
+    "src/bactologix/ui/lucy_flow.js": "add3c982acaa8cffba5be35945f68b812595f7df6bed331b74e203fd52279d34",
     "src/bactologix/ui/shell.html": "906c02421a3ac6f484638ac89c9349e50e8c2c99f9c64dae8b1df824f1d14912",
-    "src/bactologix/ui/workspace.js": "9dbd897ef89949a8aee55223a7e87efdcb7a7b570c22d33e2c6b3ee2620eea1d",
+    "src/bactologix/ui/workspace.js": "c728def303a196169fba8f82bc0fba73f68d08a01b37e936ca0cb4174456e64e",
     "src/bactologix/ui_backend.py": "95ea1d913abc15030174eb55d518f8f00457ede94d017668702a2cdb8fc145bf"
   },
   "coverage": [

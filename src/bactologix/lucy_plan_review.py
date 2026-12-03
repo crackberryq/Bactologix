@@ -11,7 +11,7 @@ from .lucy_tasks import plan_progress
 
 
 RECORD = 'lucy_plan_reviews'
-APPROVE = re.compile(r'(?:approve(?: (?:the |this )?(?:plan|revision))?|yes(?: please)?|confirm(?: plan)?|go ahead|proceed)', re.I)
+APPROVE = re.compile(r'(?:approved|approve(?: (?:the |this )?(?:plan|revision))?|yes(?: please)?|confirm(?: plan)?|go ahead|proceed)', re.I)
 CANCEL = re.compile(r'(?:cancel(?: (?:the |this )?(?:plan|review))?|discard (?:the |this )?plan|no|never ?mind)', re.I)
 
 DRAFT_ACTIONS = ('save_assembly_draft', 'edit_assembly_draft', 'save_downstream_draft')
@@ -353,7 +353,9 @@ def _handle(store, payload, cid):
     base = _settled_turns(record, _turns(payload))
     q = message.strip().strip(' .!?')
     sig = hashlib.sha256(message.encode()).hexdigest()
-    approve, cancel = APPROVE.fullmatch(q), CANCEL.fullmatch(q)
+    approval_words = APPROVE.fullmatch(q)
+    approve = approval_words and '?' not in message
+    cancel = CANCEL.fullmatch(q)
     if history := payload.get('history'):
         if not approve or not target or target != record.get('id') or not record.get('native'):
             raise ValueError('A browser observation requires its original approved plan and control.')
@@ -376,10 +378,10 @@ def _handle(store, payload, cid):
         return _reply('This review has been closed.', ctx)
     if target and target != record.get('id'):
         return _reply('That plan has been replaced. Use the latest plan in this chat.', ctx)
-    if status == 'cancelled' and (cancel or target):
+    if status == 'cancelled' and (approval_words or cancel or target):
         if record.get('request') == request and sig == record.get('signature'):
             return _reply(record['text'], ctx)
-        return _reply('This review has been closed. There is no pending plan to approve or cancel.', ctx)
+        return _reply('That plan was cancelled. Tell me what you want to do and I’ll prepare a new plan for review.', ctx)
     # A yes/no answer to a model question is dialogue, never authorization
     # to run an as-yet undisplayed plan.
     answering_question = status == 'question' and not target and q.casefold() in ('yes', 'yes please', 'no')
@@ -388,7 +390,11 @@ def _handle(store, payload, cid):
             if cancel and status in ('question', 'preparing') and record.get('goal'):
                 store.put(RECORD, cid, {'status': 'cancelled', 'base_turns': base})
                 return _reply('Plan cancelled.', ctx)
-            return _reply('Use Approve or Cancel on the plan you have just reviewed.', ctx)
+            if status == 'pending':
+                return dict(_preview(record, ctx), text='Review the current plan below, then approve or cancel it.', plan_discussion=True)
+            if status == 'executing':
+                return _reply('This plan has already been approved. Use Recover last review to check its progress.', ctx)
+            return _reply('There is no plan awaiting approval. Tell me what you want to do and I’ll prepare one for review.', ctx)
         if status in ('done', 'stopped'):
             return _observed(record, ctx)
         if status == 'executing' and cancel:
@@ -429,6 +435,8 @@ def _handle(store, payload, cid):
                    if status in ('pending', 'done', 'stopped') else [])
     if draft_steps and _asking_about_draft_write(message):
         return _draft_write_status(record, draft_steps, ctx)
+    if status == 'pending' and approval_words and not approve:
+        return dict(_preview(record, ctx), text='This plan is awaiting your approval.', plan_discussion=True)
     if status == 'pending' and target == record['id'] and re.fullmatch(r'(?:step\s+)?[0-9]{1,5}', q, re.I):
         index = int(q.split()[-1])
         labels = [step['label'] for step in record['steps']]

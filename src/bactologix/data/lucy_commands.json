@@ -1843,17 +1843,21 @@
       ],
       "effects": "Shows a grounded reply and its report evidence in the chat.",
       "confirmation": "The user selects the report to read.",
-      "verification": "Checks the selected report identity and edition and cites the source passage.",
+      "verification": "Checks the selected report identity and edition, cites the source evidence, and distinguishes measured sample values from column descriptions and manually chosen targets.",
       "native_refs": [
         "ui:lucy-report-read",
         "ui:lucy-report-summary"
       ],
       "examples": [
         "Summarize this report",
-        "What GC content did this report record?"
+        "What GC content did this report record?",
+        "Read this report for me",
+        "What are the reported taxa?",
+        "What did Kraken report for this sample?"
       ],
       "tests": [
-        "tests/test_browser_lucy_connection.py::test_report_lucy_binds_only_the_report_selected_by_the_reader"
+        "tests/test_browser_lucy_connection.py::test_report_lucy_binds_only_the_report_selected_by_the_reader",
+        "tests/test_browser_lucy_connection.py::test_report_questions_replay_typed_attachment_and_ground_taxonomy"
       ]
     }
   ]

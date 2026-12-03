@@ -1,4 +1,6 @@
-# Bactologix 0.1.0a173.dev1 — Experimental development
+# Bactologix 0.1.0a174.dev1 — Experimental development
+
+This development branch restores the application files from the [verified Windows packages](docs/history/dev-174-177/). Each reconstruction retains the Dev173 repository tooling and tests unless separately updated. See the [change log](CHANGELOG.md) for the sequence. The desktop updater may offer an earlier release.
 
 Open **Lucy AWARE** beside **Notifications**. In **Lucy settings**, select **OpenAI**, paste your project API key in the masked field, and save. Bactologix Dev reads the saved key on later launches. Use this panel to test the connection, replace the key, or remove it. The key is stored as plain text in an owner-only file in the Linux or WSL account at `~/.config/bactologix-dev/lucy-openai.key`. Cloud chat sends your request and the workspace information needed to interpret it to OpenAI. Local and offline use remain available.
 

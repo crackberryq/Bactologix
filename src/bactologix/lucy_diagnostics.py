@@ -240,6 +240,10 @@ def model_result(stage, result, elapsed):
     fields = {k: _text(result[k], 640) for k in ('kind','tool','query') if isinstance(result.get(k), str)}
     if result.get('steps'):
         fields['steps'] = steps(result['steps'])
+    if stage == 'selected_report_evidence' and isinstance(result.get('evidence_ids'), list):
+        fields['evidence_ids'] = [
+            ref for ref in result['evidence_ids'][:4] if isinstance(ref, str) and re.fullmatch(r'R[1-9][0-9]{0,5}', ref)
+        ]
     if result.get('kind') in ('invalid','unavailable','unsupported','clarify'):
         fields['detail'] = _text(result.get('text'), 640)
     event('model_response', stage=stage, duration_ms=round(1000*elapsed), **fields)
