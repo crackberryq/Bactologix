@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: Cite this version record with its archive SHA-256. The date in the original
+  citation describes the historical artifact.
+type: software
+license: MIT
+title: Bactologix Dev 175 (historical windows package)
+version: 0.1.0a175.dev1
+repository-code: https://github.com/crackberryq/Bactologix
+authors:
+- family-names: Goldstein
+  given-names: Jimi
+  affiliation: Human Link
+  orcid: https://orcid.org/0000-0002-7829-0090
+url: https://github.com/crackberryq/Bactologix/tree/1321d714adc4fc25192ddf2b4a6808db068811a2/docs/history/dev-174-178/175

@@ -1,5 +1,7 @@
 # Bactologix 0.1.0a97 — Alpha
 
+[Dev174–178 history, checksums and corrected citations](docs/history/dev-174-178/README.md) · [Proposed installer policy](docs/history/dev-174-178/publication.md)
+
 This regular alpha adds verified isolate export and recorded analysis history,
 alongside reviewed storage cleanup and the pre-beta evidence-integrity fixes. It remains separate from Bactologix Dev: regular
 installation and updates reject development releases. See [report evidence integrity](docs/report-evidence-integrity.md) for

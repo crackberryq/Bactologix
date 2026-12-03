@@ -1,0 +1,1020 @@
+{
+  "schema": 1,
+  "version": "0.1.0a176.dev1",
+  "kind": "Historical Windows package",
+  "archive": {
+    "name": "Bactologix-Dev-176-Windows.zip",
+    "sha256": "7e980a760c86b673bfb9d192ee513ffdb579a2cee8ae032e9e4582aac4e45d39",
+    "size_bytes": 1846523
+  },
+  "members": {
+    "Bactologix-Dev/Bactologix-Dev-Setup.cmd": {
+      "sha256": "89bbfd29e011805b492732c079154b92d869b9c04b9f9efbc3f4821b2a0334d9",
+      "size_bytes": 99
+    },
+    "Bactologix-Dev/Bactologix-Dev.cmd": {
+      "sha256": "74136ed20355a2f35f6c5abf787cf700f88811cd722ac210a6600e9314c6541b",
+      "size_bytes": 81
+    },
+    "Bactologix-Dev/Bactologix-Dev.ps1": {
+      "sha256": "9de2cdb289a1cb756f269f0c4f06efd5b42bdcb3403a2d9e0b3aa3a1c0bc5983",
+      "size_bytes": 66035
+    },
+    "Bactologix-Dev/Bactologix-Dev.vbs": {
+      "sha256": "a59e212fcca02ec89d38a10f644e0da6814c756211dc3041efad0d6acbcb3b7e",
+      "size_bytes": 353
+    },
+    "Bactologix-Dev/Compact-WorkspaceDisk.ps1": {
+      "sha256": "9f387d2c428d63ecf7ed8206f2c6062d8d6cd67bebf9d6414dbf79f31461289b",
+      "size_bytes": 12408
+    },
+    "Bactologix-Dev/README.txt": {
+      "sha256": "9cb0cb9be745352f1a65a5eb6a65843ba1d8774075fb901506d2c5f77bd7aa8e",
+      "size_bytes": 4175
+    },
+    "Bactologix-Dev/Watch-WindowsStorage.ps1": {
+      "sha256": "28240055723429e047de30b966e3020c0825562557a7b61e04c3ad554255b738",
+      "size_bytes": 3237
+    },
+    "Bactologix-Dev/bactologix-0.1.0a176.dev1-py3-none-any.whl": {
+      "sha256": "52b6b522114630e5557ab4777a3ff1b8f440c14d04a67ce2832e7ecc6a91661d",
+      "size_bytes": 1705204
+    },
+    "Bactologix-Dev/brand.ico": {
+      "sha256": "05fe49cc9057640860df516091d852ae40bb07260919be2a3dc3ff06574df8f5",
+      "size_bytes": 25760
+    },
+    "Bactologix-Dev/brand.png": {
+      "sha256": "3fd31159756ac9ca67e2ac5a8871240366a83e580585e83657bad69769002c43",
+      "size_bytes": 6820
+    },
+    "Bactologix-Dev/dev-package.json": {
+      "sha256": "cf17ed3e3c4233e4ec91439e77cff0cdde30deea53275f254790174528b217a4",
+      "size_bytes": 133
+    },
+    "Bactologix-Dev/install_bactologix.py": {
+      "sha256": "1302247ba85114d6fa74848a935534050aa2979a0b4ae88a713b7427a2377a9a",
+      "size_bytes": 14533
+    },
+    "Bactologix-Dev/windows_capacity.ps1": {
+      "sha256": "e6f7567733a857c5d48f3630045cb5f6cdaf67a03a2d4555181dd5a2bddd8ec3",
+      "size_bytes": 5777
+    }
+  },
+  "wheel": {
+    "name": "Bactologix-Dev/bactologix-0.1.0a176.dev1-py3-none-any.whl",
+    "sha256": "52b6b522114630e5557ab4777a3ff1b8f440c14d04a67ce2832e7ecc6a91661d",
+    "size_bytes": 1705204,
+    "members": {
+      "bactologix-0.1.0a176.dev1.dist-info/METADATA": {
+        "sha256": "55996b374efbb97d451f8829b004c3cb1f29c82837d9fc82ae396ee393742cc4",
+        "size_bytes": 91934
+      },
+      "bactologix-0.1.0a176.dev1.dist-info/RECORD": {
+        "sha256": "f55ea3a64c436cf3ece03709ba3e4eddce9f8b99552179006d38965e89759ffc",
+        "size_bytes": 18904
+      },
+      "bactologix-0.1.0a176.dev1.dist-info/WHEEL": {
+        "sha256": "98e75747d0b7c0c568bfb71263c3d8f970b3a374a6996087bc642be5cb09a1aa",
+        "size_bytes": 91
+      },
+      "bactologix-0.1.0a176.dev1.dist-info/entry_points.txt": {
+        "sha256": "fdc879ef7506c087c952e139d5e33a3cafd0fdfa25bd15ab484fec9d04069dbd",
+        "size_bytes": 92
+      },
+      "bactologix-0.1.0a176.dev1.dist-info/licenses/LICENSE": {
+        "sha256": "69a6a44c34f36d48f902bcc71937068b1e454b61c820ab5a1415bb43641f9ec5",
+        "size_bytes": 1071
+      },
+      "bactologix-0.1.0a176.dev1.dist-info/top_level.txt": {
+        "sha256": "50a5f946f86925f8b9654ee0e1e5c30a5bbcb10b25302c2efc1527a491faa13b",
+        "size_bytes": 11
+      },
+      "bactologix/__init__.py": {
+        "sha256": "20917da0e8a583c90f0ff2cf42a434950d6cf60c56f6582296f977c0c7b3182f",
+        "size_bytes": 67
+      },
+      "bactologix/app.py": {
+        "sha256": "b757738d5cff366503400134ed22cfef4cd3690c1b6819a66c036274472932ef",
+        "size_bytes": 5997
+      },
+      "bactologix/application_package.py": {
+        "sha256": "58bfb00cfaeb26aa4b2b69bc1ef507d3d92bb5e814a44646f6cedc7f076c7bdf",
+        "size_bytes": 1584
+      },
+      "bactologix/assessment.py": {
+        "sha256": "f83b08e5da67ce02cc967e952e50130bd79e45929961923dae1b55ebdfc8cf34",
+        "size_bytes": 9209
+      },
+      "bactologix/async_tasks.py": {
+        "sha256": "d54b0f68935018fd88ffb121b3ffac56d1e683b27bd606c345f35d65a7d91d19",
+        "size_bytes": 10662
+      },
+      "bactologix/aware_methods.py": {
+        "sha256": "783b655214ac6c61b35def92168b5e5b88cefb4f176b63418e53c2e9c26f1541",
+        "size_bytes": 5355
+      },
+      "bactologix/aware_modes.py": {
+        "sha256": "f03012ea2983cfba79acd7834bcfb48a3104f55d903b37ec028f8dae2cfcea46",
+        "size_bytes": 906
+      },
+      "bactologix/aware_outputs.py": {
+        "sha256": "8c92e97fa64df71fb11101cd46614ea6714f40dec0cf61bf462042bff1e127c1",
+        "size_bytes": 11106
+      },
+      "bactologix/basis_catalog_builder.py": {
+        "sha256": "202e4c477b68d51f1919d29d4a2982398cd143e2787084f8993d2898350ca60c",
+        "size_bytes": 8323
+      },
+      "bactologix/basis_catalog_extension.py": {
+        "sha256": "03476499805f41f3964e6eef196dd74499c57a1bd8867acc3c6cb88f664a8b3d",
+        "size_bytes": 13318
+      },
+      "bactologix/basis_deep_inventory.py": {
+        "sha256": "d9499a81b5867f3764c621a4567a136ac507ede8bf96b2ec7ae57893bc03dafc",
+        "size_bytes": 28862
+      },
+      "bactologix/basis_item_reviews.py": {
+        "sha256": "6e4dcf9d5314103dd79434f4be80045d2457e4dbd219547a8e41d754a8f79a11",
+        "size_bytes": 9834
+      },
+      "bactologix/basis_methods.py": {
+        "sha256": "289c36bd80574feab0a074581fd6f552b9af8d6eefe1a7c194fb04bb6fa6515a",
+        "size_bytes": 7802
+      },
+      "bactologix/catalog.py": {
+        "sha256": "0f1b8e8b30871d1ea6cca4548bc06a0d37ac52904d776ab5ab4ee8ecc4e3cf4f",
+        "size_bytes": 8265
+      },
+      "bactologix/channels.py": {
+        "sha256": "022eda5907eb3e475de3b8f064f8adb14f101735edbaaeec0bbee8e15ec6528f",
+        "size_bytes": 7422
+      },
+      "bactologix/citations.py": {
+        "sha256": "2bb008b0a895e41bda8dd961ff33c3a21b452859f914ceca7c6b551017b57149",
+        "size_bytes": 2294
+      },
+      "bactologix/cli.py": {
+        "sha256": "a507ae553a3418bc94a6d6fe9b9a20cd2fd5d2e86806b3db2ddeb76e15ef462f",
+        "size_bytes": 7210
+      },
+      "bactologix/comparisons.py": {
+        "sha256": "5934c3c8c80bf11b1ef57ca72078dc16eaab5b75279c47cee5248728bb07b68e",
+        "size_bytes": 5466
+      },
+      "bactologix/compatibility.py": {
+        "sha256": "5a3d840e707f93df031b221f0acca23e5f24c59b4cbf95340156b79abd9c2b9b",
+        "size_bytes": 7194
+      },
+      "bactologix/compute_memory.py": {
+        "sha256": "9a9b068c584285fd0d414a857d32eb6ddbbec0c281157b7dbddef69893b484d5",
+        "size_bytes": 5416
+      },
+      "bactologix/controllers.py": {
+        "sha256": "9933da0d865dc96210ab42a764445edbaaa800f16c9aecf12d2a85fce5ef9a40",
+        "size_bytes": 2864
+      },
+      "bactologix/data/CITATION.BaSIS.cff": {
+        "sha256": "448506a3b8d15c4fba150b223a4719d8ee6088ef591b3f26de0f812d14b48fdc",
+        "size_bytes": 559
+      },
+      "bactologix/data/CITATION.GeneScope.cff": {
+        "sha256": "17d591ccb7f3b55ddfb7e775d368d81cafa0897914682c2892f4a0b658bae22e",
+        "size_bytes": 572
+      },
+      "bactologix/data/CITATION.HybAs.cff": {
+        "sha256": "9b4fff0a9ad7cb76ee91b8eae5ee613ca4b9b3383c9591cd81f96874b0e1da58",
+        "size_bytes": 800
+      },
+      "bactologix/data/CITATION.bib": {
+        "sha256": "61773ba630964b1a2100408290291ccc6606c5548bf7fd3c9bd709f1d94a1a99",
+        "size_bytes": 248
+      },
+      "bactologix/data/CITATION.cff": {
+        "sha256": "a0c1f03376c0a2c6a374e1e7e47316741f342168bd85e15e15a0db22eae89264",
+        "size_bytes": 459
+      },
+      "bactologix/data/CITATION.ris": {
+        "sha256": "b3d675c3273d3ab7011c889af5944fbfd5e2adab9117d62d3bb6da93b1e67d1d",
+        "size_bytes": 186
+      },
+      "bactologix/data/CITATION.txt": {
+        "sha256": "f63f414f07cc54c87f2db5ff11a27f9219df048e73329fa5b43b5ebbaeeb9036",
+        "size_bytes": 156
+      },
+      "bactologix/data/LICENSE.BaSIS": {
+        "sha256": "69a6a44c34f36d48f902bcc71937068b1e454b61c820ab5a1415bb43641f9ec5",
+        "size_bytes": 1071
+      },
+      "bactologix/data/LICENSE.HybAs": {
+        "sha256": "811cd9f6abdb92e33b4d38c4abb2535bf190c44aaeb732124bd853e10a052fb9",
+        "size_bytes": 1082
+      },
+      "bactologix/data/basis.config.yaml": {
+        "sha256": "3617f592c20234be83395ccec90b28b97af9433c030a835884fbaef02a06130d",
+        "size_bytes": 920
+      },
+      "bactologix/data/basis.context.py": {
+        "sha256": "439ee53d9cd4674828f67b64dd75884f55bf60f3525c60ba9b4a5c1facff3a9e",
+        "size_bytes": 20745
+      },
+      "bactologix/data/basis.default_config.py": {
+        "sha256": "7a882b5a7466bd78328ed39b8e0844c0eb79d849b18bb9e195d0a325be6dd7c7",
+        "size_bytes": 10225
+      },
+      "bactologix/data/config-catalog.json": {
+        "sha256": "d7f71b272643f62f39c7528318c48f989a823334abb289061d64b8af66171226",
+        "size_bytes": 10157
+      },
+      "bactologix/data/development-v1.json": {
+        "sha256": "a5e7de1a94c70db5a0bf48e245b7e0c5a92da23980382c2b65c3bfaf62e073f8",
+        "size_bytes": 98693
+      },
+      "bactologix/data/env_guard/sitecustomize.py": {
+        "sha256": "08e1e98acdc2e87b6f177a35f06af606580e95801be7c4a1b0422abd8c697ebb",
+        "size_bytes": 2139
+      },
+      "bactologix/data/hybas.config.yaml": {
+        "sha256": "de3a49751f07f0703ebb4f4ba7ea585f7ff55e59ba4a5a626d612247cd50a47a",
+        "size_bytes": 998
+      },
+      "bactologix/data/hybas.profile.yaml": {
+        "sha256": "b7bb5adb1410ce139e7769cec74d3bdd6c888e3fe5a395cc4c3b61eef1c7789e",
+        "size_bytes": 273
+      },
+      "bactologix/data/lucy_assembly_guidance.json": {
+        "sha256": "695f5c63709d5cdb899682ba899721c44af9e6ab5aaf47bf9956f60ea17b0927",
+        "size_bytes": 1098
+      },
+      "bactologix/data/lucy_commands.json": {
+        "sha256": "afdaf0602a19d14970a14da658223e8f3c321e13c0a81c944f495e6f08c5bf0b",
+        "size_bytes": 77967
+      },
+      "bactologix/data/lucy_features.json": {
+        "sha256": "4dc896a31cee8ffd4a602771006406c480679ab9da375113e76025cda7aa9da9",
+        "size_bytes": 26244
+      },
+      "bactologix/data/lucy_manuals.json": {
+        "sha256": "f68fb890e8c0c0b4101770e5451b3b7ad2e2f5236b360132cdc3e980f77291e4",
+        "size_bytes": 324031
+      },
+      "bactologix/data/lucy_native_inventory.json": {
+        "sha256": "a1077b1cd7203bf95781dc6e64a2897dc564e50f4d56133ba8c726e55d18ab14",
+        "size_bytes": 315628
+      },
+      "bactologix/data/lucy_screen_map.json": {
+        "sha256": "94548b9447606030ff9dacf26752d21ec951e6ccde94430b7d86f291d7ab1961",
+        "size_bytes": 3090412
+      },
+      "bactologix/data/lucy_screen_readings.json": {
+        "sha256": "7460f430b7d708adc448c34efd1e8a90940f2132c628fc237be0b30332806615",
+        "size_bytes": 15156
+      },
+      "bactologix/data/lucy_screen_scenarios.json": {
+        "sha256": "75dd2ba8d7f52b1e31d72f71edda9d0268d32a26590802bef841af42195ee566",
+        "size_bytes": 79655
+      },
+      "bactologix/data/methods-defaults.json": {
+        "sha256": "38351178778b249c227803c95c254b4bb5d56d1917d26d690aa44f596ed08279",
+        "size_bytes": 10449
+      },
+      "bactologix/data/micpscope.config.yaml": {
+        "sha256": "47e68fd4d2316f8860d529adfbf2e2a245b6065f7a8add9a09ea91bfe5ccc6ab",
+        "size_bytes": 68
+      },
+      "bactologix/data/plot_probe.py": {
+        "sha256": "e6bfd937e48840cf5683c1297a1b174af3f74ab67583c8aee3071380c11f0882",
+        "size_bytes": 3082
+      },
+      "bactologix/data/render_saved_report.py": {
+        "sha256": "1f34f6cf3e1a5fb8106efc2724cd23450eab3f221bf0cc7c9cedf029bb947131",
+        "size_bytes": 5904
+      },
+      "bactologix/data/restore_variant.py": {
+        "sha256": "461e4fb527307c1c5b95679b56965fd3570563e5a7f884376295a28de01a05e5",
+        "size_bytes": 4212
+      },
+      "bactologix/data/run_existing.py": {
+        "sha256": "c9724920ad5963065fbc97cf0a85c95ecba4eee9b4b74ddbe23b30c74b51e6e0",
+        "size_bytes": 2413
+      },
+      "bactologix/data/run_trace.py": {
+        "sha256": "620904d0e57acda34783dced739a115b0333e3df0f18e7de70711d9475de7941",
+        "size_bytes": 9705
+      },
+      "bactologix/data/runtime_receipt.py": {
+        "sha256": "3432b45c0481444adc2b2f8a2ce259da6c38fe25c0852d820a5205e01821421e",
+        "size_bytes": 6340
+      },
+      "bactologix/data/seed_basis_variant.py": {
+        "sha256": "a96b22a9435ce66553e6a556f3668887a14e761552046ec5d77629945abc92f5",
+        "size_bytes": 6460
+      },
+      "bactologix/data/verify_basis_resources.py": {
+        "sha256": "31676d6af433eeff5a7c0433506c78f990eda742d28f628e9ea3967b28c12308",
+        "size_bytes": 368
+      },
+      "bactologix/data/versions.json": {
+        "sha256": "f3cb5fb1c5f5e7756f6791b9d2b9904a760e74116963f1efa4e9d5d2be551300",
+        "size_bytes": 16208
+      },
+      "bactologix/data/windows_capacity.ps1": {
+        "sha256": "e6f7567733a857c5d48f3630045cb5f6cdaf67a03a2d4555181dd5a2bddd8ec3",
+        "size_bytes": 5777
+      },
+      "bactologix/database_builder.py": {
+        "sha256": "08268bc2e5cd2491cb6bcda475e9c733253358274ab5d338a8056e7c5246b88e",
+        "size_bytes": 10527
+      },
+      "bactologix/database_redownload.py": {
+        "sha256": "bc74544d2dc329086252a249533f81055f3cd3eb4fe90618ee5eedcd4b275fa9",
+        "size_bytes": 15617
+      },
+      "bactologix/database_runs.py": {
+        "sha256": "b955c5af0bd3d648a7a3ab53b8348c3995f17e2385cd3e2acefa543bee2cd244",
+        "size_bytes": 6923
+      },
+      "bactologix/databases.py": {
+        "sha256": "9e6ef0272ee36649cc5a8971c1f97ef66c9bcdd1042c9d967108a13848948deb",
+        "size_bytes": 33705
+      },
+      "bactologix/default_config.py": {
+        "sha256": "3c542bd27c538e110b4db301ed5cbaa55d39d950d4df65add549b7ca2f305ed6",
+        "size_bytes": 2424
+      },
+      "bactologix/desktop.py": {
+        "sha256": "653809ea453ef34bc1cccfc0f3daf79d8bc90db37727e339e98fd13f3ed56966",
+        "size_bytes": 39375
+      },
+      "bactologix/desktop_reconnect.py": {
+        "sha256": "397d7719079bb90ce1fef853890683188262cb1a4c4e7b8c2c7e6c35a8c60058",
+        "size_bytes": 4338
+      },
+      "bactologix/dev_catalog.py": {
+        "sha256": "1c02f67beda0b7bd9f4c8253d89c6fbd58c28576521e69036e5e301358a191f6",
+        "size_bytes": 3232
+      },
+      "bactologix/dev_cli.py": {
+        "sha256": "0b6d2827ecfcd41ee13de04796ed13d0f91a50a8c267c960250df0309cdffb18",
+        "size_bytes": 237
+      },
+      "bactologix/disk_capacity.py": {
+        "sha256": "a65cf114b6f1cb5a3e63da6b80a8bf135faef3089cfa91e830deb784f43ba630",
+        "size_bytes": 26930
+      },
+      "bactologix/disk_pause.py": {
+        "sha256": "73c9ccb2d40a80e2a2769809bdfa50baeedc0110459156f9a8cadf33e34747a8",
+        "size_bytes": 20397
+      },
+      "bactologix/disk_process.py": {
+        "sha256": "0420f2f1c7e2a712cf8a65a85421aee19697861b4959653152666bfa2a5fdac3",
+        "size_bytes": 12700
+      },
+      "bactologix/disk_stop.py": {
+        "sha256": "e6de726e7eb6e845288427b80e7b16e7079aa4144c42fd6b07a2e6a86f11867b",
+        "size_bytes": 5170
+      },
+      "bactologix/draft_edits.py": {
+        "sha256": "b79e2708e365616ac16b21f6ceab83dfca3868c962aff050f1e3be857074be34",
+        "size_bytes": 7773
+      },
+      "bactologix/email_results.py": {
+        "sha256": "41b6778cc747f40e004fa34493c04da459ecc15bf174440a1428c6e0bf481af9",
+        "size_bytes": 5040
+      },
+      "bactologix/engine.py": {
+        "sha256": "5725cd57cb68c7dba2aaeff2cf17a55931a4330853f8283391e77f4e0ac4610a",
+        "size_bytes": 49856
+      },
+      "bactologix/environment_health.py": {
+        "sha256": "7fb6c6a10d03cb410f0bd5eacbee06344c3b45371b97b4d32adee6af3fdc7418",
+        "size_bytes": 6953
+      },
+      "bactologix/evidence_identity.py": {
+        "sha256": "53634b37d86fbfff3890ba1210fc102aa136e59876f238379deed9e4e85a7118",
+        "size_bytes": 4735
+      },
+      "bactologix/factory_reset.py": {
+        "sha256": "f9903503401756ad59fbd35bc0d314bd8cea50d2a05d6a49de1554f1eeb14f85",
+        "size_bytes": 27746
+      },
+      "bactologix/failed_installs.py": {
+        "sha256": "bca52a037af01bfca678b0ca1a12334e6e91d5a3983d4a06bfaaa9b99a5b62af",
+        "size_bytes": 7970
+      },
+      "bactologix/followup.py": {
+        "sha256": "747edd64b257d28ed40b21ea3c2e4e71ffed0d10140afa74d2fc4469df358afa",
+        "size_bytes": 14371
+      },
+      "bactologix/genescope_metadata.py": {
+        "sha256": "dd38257da0c06ce09227d7b417f4b0a600e2d8a073a034b1f8492c5e101d31f7",
+        "size_bytes": 9913
+      },
+      "bactologix/hardware.py": {
+        "sha256": "361ae8d73ce68b3fe71985823361eb4498c926a585f410fa9b4b050790313968",
+        "size_bytes": 22121
+      },
+      "bactologix/hybas_manifest_schema.py": {
+        "sha256": "b83baee9aca6d6ff87a47d9f540a71d9da2d650abdf564f763975b3bdbffe667",
+        "size_bytes": 12173
+      },
+      "bactologix/hybas_methods.py": {
+        "sha256": "91b2287780bf6c5cfbb60da4e875b9f12c1aa61c763e95cfa1df334ed3f2ea42",
+        "size_bytes": 11522
+      },
+      "bactologix/hybas_refresh.py": {
+        "sha256": "4a3a954ab0e1df353cf07411f9ae21e439b56c6b0f151bc7796ae9e23beb4d6b",
+        "size_bytes": 8789
+      },
+      "bactologix/identification.py": {
+        "sha256": "4f9d6edb465d391a69da8735632a9840b2ec3b11b22f959ad8ead0bb648de372",
+        "size_bytes": 9025
+      },
+      "bactologix/installations.py": {
+        "sha256": "38ca1d30806d235c512ddd57f8fbd5f92d2a99e6036a71f97cba099498d30247",
+        "size_bytes": 6040
+      },
+      "bactologix/isolate_actions.py": {
+        "sha256": "f082aaa4915a2e1e1210a9716eb2dc48edaa848f6735c668e2cbdf04cf1ff56a",
+        "size_bytes": 9658
+      },
+      "bactologix/isolate_assistant.py": {
+        "sha256": "d2745348fea40ed19484bcc922bdcf67dbbab5963eb2f8d3e32919e98839dd50",
+        "size_bytes": 19410
+      },
+      "bactologix/isolate_export.py": {
+        "sha256": "60bb3d0d6249352c4750f85cd398c4c26196643f4d092e722c25d09814765ca4",
+        "size_bytes": 34429
+      },
+      "bactologix/isolate_inventory.py": {
+        "sha256": "66a8e834cab9d875f8d10e7882ce8d469b2cf6ca1110c4430ad78259a32bf1d7",
+        "size_bytes": 18662
+      },
+      "bactologix/launcher.py": {
+        "sha256": "51da0717b7f993f6f967311d05407926d8a40eaff03736f2ba6a486fca1f382a",
+        "size_bytes": 19182
+      },
+      "bactologix/local.py": {
+        "sha256": "7598ef94d8595e371fff872be70b30e1b034d4de8314bfe958e5a5e78796deba",
+        "size_bytes": 9869
+      },
+      "bactologix/lucy_actions.py": {
+        "sha256": "a15cc4b0d653c9d74b0f8793db36ce5220c668f4b4081161affddd3e281e1784",
+        "size_bytes": 14466
+      },
+      "bactologix/lucy_answers.py": {
+        "sha256": "e21073e232fedaccc6aa35408222a82ff82c57125ec726b015dbdaa5f3f4919a",
+        "size_bytes": 14309
+      },
+      "bactologix/lucy_assembly_advice.py": {
+        "sha256": "fb2dcdea2b6317d5395b9dd27b07c3712664bb37e81353e661bf763a7a92576c",
+        "size_bytes": 3590
+      },
+      "bactologix/lucy_aware.py": {
+        "sha256": "5eda53f069c97e7c09b379d13c832b5ceb1a9d2059960cfd299d26914bf6fa40",
+        "size_bytes": 9093
+      },
+      "bactologix/lucy_basis_results.py": {
+        "sha256": "c60b19787f982941bb759aea2e9c040ec188aca7c9a3203338c29f40d071f15c",
+        "size_bytes": 8402
+      },
+      "bactologix/lucy_catalog.py": {
+        "sha256": "680b6977f209a2fbc94ee4ed9b4a05f6f43137a5457e6485e06b563d2d4c7395",
+        "size_bytes": 25613
+      },
+      "bactologix/lucy_connection.py": {
+        "sha256": "a75e49dc7cc5207f9b1949b6b82a560379d73adc13bd34ae43391e1e6f4118b5",
+        "size_bytes": 3917
+      },
+      "bactologix/lucy_control_planner.py": {
+        "sha256": "cb3308f44638aafc5ebe7dea4273d0e70c4326e4915ac0bf743be44f294905c7",
+        "size_bytes": 22029
+      },
+      "bactologix/lucy_credentials.py": {
+        "sha256": "620a7303df3c48efea55701c726de482408c3213d71326c2036d771e9232ed61",
+        "size_bytes": 5271
+      },
+      "bactologix/lucy_diagnostics.py": {
+        "sha256": "de5c2762cf712f5114bdc6b48d3da7891563fb43dd8d84a3b192b2a3c5d9dbd7",
+        "size_bytes": 14082
+      },
+      "bactologix/lucy_dialogue.py": {
+        "sha256": "1805fef0c35d9b34d9feea9669ad992ba91d9683d39f42d072316f75784c69c7",
+        "size_bytes": 25537
+      },
+      "bactologix/lucy_downstream.py": {
+        "sha256": "7069cc7a839056fc64c156bac5f547576945fe004a31ca24161797b51e4613a1",
+        "size_bytes": 6730
+      },
+      "bactologix/lucy_draft_settings.py": {
+        "sha256": "d9aebf0b6abeeb9de2cd47a3c26a57ec5e8977966c04170a27c911a50e682f45",
+        "size_bytes": 7285
+      },
+      "bactologix/lucy_knowledge.py": {
+        "sha256": "805278e184b6f4f749ee9526c7b072485011044495684c869eb1ce5482e24d53",
+        "size_bytes": 2400
+      },
+      "bactologix/lucy_manuals.py": {
+        "sha256": "24f6112e05ab9688c37ece9cd0920af862fc9f39b30b1048333d1afd57493ec1",
+        "size_bytes": 27445
+      },
+      "bactologix/lucy_native_catalog.py": {
+        "sha256": "7d9f83d6b419af475d2fc4e4b4c0498254a8867cb1b087989aa584bd48321e93",
+        "size_bytes": 37287
+      },
+      "bactologix/lucy_native_guided.py": {
+        "sha256": "2028c3a2a7051687922f4c002a8865d607c85b1a917e6ad14cc4e6002f4ee284",
+        "size_bytes": 22043
+      },
+      "bactologix/lucy_offpage.py": {
+        "sha256": "7fa5854f4b1eb6cbfe0f21f6d6aadf60753d0feb58853b374db62d56233fb1c8",
+        "size_bytes": 8035
+      },
+      "bactologix/lucy_plan_catalogue.py": {
+        "sha256": "b4392e253c035a5539775fa47366d247bca6b7ea3cd2fb96ba75d9f09c5dc121",
+        "size_bytes": 5303
+      },
+      "bactologix/lucy_plan_measurements.py": {
+        "sha256": "8b719402209963dda3b9e9c1600f209914a4cf4fbe6931b916d07f0b9eb95c06",
+        "size_bytes": 6314
+      },
+      "bactologix/lucy_plan_model.py": {
+        "sha256": "31428070da211f47ba3c119cc3efc55c4a3382ec1f9797e263e1b958999a1750",
+        "size_bytes": 84196
+      },
+      "bactologix/lucy_plan_native.py": {
+        "sha256": "ebc684a61eece1e790b5605f1f4135525cbb2e2bdaa9a355c696b61024b0932a",
+        "size_bytes": 12307
+      },
+      "bactologix/lucy_plan_review.py": {
+        "sha256": "dfcfdf934d9522bbef56283fb9c18714dcb4e42cd17d17bdaeddd162e8cd1bf4",
+        "size_bytes": 31787
+      },
+      "bactologix/lucy_plan_settings.py": {
+        "sha256": "cecdd172951bb04b8db2d68abc6d3a1b7c89dc0c85d421bbb022d2840a993d01",
+        "size_bytes": 12084
+      },
+      "bactologix/lucy_plan_tools.py": {
+        "sha256": "0c50ea14d7c14872529a0b8bc9457ed3f2687893a70d575e0a0a7b1931571a22",
+        "size_bytes": 30695
+      },
+      "bactologix/lucy_provider.py": {
+        "sha256": "47b82a5c68126612b17d4b0c9ebb57faef2e009c7503543b10755e6dcaed98e1",
+        "size_bytes": 7849
+      },
+      "bactologix/lucy_read_hints.py": {
+        "sha256": "88d3fc637f060204109dfb4b91b01430dc1f61dec8bda252f261a0dce8d4ce06",
+        "size_bytes": 4328
+      },
+      "bactologix/lucy_report_reader.py": {
+        "sha256": "78784dc2fbae062cd4a0dd4986802cd5c04e77682eba4b2ae160f8bf67a7f18c",
+        "size_bytes": 21600
+      },
+      "bactologix/lucy_report_summary.py": {
+        "sha256": "8501d08f8806de6dd1a57e1fe06d0d0a35cc8616a0d603363f77fb46d163d7b6",
+        "size_bytes": 3250
+      },
+      "bactologix/lucy_report_taxonomy.py": {
+        "sha256": "4f96becf2b8cb759213d62f2c9a8e6b6d91a7aa0f8d882108ff918318c001ee0",
+        "size_bytes": 13271
+      },
+      "bactologix/lucy_report_values.py": {
+        "sha256": "85c2764675f3f5d9adee08e896b383b38a40182687fa1df6e7f14847a83a5c1f",
+        "size_bytes": 14411
+      },
+      "bactologix/lucy_resource_status.py": {
+        "sha256": "1dcaf2a7c193cb552ac957ce468c6d1352b5d787b6c1d66b0ad711a8ed707476",
+        "size_bytes": 7114
+      },
+      "bactologix/lucy_result_inventory.py": {
+        "sha256": "2b8b31617aed69c808f5576244d807b426bdeaee7999c9b35e22779e3efe4129",
+        "size_bytes": 12019
+      },
+      "bactologix/lucy_result_queries.py": {
+        "sha256": "43951bf3db43b47f787e8067e0fb6639dd87b13851495f11d0168409e0f33de1",
+        "size_bytes": 13489
+      },
+      "bactologix/lucy_results.py": {
+        "sha256": "8b55d2be2a3b14d6fd0266df30d2d541c88edab0be9f339d933a56c574d06efe",
+        "size_bytes": 14232
+      },
+      "bactologix/lucy_review_evidence.py": {
+        "sha256": "a9eff7cb9cedd8d0dc5ffa87ef2015b9c72920633ecfa6ca5ba8eab08d9e057c",
+        "size_bytes": 1726
+      },
+      "bactologix/lucy_run_lifecycle.py": {
+        "sha256": "3df7d177cefbd94fb55885423c2b72d1f5f0d965f68780b7091e28f434c50dfc",
+        "size_bytes": 10223
+      },
+      "bactologix/lucy_run_lookup.py": {
+        "sha256": "0aa3e2a033dc7f575c23d585fedca714f8487ef09151c60199685a94b02a64a0",
+        "size_bytes": 5873
+      },
+      "bactologix/lucy_run_management.py": {
+        "sha256": "8cde9aaaa74265cc3f4bead78ad4a8f9646a801f7f8e1979f30556c7dc8be94d",
+        "size_bytes": 17040
+      },
+      "bactologix/lucy_sample_form.py": {
+        "sha256": "272e8a64c8f3fcd7da2c3809c30f53001aade7271acc5042b47b1c58980479ba",
+        "size_bytes": 5523
+      },
+      "bactologix/lucy_sample_inventory.py": {
+        "sha256": "140c14032987734cdf50e384ec8e2eda727d974ead123db02ec2dc87eb5415ec",
+        "size_bytes": 7634
+      },
+      "bactologix/lucy_sample_registration.py": {
+        "sha256": "1e964878d7792bafde9948061a13bbbbba64108c178540004b4ac34de6947b92",
+        "size_bytes": 6635
+      },
+      "bactologix/lucy_sample_scan.py": {
+        "sha256": "eabf351e6b9c1adf39e9910b6526775bb925757eab0daad1582c6cbe83de02c6",
+        "size_bytes": 4582
+      },
+      "bactologix/lucy_saved_draft.py": {
+        "sha256": "197878ed935cdd5ee5a8ce574ea53a5a25b021677292dfaf07f63197101e3332",
+        "size_bytes": 6603
+      },
+      "bactologix/lucy_screen_map.py": {
+        "sha256": "b4953258f9a25fc6c6d289d97feba4b6f96de77fd8e70e6c8d6bfb10946e308e",
+        "size_bytes": 7690
+      },
+      "bactologix/lucy_screen_read.py": {
+        "sha256": "2c68e8ebe98343a74f3bd10c43777252da9426a86860bd2da3d08424c8ceb3d9",
+        "size_bytes": 13548
+      },
+      "bactologix/lucy_sequences.py": {
+        "sha256": "b7feb7e9da5d0ea33b3a08511fce0e9f4dd1503bedbb49f5f1bdeda47b26cd0d",
+        "size_bytes": 15336
+      },
+      "bactologix/lucy_settings_advice.py": {
+        "sha256": "401e567f36e7f132709497f2a511d6f51609ee51f41d70481babedd98f8ff4bb",
+        "size_bytes": 19735
+      },
+      "bactologix/lucy_tasks.py": {
+        "sha256": "d1f29de793482023cbe10bb1aa556cfe3febd7118a4fc32dfdf56a9427a163ad",
+        "size_bytes": 5375
+      },
+      "bactologix/lucy_view_answer.py": {
+        "sha256": "0cb615d101b5df10cc04ac5dbd93e549fd9bfb755f4d5af18e0412d902c61da5",
+        "size_bytes": 2505
+      },
+      "bactologix/lucy_workspace.py": {
+        "sha256": "cfeffd7513cfb04a88c511164f00378e1ce91c8c744fa1dd45d9504f133a8fae",
+        "size_bytes": 13060
+      },
+      "bactologix/maintenance.py": {
+        "sha256": "710dc96d8b904d4e76df60cca6c423b50f6d643aa40cb2e949e69c33839c2478",
+        "size_bytes": 29458
+      },
+      "bactologix/manifest_inputs.py": {
+        "sha256": "88df01f21c926534c9d38a8687d3e18fdcb136c6d2f718b303ec21aac4a19fb1",
+        "size_bytes": 5547
+      },
+      "bactologix/medaka_review.py": {
+        "sha256": "45825332af77635023a8b156f983ac32da6432d7119ce5c595e2d58c9a1972f8",
+        "size_bytes": 5795
+      },
+      "bactologix/metadata_stream.py": {
+        "sha256": "dff09b6f0251604da6e8b0e96266c737274c98111125baf1622de728f540f6e9",
+        "size_bytes": 8064
+      },
+      "bactologix/methods.py": {
+        "sha256": "7d7d862b3f455d0268788d6e82383fa149b1a707049af1bb6e0e103dba37451c",
+        "size_bytes": 54810
+      },
+      "bactologix/methods_flow.py": {
+        "sha256": "0116ee719efdb3be0b2d3074d435863330a4b4185abd1f02b90c2ea212cd68cc",
+        "size_bytes": 40321
+      },
+      "bactologix/methods_narrative.py": {
+        "sha256": "6074519b95e4e9c31a1efac6353b01b27fe81998e29b851910edc25c360c636d",
+        "size_bytes": 27617
+      },
+      "bactologix/methods_parameters.py": {
+        "sha256": "3f643bd75e50a79c3343461fe93b9562cadccec11b2fb634027dbe7900a80290",
+        "size_bytes": 9991
+      },
+      "bactologix/methods_recovery.py": {
+        "sha256": "4fa4f21210e8112bf218c881baaeffcdff20b99722d4d8e6c9511f9dc984de8d",
+        "size_bytes": 6278
+      },
+      "bactologix/methods_runtime.py": {
+        "sha256": "5596ae083e88e5df742f268ba864cdd0a962b2c500d1846389633f5db8f0fdc7",
+        "size_bytes": 13372
+      },
+      "bactologix/micp_handoff.py": {
+        "sha256": "271d758e6dbd4bfa03859929d37f845643cd7957df7424addf942d2030398c52",
+        "size_bytes": 3513
+      },
+      "bactologix/network_usage.py": {
+        "sha256": "49707a32bb74a9e3c61c08e1948981204232d0a34e7b53bc2d2682613210edfc",
+        "size_bytes": 7127
+      },
+      "bactologix/notifications.py": {
+        "sha256": "a20d5d4fb6016ed019e266966756165a198f4971fa0440ba5b1dd4284bfdf659",
+        "size_bytes": 12621
+      },
+      "bactologix/output_inputs.py": {
+        "sha256": "7e71a9eebcf730331943c14ad38703a66c5e611b9b58c0315f1ece6dba7dda46",
+        "size_bytes": 4807
+      },
+      "bactologix/output_inventory.py": {
+        "sha256": "9daed9822cc51fdcd0a45323f70e5d7ac41d9d446fdfaac74849468cf2d8d781",
+        "size_bytes": 7460
+      },
+      "bactologix/output_retention.py": {
+        "sha256": "2cba15452cce334c650eb5f7ee58bcb71505537b93c8b05285225e92f988c2ff",
+        "size_bytes": 8343
+      },
+      "bactologix/preflight.py": {
+        "sha256": "8ff9d19aee2bc407a7a195c998310867c523734d528bdf966ccb9314fb247de3",
+        "size_bytes": 13271
+      },
+      "bactologix/queue.py": {
+        "sha256": "9739b56b52837e5dca369dc9c7c892f7c057ca80d8a9a34f2b5fdccfb3a016d3",
+        "size_bytes": 10234
+      },
+      "bactologix/readiness.py": {
+        "sha256": "a13d11bf9e6de78988cca38b9e3d5d99c58d6c7bc5deec9c7eb7ef07b20a2e8d",
+        "size_bytes": 20300
+      },
+      "bactologix/reference_catalog.py": {
+        "sha256": "a0406140459ed7fd568522a01ccd9dff00b4c427b04b56653ebbdd211794c0a2",
+        "size_bytes": 3147
+      },
+      "bactologix/release_contract.py": {
+        "sha256": "0b724b55ea4fd1cd4ba4692d2599104c20307e7929c4a13c8aff4c8fc7a9e7e3",
+        "size_bytes": 9205
+      },
+      "bactologix/report_evidence.py": {
+        "sha256": "3c5242569f5664166cfa77a1e2e42f5a6e56a31719632111b0f2baa7c83057d8",
+        "size_bytes": 4808
+      },
+      "bactologix/report_refresh.py": {
+        "sha256": "26c58e14519555cfec67077e7fd0756fdb6660c8415238647e37e91b5c79941f",
+        "size_bytes": 17065
+      },
+      "bactologix/resource_repair.py": {
+        "sha256": "fcc4c43a4031f0968c6f6591b8595afda5bb54a050e91b44df4ba5df00dca0d0",
+        "size_bytes": 4827
+      },
+      "bactologix/restart.py": {
+        "sha256": "f17441b73350414a5a32a12da8f9eb3ce3f7591f5ea8ff0079f1389656e6d963",
+        "size_bytes": 4502
+      },
+      "bactologix/result_delivery.py": {
+        "sha256": "7f600f8582480083c6c4338922e952c6671f42b7cc2cffc7a97f50cb5b031bdf",
+        "size_bytes": 5581
+      },
+      "bactologix/results.py": {
+        "sha256": "cae03db47e65030b421053c24c8e5a05ce1cc1dac087c019cb101d3d304bb93d",
+        "size_bytes": 8284
+      },
+      "bactologix/run_config.py": {
+        "sha256": "2677fec3cf02763a337c8fecb3ef79349781178968cdfd207d4b755f26b6eba1",
+        "size_bytes": 22797
+      },
+      "bactologix/run_preflight_chain.py": {
+        "sha256": "97e03157557ee07ddd8baa8eb8f4da703d74836cc08bad93a904715f9cd4870f",
+        "size_bytes": 5076
+      },
+      "bactologix/run_revisions.py": {
+        "sha256": "71bc5434f33bda41c4d7718d94025824ef75fa441a4a94ffb0d2481dfb7e4de3",
+        "size_bytes": 6281
+      },
+      "bactologix/runs.py": {
+        "sha256": "d6c800d49790b824bbe570b3b170350385648987278458c1669ce18ba8fe28eb",
+        "size_bytes": 49855
+      },
+      "bactologix/runtime.py": {
+        "sha256": "36158adb27ebf4f2265638a04f081353f62590b4be028674746079df43406509",
+        "size_bytes": 872
+      },
+      "bactologix/sample_history.py": {
+        "sha256": "df41a9c4182d7938b060a8148471b079b9216a50cba31a3e19ff006c101a1b8d",
+        "size_bytes": 29073
+      },
+      "bactologix/sample_imports.py": {
+        "sha256": "e64a59aeb4fd0b2d4a80bd7e77e45c9005a38a01d305c06e7ce131112bdbaff9",
+        "size_bytes": 5889
+      },
+      "bactologix/sequences.py": {
+        "sha256": "9c909266987729cbb12885efc2fc0e61b72041839c02442b6801b61894fe1dc4",
+        "size_bytes": 24619
+      },
+      "bactologix/setup_advice.py": {
+        "sha256": "ab683a051229cd0377a9ff91a7dbf3979611424ee1989858ce264702ceb96663",
+        "size_bytes": 23083
+      },
+      "bactologix/setup_advice_source.py": {
+        "sha256": "21b2bdfbc39fa236b1360c4f9b678da51bbcd0d783b02cfa8dc8b094d67f9a3e",
+        "size_bytes": 6246
+      },
+      "bactologix/setup_state.py": {
+        "sha256": "4e6dfd09587cd8fa5e64d0f02a60214deedd57f39a7ea1d14cdadd461aedb346",
+        "size_bytes": 1744
+      },
+      "bactologix/storage.py": {
+        "sha256": "dd75b6840f01bfecd869e3ed3456778d601911d6cf8692ab114a5756c3bb273b",
+        "size_bytes": 13581
+      },
+      "bactologix/storage_cleanup.py": {
+        "sha256": "f427db832bfb1f1e7efecf7b8eea28f6d08b1403fd7bcd8964426196e6bb1769",
+        "size_bytes": 54737
+      },
+      "bactologix/storage_events.py": {
+        "sha256": "07b6f7893f0d35e15575ffa30826f35b10a52814a8c5e68bed446fe4d13ec3aa",
+        "size_bytes": 2091
+      },
+      "bactologix/storage_guard.py": {
+        "sha256": "da444014fe56dff0df592e48b478e07c9960e70890f3a57b120b225978877b4a",
+        "size_bytes": 1778
+      },
+      "bactologix/storage_resources.py": {
+        "sha256": "c73d750e9f89a3ea8792827460db4bfdca052d481f2b55bbb17beca77e8582aa",
+        "size_bytes": 19465
+      },
+      "bactologix/store.py": {
+        "sha256": "45a66c7d69962a9b1ee2d748041add1abb9125580a8917faaa9504f3fc9bada0",
+        "size_bytes": 25435
+      },
+      "bactologix/supervision.py": {
+        "sha256": "a22bad618f79d696b5bea2fdb5271f16a783014981e6080102104adb0fcaf420",
+        "size_bytes": 8766
+      },
+      "bactologix/support.py": {
+        "sha256": "d7a94ddd788ef8b5ae86d82f448af46c2baca2fd8daa48e7642f39e3def89a0d",
+        "size_bytes": 17344
+      },
+      "bactologix/swap_adviser.py": {
+        "sha256": "0bcb93d167bcf52cfc67c4b22d0faf49fe2e5dfbe41915522aa96da0684f4e0e",
+        "size_bytes": 12866
+      },
+      "bactologix/telemetry.py": {
+        "sha256": "f744e0b11d41bc2fc679aee30fc251f217873db2cf0ee58538bf76f3a60fde9b",
+        "size_bytes": 27683
+      },
+      "bactologix/trajectory_backfill.py": {
+        "sha256": "1e6afcad7cbf5209042b8ee08e20a0ea8ac792766df4cf1725f2241b9b0ae198",
+        "size_bytes": 3581
+      },
+      "bactologix/trajectory_preview.py": {
+        "sha256": "b90afd7cb4458b61ab7d4139b2d6f1f7f2f850f0236e92bdd1e02d09e602e69a",
+        "size_bytes": 6040
+      },
+      "bactologix/ui/brand.ico": {
+        "sha256": "05fe49cc9057640860df516091d852ae40bb07260919be2a3dc3ff06574df8f5",
+        "size_bytes": 25760
+      },
+      "bactologix/ui/brand.png": {
+        "sha256": "3fd31159756ac9ca67e2ac5a8871240366a83e580585e83657bad69769002c43",
+        "size_bytes": 6820
+      },
+      "bactologix/ui/brand.svg": {
+        "sha256": "41320cd73b761d62e88cfb1d42cdbfb05e1e2ff67120fceff6f086465e350b86",
+        "size_bytes": 304
+      },
+      "bactologix/ui/lucy_controls.js": {
+        "sha256": "586883eb0080b33681617d3319fefb58b3b208eeda10b79d599863392ae09b09",
+        "size_bytes": 30741
+      },
+      "bactologix/ui/lucy_flow.js": {
+        "sha256": "7ed102c6db09292b779d65652f658b66fc9b26a0161d2b6a7d4681c40c845266",
+        "size_bytes": 28180
+      },
+      "bactologix/ui/shell.html": {
+        "sha256": "906c02421a3ac6f484638ac89c9349e50e8c2c99f9c64dae8b1df824f1d14912",
+        "size_bytes": 3645
+      },
+      "bactologix/ui/styles.css": {
+        "sha256": "2df0af6238fba9b23e23dc2b6789ba734da6329c994eaffa94b2f2627cae377b",
+        "size_bytes": 169836
+      },
+      "bactologix/ui/workspace.js": {
+        "sha256": "7c241f2275671b2e01ab72899094804585ad73827e213ac47d06b60d6770ec14",
+        "size_bytes": 548552
+      },
+      "bactologix/ui_assets.py": {
+        "sha256": "aece9d74df34d802241d8f68c2e668fb8ae5ee34e9c83693905d55233327bde4",
+        "size_bytes": 252
+      },
+      "bactologix/ui_backend.py": {
+        "sha256": "95ea1d913abc15030174eb55d518f8f00457ede94d017668702a2cdb8fc145bf",
+        "size_bytes": 77452
+      },
+      "bactologix/update_all.py": {
+        "sha256": "d99df7adcb2bd35a4e56e11601b700d07299505eb54154eb5e10ebfa6d13cad9",
+        "size_bytes": 7974
+      },
+      "bactologix/update_checks.py": {
+        "sha256": "443b14ea7dcc5698cccd4c44f7d92f21aef20665582b8c2fd5030857f3e33051",
+        "size_bytes": 15513
+      },
+      "bactologix/updates.py": {
+        "sha256": "0ce38a03cf74fb5963666b8d0ee3cd779b68a6e433113cdeaeb2f4c312dc6bd6",
+        "size_bytes": 10722
+      },
+      "bactologix/variants.py": {
+        "sha256": "1eca884f601ae54ef275a8e7c6e763883f370915bbe3058a9ae15cde6c3452b4",
+        "size_bytes": 24537
+      },
+      "bactologix/variants_basis.py": {
+        "sha256": "5cf3f0f127fa1b555697c5b879f1ce77abddb4d89cb0afaf9d2fa8ad4c50a50e",
+        "size_bytes": 1792
+      },
+      "bactologix/variants_saved.py": {
+        "sha256": "e3496af210317a327530de9f1e51787a756d70c23ebf8d2e8c4c9710790bfc27",
+        "size_bytes": 11474
+      },
+      "bactologix/windows_reclaim.py": {
+        "sha256": "66c35cedc960811248e1d32124ac3ba3ba8cca45faadf1f44b1677d7bda311e8",
+        "size_bytes": 3825
+      },
+      "bactologix/worker.py": {
+        "sha256": "f5c65f81236595ef6bec9430e8db8af7f7bb685b1db3310da5ac4844c633bc68",
+        "size_bytes": 4995
+      },
+      "bactologix/workflow_unlock.py": {
+        "sha256": "f5016d21c1ad8cdbe6c39d3aa92d460b69748770bb7169d9068bf9426d96f8d3",
+        "size_bytes": 14780
+      },
+      "bactologix/workstation.py": {
+        "sha256": "5b4f7191c9864179e36d0b7a1d0e4b11aa87183d9d7edcabe9ecbed10f9cdd3e",
+        "size_bytes": 10918
+      }
+    }
+  },
+  "license": "MIT",
+  "license_sha256": "69a6a44c34f36d48f902bcc71937068b1e454b61c820ab5a1415bb43641f9ec5",
+  "source_history": "The package preserves the application files. The original repository commit, full test tree and CI run have not been established. A packaged scenario list alone cannot establish that a browser test passed.",
+  "application_tree_sha1": "8e81325bfedebd0070bf40809d435641d61d13da",
+  "application_path": "src/bactologix",
+  "application_file_count": 213,
+  "local_source_snapshot": null,
+  "previous_comparison": {
+    "version": "0.1.0a175.dev1",
+    "baseline": "previous packaged application files",
+    "added": [
+      "bactologix/data/lucy_screen_map.json",
+      "bactologix/data/lucy_screen_scenarios.json",
+      "bactologix/lucy_screen_map.py"
+    ],
+    "removed": [],
+    "changed": [
+      "bactologix/__init__.py",
+      "bactologix/cli.py",
+      "bactologix/data/CITATION.bib",
+      "bactologix/data/CITATION.cff",
+      "bactologix/data/CITATION.ris",
+      "bactologix/data/CITATION.txt",
+      "bactologix/data/lucy_manuals.json",
+      "bactologix/lucy_catalog.py",
+      "bactologix/lucy_knowledge.py",
+      "bactologix/medaka_review.py"
+    ]
+  },
+  "source_samples": {
+    "bactologix/__init__.py": {
+      "path": "176/source/__init__.py.txt",
+      "sha256": "20917da0e8a583c90f0ff2cf42a434950d6cf60c56f6582296f977c0c7b3182f",
+      "size_bytes": 67
+    },
+    "bactologix/lucy_diagnostics.py": {
+      "path": "174/source/lucy_diagnostics.py.txt",
+      "sha256": "de5c2762cf712f5114bdc6b48d3da7891563fb43dd8d84a3b192b2a3c5d9dbd7",
+      "size_bytes": 14082
+    },
+    "bactologix/lucy_screen_read.py": {
+      "path": "175/source/lucy_screen_read.py.txt",
+      "sha256": "2c68e8ebe98343a74f3bd10c43777252da9426a86860bd2da3d08424c8ceb3d9",
+      "size_bytes": 13548
+    },
+    "bactologix/lucy_screen_map.py": {
+      "path": "176/source/lucy_screen_map.py.txt",
+      "sha256": "b4953258f9a25fc6c6d289d97feba4b6f96de77fd8e70e6c8d6bfb10946e308e",
+      "size_bytes": 7690
+    },
+    "bactologix/lucy_resource_status.py": {
+      "path": "174/source/lucy_resource_status.py.txt",
+      "sha256": "1dcaf2a7c193cb552ac957ce468c6d1352b5d787b6c1d66b0ad711a8ed707476",
+      "size_bytes": 7114
+    },
+    "bactologix/lucy_report_summary.py": {
+      "path": "174/source/lucy_report_summary.py.txt",
+      "sha256": "8501d08f8806de6dd1a57e1fe06d0d0a35cc8616a0d603363f77fb46d163d7b6",
+      "size_bytes": 3250
+    },
+    "bactologix/lucy_provider.py": {
+      "path": "174/source/lucy_provider.py.txt",
+      "sha256": "47b82a5c68126612b17d4b0c9ebb57faef2e009c7503543b10755e6dcaed98e1",
+      "size_bytes": 7849
+    },
+    "bactologix/ui/styles.css": {
+      "path": "175/source/ui/styles.css.txt",
+      "sha256": "2df0af6238fba9b23e23dc2b6789ba734da6329c994eaffa94b2f2627cae377b",
+      "size_bytes": 169836
+    }
+  },
+  "original_citation_date": "2026-12-03",
+  "original_citation_url": "https://github.com/crackberryq/Bactologix/releases/tag/dev-v0.1.0a176.dev1"
+}
