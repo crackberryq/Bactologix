@@ -133,34 +133,48 @@ def _active_run_ids(db):
     return {json.loads(row[0]).get("run_id") for row in rows}
 
 
-def _is_archived(db, rid):
+def run_visibility(db, rid):
     row = db.execute("SELECT body FROM items WHERE kind='run_visibility' AND id=?", (rid,)).fetchone()
-    return bool(row and json.loads(row[0]).get("archived"))
+    return json.loads(row[0]) if row else {}
+
+
+def _is_archived(db, rid):
+    return bool(run_visibility(db, rid).get('archived'))
 
 
 def _set_archive(db, rid, archived, reason):
-    body = {"id": rid, "archived": archived, "changed": now(), "reason": reason}
+    body = {"id": rid, "archived": archived, "changed": now(), "reason": reason,
+            "revision": identifier('visibility')}
     db.execute("INSERT INTO items VALUES ('run_visibility',?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body",
                (rid, json.dumps(body)))
+
+
+def check_archive_targets(db, ids, archived):
+    if not isinstance(ids, list) or not ids or len(ids) > 500 or any(not isinstance(rid, str) for rid in ids):
+        raise ValueError("Select between one and 500 saved runs.")
+    ids = list(dict.fromkeys(ids))
+    active = _active_run_ids(db) if archived else set()
+    for rid in ids:
+        if not db.execute("SELECT 1 FROM items WHERE kind='runs' AND id=?", (rid,)).fetchone():
+            raise ValueError("The selected run no longer exists.")
+        if rid in active:
+            raise ValueError("Queued or running jobs stay visible. Wait for them to finish before archiving.")
+    return ids
+
+
+def archive_in_transaction(db, ids, archived):
+    ids = check_archive_targets(db, ids, archived)
+    for rid in ids:
+        _set_archive(db, rid, archived, "removed from list" if archived else "restored")
+    return ids
 
 
 @mutation
 def archive_runs(store, ids, archived=True):
     """Change list visibility atomically; frozen provenance, reports and files are retained."""
-    if not isinstance(ids, list) or not ids or len(ids) > 500 or any(not isinstance(rid, str) for rid in ids):
-        raise ValueError("Select between one and 500 saved runs.")
-    ids = list(dict.fromkeys(ids))
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        active = _active_run_ids(db)
-        for rid in ids:
-            if not db.execute("SELECT 1 FROM items WHERE kind='runs' AND id=?", (rid,)).fetchone():
-                raise ValueError("The selected run no longer exists.")
-            if archived and rid in active:
-                raise ValueError("Queued or running jobs stay visible. Wait for them to finish before archiving.")
-        for rid in ids:
-            _set_archive(db, rid, archived, "removed from list" if archived else "restored")
-    return ids
+        return archive_in_transaction(db, ids, archived)
 
 
 def import_samples(store, text):

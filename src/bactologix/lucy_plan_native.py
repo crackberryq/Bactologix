@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from . import lucy_catalog, lucy_offpage
+from . import lucy_catalog, lucy_offpage, lucy_view_routes
 from .lucy_control_planner import _controls, _options
 
 
@@ -13,12 +13,6 @@ MANUAL = re.compile(r'^(?:confirm|execute|delete|remove|uninstall|install|archiv
                     r'resume|unlock|repair|release|commit)(?:-|$)')
 # These forms stage the user's input until a separate Save button is pressed.
 STAGED_FIELDS = {'report-name', 'report-path', 'sample-id', 'sample-mode', 'sample-path'}
-VIEW_FIELDS = {'results-pipeline', 'results-archived'}
-# These controls change the displayed list, tab, filters or navigation panel.
-VIEW_ACTIONS = {
-    'clear-run-filters', 'clear-sample-filter', 'comparison-tab', 'guided-run-tab',
-    'isolate-tab', 'run-config-tab', 'run-list', 'setup-tab', 'toggle-navigation', 'view-results',
-}
 FILTER_FIELD = re.compile(r'(?:^|-)(?:filter|search)(?:-|$)')
 
 
@@ -65,24 +59,52 @@ def _route(entry, target, controls, snapshot, history):
     return None
 
 
-def _manual(key, entry, control, args):
-    if control and (control.get('manual') or control.get('acknowledgement') or
-                    control.get('requires_confirmation') or control.get('readonly') and 'value' in args):
-        return True
-    if entry['coverage'] == 'human_input' or 'action_confirmation' in entry.get('review_policies', ()):
-        return True
+def manual_reason(key, entry, control, args):
+    """Explain the first policy that requires native input, using the executor's precedence."""
+    if control:
+        if control.get('manual') or control.get('acknowledgement') or control.get('requires_confirmation'):
+            return 'The current control requires the user to confirm or supply input in the native workspace.'
+        if control.get('readonly') and 'value' in args:
+            return 'The current field is read-only.'
+    if entry['coverage'] == 'human_input':
+        return 'This native input requires a file, credential or personal acknowledgement.'
+    policies = entry.get('review_policies', ())
+    if 'action_confirmation' in policies:
+        return 'This native button requires an action-specific confirmation.'
     group, name = key.split(':', 1)
     if group == 'field':
-        # Search and filtering operate on the view. A generic field elsewhere
-        # can persist a configuration merely by changing, without a Save button.
-        return 'value' in args and name not in STAGED_FIELDS | VIEW_FIELDS and not FILTER_FIELD.search(name)
-    if group == 'page' or name in VIEW_ACTIONS:
-        return False
-    if entry.get('transit_dialogs') or entry.get('review_policies') == ['review_opener']:
-        return False
-    if MANUAL.match(name) or entry.get('job_types') or entry.get('review_policies'):
-        return True
-    return entry.get('effect_type') not in {'navigation', 'open_dialog', 'inspection', 'preview'}
+        if 'value' in args and name not in STAGED_FIELDS and name not in lucy_view_routes.FIELDS and not FILTER_FIELD.search(name):
+            return 'Changing this field may persist settings. Its write effect has no reviewed generic binding.'
+        return None
+    if group == 'page' or name in lucy_view_routes.ACTIONS:
+        return None
+    if entry.get('transit_dialogs') or policies == ['review_opener']:
+        return None
+    if MANUAL.match(name):
+        return 'The operation name indicates a possible state change. Its generic click has no reviewed execution route.'
+    if entry.get('job_types'):
+        return 'This handler can submit a job. Its generic click has no reviewed submission route.'
+    if policies:
+        return 'The native control requires additional review (' + ', '.join(policies) + ').'
+    if entry.get('effect_type') not in {'navigation', 'open_dialog', 'inspection', 'preview'}:
+        return 'The source identifies a native control or request. Its generic effect has not been verified for chat execution.'
+    return None
+
+
+def _manual(key, entry, control, args):
+    return bool(manual_reason(key, entry, control, args))
+
+
+def catalogue_access(key, entry):
+    """Classify native access without claiming the target is visible in the user's current view."""
+    if entry['coverage'] == 'assistant_interface':
+        return {'execution': 'catalogue_reference_only', 'reason': 'This is an internal Lucy interface control.'}
+    if entry['coverage'] == 'unavailable':
+        return {'execution': 'unavailable', 'reason': 'This release has no available implementation.'}
+    reason = manual_reason(key, entry, None, {'value': True})
+    if reason:
+        return {'execution': 'manual_in_workspace', 'reason': reason}
+    return {'execution': 'live_native_control', 'reason': 'The target must match a currently available native control; its live state is rechecked at execution.'}
 
 
 def _unavailable(control):
@@ -135,6 +157,8 @@ def prepare(store, args, snapshot):
         label = 'Show where to review ' + title + ' in the workspace'
     elif key.startswith('field:'):
         label = ('Set ' + title + ' to ' + str(args['value'])) if 'value' in args else ('Read ' + title)
+    elif key.startswith('ui:') and key[3:] in lucy_view_routes.ACTIONS:
+        label = lucy_view_routes.ACTIONS[key[3:]].removesuffix('.')
     else:
         label = 'Open ' + title
     if target:
@@ -184,6 +208,10 @@ def next_step(store, step, snapshot, history):
         if _key(last) == key:
             if key.startswith('page:') and snapshot.get('page_id') != key[5:]:
                 return _done('The workspace did not show the requested page.', 'failed')
+            if key.startswith('ui:'):
+                view_error = lucy_view_routes.view_error(key[3:], snapshot, target)
+                if view_error:
+                    return _done(view_error, 'failed')
             dialogs = entry.get('transit_dialogs')
             if dialogs and snapshot.get('dialog_kind') not in dialogs:
                 return _done('The workspace did not open the reviewed dialog.', 'failed')

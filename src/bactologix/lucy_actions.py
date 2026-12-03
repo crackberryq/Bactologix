@@ -88,6 +88,24 @@ def handle(store, payload, make_drafts):
     if 'sample_scan' in context:
         context = {k:v for k,v in context.items() if k != 'sample_scan'}
         payload = {**payload, 'context': context}
+    if (getattr(store, 'channel', None) == 'dev' and not payload.get('plan_mode') and not payload.get('plan_id')
+            and not payload.get('report_op') and not payload.get('guided')):
+        from . import lucy_view_routes, lucy_workspace_commands
+        view_reply = lucy_view_routes.classic_view(message, payload.get('snapshot'), payload.get('history', []), context)
+        if view_reply is not None:
+            routed('workspace_view', view_reply)
+            return {'lucy_reply': view_reply, 'keep_modal': True}
+        if payload.get('conversation_id') and not payload.get('history'):
+            from . import lucy_plan_review
+            direct = lucy_workspace_commands.direct_request(message)
+            if direct is None and lucy_workspace_commands.ordinal_reply(message):
+                record = store.get(lucy_plan_review.RECORD, payload['conversation_id'], {})
+                direct = lucy_workspace_commands.followup_position(message, record)
+            if direct is not None:
+                answer = lucy_plan_review.handle(store, payload)
+                if answer.get('plan_review'):
+                    answer['workspace_command_review'] = True
+                return {'lucy_reply': answer, 'keep_modal': True}
     if payload.get('plan_mode') is True:
         from .lucy_plan_review import handle as review
         return {'lucy_reply': review(store, payload), 'keep_modal': True}

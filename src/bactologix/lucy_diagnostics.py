@@ -25,7 +25,7 @@ _LABELLED_SECRET = re.compile(
 _RAW_INPUT = re.compile(r'(?im)(?:^\s*>[^\n]*\n[ACDEFGHIKLMNPQRSTVWYXBZU*. -]{8,}\s*(?:\n|$)'
                         r'|@[^\n]+\n[ACGTNURYKMSWBDHV.-]{4,}\r?\n\+[^\n]*\r?\n[^\n]+'
                         r'|-----BEGIN [^\n]*PRIVATE KEY-----|data:[^\s,]*;base64,)')
-_ARGUMENTS = frozenset('sample_id sample_ids run_id source_run_id source_run_ids reference_id tool sequence_id kind query area limit topic metric metrics left_step right_step read_mode registered_folder by_sample show_paths pilot cores memory_mb stages catalog_id target_id settings'.split())
+_ARGUMENTS = frozenset('sample_id sample_ids run_id source_run_id source_run_ids reference_id tool sequence_id kind query area limit topic metric metrics left_step right_step source_step job_id build_id read_mode registered_folder by_sample show_paths pilot cores memory_mb stages catalog_id target_id settings'.split())
 
 
 def _now():

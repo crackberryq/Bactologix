@@ -5,7 +5,7 @@ import json
 import re
 import secrets
 
-from . import lucy_diagnostics, lucy_plan_model, lucy_plan_native, lucy_plan_tools
+from . import lucy_diagnostics, lucy_plan_model, lucy_plan_native, lucy_plan_tools, lucy_workspace_commands
 from .lucy_review_evidence import settings_evidence
 from .lucy_tasks import plan_progress
 
@@ -83,8 +83,10 @@ def _public_steps(steps):
 
 
 def _preview(record, context):
+    acknowledgement = lucy_workspace_commands.deletion_acknowledgement(record['steps'])
     return _reply(record['narration'], context, plan_review={'id': record['id'],
-                  'steps': [step['label'] for step in record['steps']], 'actions': _public_steps(record['steps'])},
+                  'steps': [step['label'] for step in record['steps']], 'actions': _public_steps(record['steps']),
+                  **({'acknowledgement': acknowledgement} if acknowledgement else {})},
                   **({'sources': record['sources']} if record.get('sources') else {}))
 
 
@@ -118,6 +120,8 @@ def _observed(record, context):
             lines.append('The remaining steps were skipped.')
     if record.get('recommendation'):
         lines.append('Proposed workflow\n' + record['recommendation'])
+    if record.get('select_after_listing'):
+        lines.append('To choose a build, say “delete build” followed by its ID or number in this list.')
     return _reply('\n'.join(lines), ctx, plan_outcomes=receipts, result_plan_id=record['id'])
 
 
@@ -354,7 +358,12 @@ def _handle(store, payload, cid):
     q = message.strip().strip(' .!?')
     sig = hashlib.sha256(message.encode()).hexdigest()
     approval_words = APPROVE.fullmatch(q)
-    approve = approval_words and '?' not in message
+    expected_ack = lucy_workspace_commands.deletion_acknowledgement(record.get('steps', ()))
+    typed_ack = lucy_workspace_commands.DELETE_ACK.fullmatch(message)
+    if expected_ack and target and target == record.get('id') and status in ('pending', 'executing'):
+        if (approval_words or typed_ack) and message != expected_ack:
+            return dict(_preview(record, ctx), text=f'To confirm this exact build, enter {expected_ack}.', plan_discussion=True)
+    approve = bool(approval_words and '?' not in message or target and expected_ack and message == expected_ack)
     cancel = CANCEL.fullmatch(q)
     if history := payload.get('history'):
         if not approve or not target or target != record.get('id') or not record.get('native'):
@@ -460,6 +469,17 @@ def _handle(store, payload, cid):
     review_turns = record.get('review_turns', []) if prior else []
     turns = (base + review_turns)[-24:]
     discussion = status == 'pending' and lucy_plan_model.discussion_intent(message, prior)
+    direct = lucy_workspace_commands.direct_request(message)
+    position = (direct or {}).get('select_build') or lucy_workspace_commands.followup_position(message, record)
+    if position:
+        choices = lucy_workspace_commands.displayed_builds(record)
+        if position > len(choices):
+            text = (f'The displayed list contains {len(choices)} builds. Choose a number in that list.'
+                    if choices else 'List the GeneScope database builds first, then choose an ID or a number.')
+            if status == 'pending':
+                return dict(_preview(record, ctx), text=text, plan_discussion=True)
+            return _reply(text, ctx)
+        direct = {'action': 'delete_reference_build', 'args': {'build_id': choices[position - 1]}}
     draft = {'request': request, 'signature': sig, 'goal': message, 'status': 'preparing', 'outcomes': [],
              'base_turns': base, 'review_turns': _append(review_turns, 'user', message)}
     if prior:
@@ -476,10 +496,21 @@ def _handle(store, payload, cid):
         store.put(RECORD, cid, draft)
         return _reply(text, ctx, **({'sources': sources} if sources else {}))
 
-    plan_progress('Asking the local model to interpret your request.')
+    if direct is None and not discussion:
+        from .lucy_view_routes import requested_view
+        native = requested_view(message, payload.get('snapshot'))
+        if native:
+            direct = {'action': 'use_native_control', 'args': {'catalog_id': 'ui:' + native}}
     planner_view = dict(payload.get('snapshot') or {}, draft_review_state=status if draft_steps else None)
-    proposal = lucy_plan_model.propose(store, message, ctx, planner_view, turns,
-                                       actions=lucy_plan_tools.catalogue(), previous=prior)
+    if direct is not None and not discussion:
+        proposal = {'kind': 'plan', 'steps': [{'action': direct['action'], 'args': direct['args']}]}
+        lucy_diagnostics.event('route', handler='workspace_command', action=direct['action'])
+        if direct.get('select_after_listing'):
+            draft['select_after_listing'] = True
+    else:
+        plan_progress('Asking the model to interpret your request.')
+        proposal = lucy_plan_model.propose(store, message, ctx, planner_view, turns,
+                                           actions=lucy_plan_tools.catalogue(), previous=prior)
     if draft_steps and proposal['kind'] == 'draft_write_status':
         if not discussion:
             # A possible revision was staged before inference. This reply only
@@ -526,7 +557,14 @@ def _handle(store, payload, cid):
             draft.update(goal=message, review_turns=_append([], 'user', message))
     plan_progress('Writing the plan for your review.')
     public_steps = _public_steps(steps)
-    if scope:
+    acknowledgement = lucy_workspace_commands.deletion_acknowledgement(steps)
+    if acknowledgement:
+        writes = [s for s in steps if lucy_plan_tools.catalogue()[s['action']]['effect'] != 'read']
+        if len(writes) != 1:
+            return question('Review one build deletion at a time. You can include read-only lookups in the same plan.')
+    if direct is not None and not discussion:
+        story = {'text': ' '.join(step['label'] for step in steps)}
+    elif scope:
         draft['proposal_scope'] = scope
         # Labels come from the prepared operations. Report discovery establishes
         # availability only; gene findings require reading the report itself.
@@ -538,8 +576,13 @@ def _handle(store, payload, cid):
         story = lucy_plan_model.narrate(store, message, ctx, turns, steps=public_steps, previous=prior)
         if story['kind'] != 'preview':
             return question(story['text'])
+    if acknowledgement:
+        story['text'] += f' To approve removal of this build, enter {acknowledgement}.'
     draft.update(id=secrets.token_hex(16), status='pending', steps=steps, narration=story['text'])
     store.put(RECORD, cid, draft)
+    if (direct and not prior and not payload.get('plan_mode') and len(steps) == 1
+            and lucy_plan_tools.catalogue()[steps[0]['action']]['effect'] == 'read'):
+        return _execute(store, cid, draft, ctx, payload.get('snapshot'))
     return _preview(draft, ctx)
 
 

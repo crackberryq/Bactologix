@@ -1,3 +1,7 @@
+## 0.1.0a177.dev1 — Lucy workspace coverage and job visibility
+
+Changes span workspace navigation, job visibility, output listings, queue handling, chat diagnostics and the command catalogue. See the [Dev177 reconstruction record](docs/history/dev-174-177/177/).
+
 ## 0.1.0a176.dev1 — Screen map and recorded interface scenarios
 
 The package added a screen map and scenario records. It also changed the command catalogue, command-line interface and review display code. See the [Dev176 reconstruction record](docs/history/dev-174-177/176/).

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_app_version": "0.1.0a176.dev1",
+  "recorded_app_version": "0.1.0a177.dev1",
   "ui_source_sha256": {
-    "workspace.js": "7c241f2275671b2e01ab72899094804585ad73827e213ac47d06b60d6770ec14",
+    "workspace.js": "9069465043cba9f4c665aa9a154d106468e51ce81c080523996a5384fb4eff8f",
     "shell.html": "906c02421a3ac6f484638ac89c9349e50e8c2c99f9c64dae8b1df824f1d14912",
-    "lucy_controls.js": "586883eb0080b33681617d3319fefb58b3b208eeda10b79d599863392ae09b09",
-    "lucy_flow.js": "7ed102c6db09292b779d65652f658b66fc9b26a0161d2b6a7d4681c40c845266"
+    "lucy_controls.js": "c81dd45668220ea33f82a6b0336c615af1dec3c233525c0faabb64b25e8f7285",
+    "lucy_flow.js": "d50fe03dc4c27ec1bfc6b50277db2d5fbb71896c2169608c0857d8a0604d170c"
   },
   "method": "Disposable synthetic workspace served by Streamlit and inspected in Chromium. Controls are observed in the active page or dialog. An action listed as enabled was available in this fixture. Only the stated assertions and replay steps were exercised. outside_named_inventory counts visible action, form or navigation elements without an individually named entry in the native inventory, including data-bound controls. other_visible_elements counts native disclosures, buttons and links outside the data-action/data-nav selectors. Counts refer to DOM elements and can repeat across states; no raw field values, file paths or private labels are captured.",
   "scenarios": [
@@ -1077,6 +1077,73 @@
       "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
     },
     {
+      "id": "scenario:runs-table-read",
+      "page_id": "runs",
+      "dialog": "",
+      "state": "Lucy reads the filtered native runs table",
+      "assertions": [
+        "The chat response identifies the displayed run and its execution value under the visible table headers. The two nonmatching records are absent."
+      ],
+      "observed_readings": [
+        {
+          "kind": "column",
+          "label": "Saved run"
+        },
+        {
+          "kind": "column",
+          "label": "Execution"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:archive-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:clear-run-filters",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-list",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:run-filter-status",
+          "enabled": true
+        },
+        {
+          "id": "field:run-filter-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:run-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 1,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
       "id": "scenario:runs-empty-search",
       "page_id": "runs",
       "dialog": "",
@@ -1756,6 +1823,66 @@
           "label": "Results by run"
         }
       ],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-report",
+          "enabled": true
+        },
+        {
+          "id": "ui:register-report",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:view-results",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:results-archived",
+          "enabled": true
+        },
+        {
+          "id": "field:results-pipeline",
+          "enabled": true
+        },
+        {
+          "id": "field:results-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:results-chat-clear-run-filter",
+      "page_id": "reports",
+      "dialog": "",
+      "state": "Lucy clears a restored run filter after chat approval",
+      "assertions": [
+        "The initial filter is a fixture. The report remains hidden through plan review and becomes visible after approval in the normal Lucy composer.",
+        "Visible: ui:open-report",
+        "Absent from the visible inventory: ui:all-reports"
+      ],
+      "observed_readings": [],
       "observed_actions": [
         {
           "id": "ui:discard-wizard",
@@ -2826,11 +2953,11 @@
         },
         {
           "id": "ui:config-tool",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:discard-wizard",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:download-yaml",
@@ -2838,11 +2965,11 @@
         },
         {
           "id": "ui:open-compute-hardware",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:pipeline-power-preset",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:reload-run-defaults",
@@ -2850,7 +2977,7 @@
         },
         {
           "id": "ui:resume-wizard",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:save-config",
@@ -2858,7 +2985,7 @@
         },
         {
           "id": "ui:save-pipeline-compute",
-          "enabled": true
+          "enabled": false
         }
       ],
       "observed_fields": [
@@ -2899,11 +3026,11 @@
         },
         {
           "id": "ui:config-tool",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:discard-wizard",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:download-yaml",
@@ -2911,11 +3038,11 @@
         },
         {
           "id": "ui:open-compute-hardware",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:pipeline-power-preset",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:reload-run-defaults",
@@ -2923,7 +3050,7 @@
         },
         {
           "id": "ui:resume-wizard",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:save-config",
@@ -2931,7 +3058,7 @@
         },
         {
           "id": "ui:save-pipeline-compute",
-          "enabled": true
+          "enabled": false
         }
       ],
       "observed_fields": [
@@ -2972,23 +3099,23 @@
       "observed_actions": [
         {
           "id": "ui:cleanup-failed-items",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:clear-history",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:clear-job-history",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:discard-wizard",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:download-history",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:history-page",
@@ -2996,53 +3123,53 @@
         },
         {
           "id": "ui:job-log",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:job-usage",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:pause-queue",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:recover-jobs",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:refresh",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:resume-wizard",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "ui:run-detail",
-          "enabled": true
+          "enabled": false
         }
       ],
       "observed_fields": [
         {
           "id": "field:history-kind",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "field:history-order",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "field:history-pipeline",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "field:history-search",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "field:history-status",
-          "enabled": true
+          "enabled": false
         }
       ],
       "observed_navigation": [],
@@ -3251,7 +3378,7 @@
         "navigation": 0
       },
       "other_visible_elements": {
-        "disclosure": 0,
+        "disclosure": 1,
         "buttons_without_action_or_navigation": 0,
         "links_without_action_or_navigation": 0
       },

@@ -10,14 +10,14 @@ import re
 import subprocess
 import time
 
-from . import isolate_assistant, lucy_provider, lucy_diagnostics
+from . import isolate_assistant, lucy_management_intent, lucy_provider, lucy_diagnostics
 
 
 PLAN = """You are Lucy. Interpret the latest Bactologix request from the recent conversation, including typos, ordinary language, pronouns and corrections. Return ONE JSON object:
 {"kind":"plan","steps":[{"action":"tool name","args":{}}]} for ANY workspace action or live data question.
 {"kind":"clarify","text":"a specific question"} only if a target or setting is genuinely ambiguous.
 {"kind":"answer","text":"explanation in the user's language","sources":["supplied source ID"]} for how/why or feature questions supported by manual passages or catalogue matches. Distinguish this pipeline's version-specific policy from a tool's general capability. If evidence is missing use {"kind":"read_manual","query":"documentation question"}.
-{"kind":"discover","query":"search terms"} to consult the complete catalogue. Only listed tools can execute. Catalogue source_id is for citation; id identifies a control. Backend reference entries cannot execute. A manual control requires the person to complete it in the workspace.
+{"kind":"discover","query":"search terms"} to consult the complete catalogue. Only listed tools can execute. Catalogue source_id is for citation; id identifies a control. Backend reference entries cannot execute. A manual control requires the person to complete its native interaction. If a dedicated_routes entry matches the user's goal and scope, propose that tool with its actual arguments. A related_goal may change data where the original control only opens a preview. Only propose a change the person requested. To find GeneScope build IDs or jobs, use their listing tools.
 {"kind":"unsupported","text":"what is unavailable"} or {"kind":"chat","text":"a brief purely social response"}.
 A greeting is a complete social message. For a question about which samples have short or long reads, list_samples reads their registered input platforms. Supply sample_ids for a named subset.
 For a plan, use only listed tool names and parameter types. Include all requested actions in order. Omit optional arguments unless requested. A request to prepare a draft AND talk through its settings before approval means save_assembly_draft. A second model turn will explain the proposal before the user approves. inspect_assembly_settings is for inspecting settings alone. For default settings use exactly {"action":"save_assembly_draft","args":{"sample_id":"actual ID"}}. Never invent CPU, memory, settings, pilot choices, targets or results. If the user delegates a CPU/memory or pilot override, a step may include override_request quoting the user's exact instruction.
@@ -163,6 +163,18 @@ def _directory(store, message, conversation, view, previous):
                 if 'id' in entry:
                     values.append(entry)
             result[kind] = {'items': values, 'more': len(rows) > LIMIT}
+        # Expose only explicitly named management records. Listing an entire
+        # queue or build register is a separate read with its own user-visible result.
+        for kind, prefix in [('jobs', 'job-'), ('reference_builds', 'reference-')]:
+            ids = [word for word in subjects if word.startswith(prefix)]
+            if not ids:
+                continue
+            terms = ','.join('?' for _ in ids)
+            query = ('SELECT id, kind, status FROM jobs WHERE lower(id) IN (' + terms + ')'
+                     if kind == 'jobs' else
+                     "SELECT id, json_extract(body, '$.status') AS status FROM items "
+                     "WHERE kind='database_builds' AND lower(id) IN (" + terms + ')')
+            result[kind] = {'items': [dict(row) for row in db.execute(query, ids)], 'more': False}
     return result
 
 
@@ -330,6 +342,27 @@ def _fit(header, data, settings):
         largest = max(directories, key=lambda d: len(d['items']))
         largest['more'] = True
         largest['items'] = largest['items'][:max(3, len(largest['items']) // 2)]
+    # The schema already carries every tool's arguments. Keep all names, effects
+    # and signatures in the prompt. Spend prose on the functions most closely
+    # related to the current request or the plan being revised before dropping
+    # conversation or evidence used to resolve the user's actual target.
+    tools = data.get('tools', {})
+    if tools and not fits():
+        def words(value):
+            return {word.rstrip('s') for word in re.findall(r'[a-z0-9]+', value.casefold())
+                    if len(word) > 2 and word not in {'the', 'and', 'this', 'that', 'with', 'your', 'for'}}
+        request = words(data.get('request', ''))
+        preserve = {s.get('action') for s in data.get('previous', {}).get('steps', ())}
+        for row in data.get('catalogue_matches', ()):
+            preserve.add(row.get('tool'))
+            preserve.update(route.get('tool') for route in row.get('dedicated_routes', ()))
+        def priority(name):
+            description = tools[name].get('description', '')
+            return (name in preserve, len(words(name) & request), len(words(description) & request))
+        for name in sorted(tools, key=priority):
+            if fits():
+                break
+            tools[name].pop('description', None)
     # Prefer the most recent complete turns, including the question we are answering.
     while data.get('view', {}).get('controls') and not fits():
         data['view']['controls'].pop()
@@ -942,8 +975,9 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
     offered = dict(actions)
     if not records['runs']['items'] and not records['runs']['more']:
         offered.pop('edit_assembly_draft', None)
-    data = {'tools': _tool_descriptions(offered), 'records': records, 'view': view}
-    if 'save_assembly_draft' in actions or 'edit_assembly_draft' in actions:
+    data = {'records': records, 'view': view}
+    if (('save_assembly_draft' in actions or 'edit_assembly_draft' in actions)
+            and not lucy_management_intent.is_management_lookup_or_change(message)):
         data['assembly_options'] = _assembly_options(store, message, conversation, view, prior, records)
     selected = {**conversation, **view}
     options = data.get('assembly_options', {})
@@ -973,9 +1007,12 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
     # the installed documentation and catalogue.
     workspace_only = not asks_method and len(named_records(message)) >= 2
     for attempt in range(3):
+        # Each discovery turn can identify a newly relevant operation. Repack
+        # its original description as well as the complete tool signatures.
+        data['tools'] = _tool_descriptions(offered)
         if catalogue:
             data['catalogue_matches'] = [
-                {k: row[k] for k in ('id', 'source_id', 'title', 'description', 'scope', 'execution', 'tool', 'native_ids')
+                {k: row[k] for k in ('id', 'source_id', 'title', 'description', 'scope', 'execution', 'tool', 'native_ids', 'dedicated_routes', 'conversation_route', 'reviewed_view_effect', 'native_access')
                  if k in row} for row in catalogue]
         if sources:
             data['manuals'] = [{k: src[k] for k in ('id', 'title', 'version', 'release', 'scope', 'pipeline', 'excerpt', 'doi') if k in src}
@@ -1064,6 +1101,9 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
         if kind == 'plan' and set(reply) == {'kind', 'steps'}:
             steps = _steps(reply['steps'], actions, message, prior, data.get('assembly_options', {}), store)
             if steps:
+                management_question = lucy_management_intent.clarification(steps, message)
+                if management_question:
+                    return _reply('clarify', management_question)
                 disagreement = _inactive_revision(steps, prior, options, message)
                 if disagreement:
                     return disagreement
@@ -1108,8 +1148,8 @@ def _consistent_preview(prose, steps):
     # A statement that an action will be withheld is not a promise to do it.
     affirmative = re.sub(r"\b(?:won't|wouldn't|will not|would not|without|not going to)\b[^.;!?\n]*", '', q)
     if re.search(r"\b(?:i(?:'ve| have)?|we(?:'ve| have)?) (?:already |just )?"
-                 r"(?:saved|queued|executed|started|modified|edited|launched|deleted|applied)\b|"
-                 r"\b(?:has|have) (?:already )?been (?:saved|started|queued|executed|applied|launched)\b", affirmative):
+                 r"(?:saved|queued|executed|started|modified|edited|launched|deleted|held|released|archived|restored|applied)\b|"
+                 r"\b(?:has|have) (?:already )?been (?:saved|started|queued|executed|applied|launched|deleted|held|released)\b", affirmative):
         return False
     actions = {s.get('action') for s in steps}
     if ('read_assembly_metrics' in actions and 'compare_measurements' not in actions and re.search(
@@ -1120,8 +1160,12 @@ def _consistent_preview(prose, steps):
     if _read_only(steps) and re.search(
             r"\b(?:i(?:'ll| will| would| plan to)|we(?:'ll| will)|i'm going to|then|and) "
             r"(?:(?:also|first|then|next) )?(?:save|create|set|change|edit|modify|update|"
-            r"delete|archive|email|send|launch|queue|start)\b", affirmative):
+            r"delete|remove|hold|release|archive|restore|email|send|launch|queue|start)\b", affirmative):
         return False
+    if 'delete_reference_build' in actions:
+        # Only the native cleanup job is queued by this operation.
+        affirmative = re.sub(r'\bqueue (?:the |a |this )?(?:cleanup job|deletion (?:request|job)|removal (?:request|job))\b',
+                             'request cleanup', affirmative)
     launches = {'run_checked', 'start_sequence'} & actions
     if not launches:
         for sentence in re.split(r'[.;!?\n]+', affirmative):
@@ -1134,7 +1178,12 @@ def _consistent_preview(prose, steps):
     for verbs, types in ((r'(?:start|execute|launch|queue) (?:the |your |this |a |all |it\b)|(?:run (?:the |your |this |a )?(?:sequence|pipeline|draft|job|workflow)\b)', {'run_checked', 'start_sequence'}),
                          (r'(?:save|create|edit|update|modify) (?:the |your |this |a |it\b)', {
                              'save_assembly_draft', 'edit_assembly_draft', 'save_sequence'}),
-                         (r'(?:delete|archive|send|email) (?:the |your |this |a |it\b)', set())):
+                         (r'(?:delete|remove) (?:the |your |this |a |it\b)', {'delete_reference_build'}),
+                         (r'hold (?:the |your |this |a |it\b)', {'hold_job'}),
+                         (r'release (?:the |your |this |a |it\b)', {'release_job'}),
+                         (r'archive (?:the |your |this |a |it\b)', {'archive_run'}),
+                         (r'(?:restore|unarchive) (?:the |your |this |a |it\b)', {'restore_run'}),
+                         (r'(?:send|email) (?:the |your |this |a |it\b)', set())):
         if not actions & types and re.search(intentions + '(?:' + verbs + ')', affirmative):
             return False
     return _consistent_settings(affirmative, steps)
@@ -1299,7 +1348,7 @@ def _ground_prose(prose, steps, markers):
     placeholders = re.findall(r'\b[\w -]{1,40}\s*[:=]\s*["\x27]?(none|null|undefined|n/a)\b', prose, re.I)
     if any(_encode(value.casefold()) not in encoded.casefold() for value in placeholders):
         return None
-    id_pattern = r'\b(?:(?:run|sequence)-[a-f0-9]{4,}|isolate[_-]?\d+[\w-]*)\b'
+    id_pattern = r'\b(?:(?:job|reference)-[\w-]+|(?:run|sequence)-[a-f0-9]{4,}|isolate[_-]?\d+[\w-]*)\b'
     real_ids = {s.casefold() for s in re.findall(id_pattern, encoded, re.I)}
     if any(s.casefold() not in real_ids for s in re.findall(id_pattern, prose, re.I)):
         return None

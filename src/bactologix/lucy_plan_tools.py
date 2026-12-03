@@ -6,6 +6,7 @@ import json
 import sqlite3
 
 from . import hardware, lucy_downstream, lucy_plan_catalogue, lucy_plan_measurements, lucy_plan_native, lucy_report_values, lucy_resource_status, lucy_result_inventory, run_config, run_preflight_chain, sequences
+from . import lucy_job_outputs, lucy_plan_builds, lucy_plan_jobs, lucy_plan_visibility
 from .run_revisions import signature as run_signature
 from .runs import dry_run_current, run_status
 
@@ -23,7 +24,16 @@ def _tool(effect, description, properties, required=()):
         'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}}
 
 
+REVIEWED_OPERATIONS = {name: module for module in (lucy_plan_builds, lucy_plan_jobs, lucy_plan_visibility) for name in module.TOOLS}
+
 TOOLS = {
+    **lucy_plan_builds.TOOLS,
+    **lucy_plan_jobs.TOOLS,
+    **lucy_plan_visibility.TOOLS,
+    'read_step_jobs': _tool('read', 'Read current states for exact jobs from an earlier run_checked, hold_job or '
+                            'release_job step. Set source_step to its one-based position. Use after a checked '
+                            'launch when asked to show which jobs it queued.', {
+                                'source_step': {'type': 'integer', 'minimum': 1, 'maximum': 11}}, ['source_step']),
     'search_catalogue': _tool('read', 'Look up workspace capabilities by topic or exact catalogue ID and show how each can be used.',
                               {'query': {'type':'string','maxLength':2000}, 'area': ID,
                                'limit': {'type':'integer','minimum':1,'maximum':25}}, ['query']),
@@ -157,6 +167,9 @@ def _scope(args):
 
 def _ground(store, step):
     action, args = _arguments(step)
+    if action in REVIEWED_OPERATIONS:
+        label, bindings = REVIEWED_OPERATIONS[action].ground(store, action, args)
+        return {'action': action, 'args': args, 'label': label, 'bindings': bindings}
     bindings, rows = {}, []
     sid, rid = args.get('sample_id'), args.get('run_id')
     sids = args.get('sample_ids', [sid] if sid else [])
@@ -284,7 +297,12 @@ def prepare(store, steps, *, snapshot=None):
         if args.get('sequence_id') == '$sequence' and 'save_sequence' not in saved:
             raise ValueError('The new-sequence reference requires an earlier sequence draft in this plan.')
         if TOOLS[action]['effect'] == 'queue' and index != len(steps) - 1:
-            raise ValueError('Place launch last. Its jobs continue in the background after submission.')
+            receipt_read = {'action': 'read_step_jobs', 'args': {'source_step': index + 1}}
+            if action not in lucy_job_outputs.PRODUCERS or steps[index + 1:] != [receipt_read]:
+                raise ValueError('Place launch last, optionally followed by a read of its own returned jobs.')
+        if action == 'read_step_jobs':
+            grounded.append(lucy_job_outputs.prepare(step, grounded))
+            continue
         if step in steps[:index] and TOOLS[action]['effect'] == 'write':
             raise ValueError('The plan repeats the same write. Review one copy of that action.')
         if action == 'compare_measurements':
@@ -360,6 +378,12 @@ def execute(store, step, *, request_id, prior=()):
         raise ValueError('A stable plan-step receipt is required.')
     if action == 'use_native_control':
         raise ValueError('A native workspace control requires the reviewed browser action and its receipt.')
+    if action in REVIEWED_OPERATIONS:
+        # Domain adapters atomically verify the reviewed state and recover earlier receipts.
+        return REVIEWED_OPERATIONS[action].execute(store, action, args, step['bindings'],
+                                                   request_id=request_id, prior=prior)
+    if action == 'read_step_jobs':
+        return lucy_job_outputs.read(store, step, prior)
     if action == 'compare_measurements':
         return lucy_plan_measurements.compare(step, prior)
     token = _digest(['lucy-plan-step', request_id])[:32]
@@ -399,7 +423,16 @@ def execute(store, step, *, request_id, prior=()):
         matches = lucy_plan_catalogue.search(**args)
         if not matches:
             return {'text':f'No catalogue entries matched “{args["query"]}”.'}
-        lines = [f'{row["title"]} ({row["id"]}) · {row["execution"].replace("_", " ")}. {row["description"]}' for row in matches]
+        lines = []
+        for row in matches:
+            lines.append(f'{row["title"]} ({row["id"]}) · {row["execution"].replace("_", " ")}. {row["description"]}')
+            if row.get('native_access'):
+                lines.append('  ' + row['native_access']['reason'])
+            if row.get('reviewed_view_effect'):
+                lines.append('  Native effect · ' + row['reviewed_view_effect'])
+            lines.extend(f'  Reviewed goal · {route["tool"]} · {route["scope"]}' for route in row.get('dedicated_routes', ()))
+            if row.get('conversation_route'):
+                lines.append('  ' + row['conversation_route'])
         return {'text':'\n'.join(lines), 'catalogue_matches':matches}
     if action in ('list_runs', 'list_drafts'):
         return _run_rows(store, action == 'list_drafts', sid)

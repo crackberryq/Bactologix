@@ -36,6 +36,13 @@ def snapshot(db):
 
 
 def change(store, action, expected, jid=None):
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        return change_in_transaction(store, db, action, expected, jid)
+
+
+def change_in_transaction(store, db, action, expected, jid=None):
+    """Apply a native queue operation inside the caller’s immediate transaction."""
     if not isinstance(action, str) or action not in {'pause', 'resume', 'resume_empty', 'hold', 'release', 'up', 'down'}:
         raise ValueError('Choose a queue control action.')
     if not isinstance(expected, str):
@@ -45,42 +52,40 @@ def change(store, action, expected, jid=None):
         blocked = stop_reason(store)
         if blocked:
             raise ValueError(blocked)
-    with store.connect() as db:
-        db.execute('BEGIN IMMEDIATE')
-        current = snapshot(db)
-        if current['revision'] != expected:
-            raise ValueError('The queue changed. Review the refreshed order and try again.')
-        if current['update_active']:
-            raise ValueError('Queue controls are unavailable during an application update.')
-        state = control(db)
-        if action == 'resume_empty':
-            if not state['paused'] or state.get('pause_reason') != 'interruption':
-                raise ValueError('An empty queue can be recovered here only after an interruption.')
-            if db.execute("SELECT 1 FROM jobs WHERE status IN ('queued','running') LIMIT 1").fetchone():
-                raise ValueError('Review the waiting or running jobs in Activity before resuming.')
-            if db.execute("SELECT 1 FROM items WHERE kind='sequences' AND json_extract(body,'$.state')='active' LIMIT 1").fetchone():
-                raise ValueError('An active sequence can schedule more work. Hold or stop it before resuming the empty queue.')
-        if action in {'pause', 'resume', 'resume_empty'}:
-            state.update(paused=action == 'pause', pause_reason='user' if action == 'pause' else None)
+    current = snapshot(db)
+    if current['revision'] != expected:
+        raise ValueError('The queue changed. Review the refreshed order and try again.')
+    if current['update_active']:
+        raise ValueError('Queue controls are unavailable during an application update.')
+    state = control(db)
+    if action == 'resume_empty':
+        if not state['paused'] or state.get('pause_reason') != 'interruption':
+            raise ValueError('An empty queue can be recovered here only after an interruption.')
+        if db.execute("SELECT 1 FROM jobs WHERE status IN ('queued','running') LIMIT 1").fetchone():
+            raise ValueError('Review the waiting or running jobs in Activity before resuming.')
+        if db.execute("SELECT 1 FROM items WHERE kind='sequences' AND json_extract(body,'$.state')='active' LIMIT 1").fetchone():
+            raise ValueError('An active sequence can schedule more work. Hold or stop it before resuming the empty queue.')
+    if action in {'pause', 'resume', 'resume_empty'}:
+        state.update(paused=action == 'pause', pause_reason='user' if action == 'pause' else None)
+    else:
+        if not isinstance(jid, str):
+            raise ValueError('Choose a waiting job.')
+        waiting = current['waiting']
+        index = next((i for i, row in enumerate(waiting) if row['id'] == jid), None)
+        if index is None:
+            raise ValueError('Only waiting jobs can be held, released or reordered.')
+        if action in {'up', 'down'}:
+            other = index + (-1 if action == 'up' else 1)
+            if not 0 <= other < len(waiting):
+                raise ValueError('This job is already at the end of the waiting order.')
+            waiting[index], waiting[other] = waiting[other], waiting[index]
         else:
-            if not isinstance(jid, str):
-                raise ValueError('Choose a waiting job.')
-            waiting = current['waiting']
-            index = next((i for i, row in enumerate(waiting) if row['id'] == jid), None)
-            if index is None:
-                raise ValueError('Only waiting jobs can be held, released or reordered.')
-            if action in {'up', 'down'}:
-                other = index + (-1 if action == 'up' else 1)
-                if not 0 <= other < len(waiting):
-                    raise ValueError('This job is already at the end of the waiting order.')
-                waiting[index], waiting[other] = waiting[other], waiting[index]
-            else:
-                waiting[index]['held'] = int(action == 'hold')
-            for position, row in enumerate(waiting, 1):
-                db.execute('INSERT INTO job_queue VALUES (?,?,?) ON CONFLICT(job_id) DO UPDATE '
-                           'SET position=excluded.position,held=excluded.held', (row['id'], position, row['held']))
-        save_control(db, state)
-        return snapshot(db)
+            waiting[index]['held'] = int(action == 'hold')
+        for position, row in enumerate(waiting, 1):
+            db.execute('INSERT INTO job_queue VALUES (?,?,?) ON CONFLICT(job_id) DO UPDATE '
+                       'SET position=excluded.position,held=excluded.held', (row['id'], position, row['held']))
+    save_control(db, state)
+    return snapshot(db)
 
 
 def recover_interrupted(store, job_id=None):

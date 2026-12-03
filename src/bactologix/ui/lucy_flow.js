@@ -45,6 +45,8 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
                                   n => n.toString(16).padStart(8, '0')).join('');
  const confirm = /^(?:yes(?:[, ]+(?:please|proceed|confirm|do it|go ahead))?|confirm(?:ed)?|go ahead|proceed|do it)[.!]?$/i;
  const approvePlan = /^(?:approved|approve(?: (?:the |this )?(?:plan|revision))?|yes(?: please)?|confirm(?: plan)?|go ahead|proceed)[.! ]*$/i;
+ const deleteAck = /^DELETE reference-[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
+ const approvalMessage = text => approvePlan.test(text) || deleteAck.test(text);
  const cancelPlan = /^(?:cancel(?: (?:the |this )?(?:plan|review))?|discard (?:the |this )?plan|no|never ?mind)[.!? ]*$/i;
  const cancel = /^(?:no(?: thanks)?|cancel(?: it)?|stop|never ?mind)[.!]?$/i;
 
@@ -57,7 +59,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  function fail(turn, text) {
   // Transport failure can happen after an approval reached the coordinator.
   // Query its durable status before another approval button can appear.
-  if (turn.planMode && turn.reviewId && state.planPreview?.id===turn.reviewId && approvePlan.test(turn.message.trim())) {
+  if (turn.planMode && turn.reviewId && state.planPreview?.id===turn.reviewId && approvalMessage(turn.message.trim())) {
    state.recoverId=turn.reviewId;
    delete state.planPreview;
    rememberPlan?.(turn.reviewId);
@@ -112,7 +114,16 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   const window=turn.message.trim().match(/^(?:(?:lucy|please|(?:can|could|would) you)[, ]+)*(?:read|list|show)(?: me)? (?:the )?(?:visible )?(?:runs?|rows?)(?: (?:starting (?:at|from)|from))? ([0-9]{1,9})(?:\s*(?:to|through|[-–])\s*([0-9]{1,9}))?[?!.]*$/i);
   const runStart=window?Number(window[1]):1;
   const runLimit=window?.[2]?Math.min(30,Math.max(1, Number(window[2])-runStart+1)):30;
-  const snapshot = controls.capture({includeObservations:!flow.history.length&&!turn.guided,runStart,runLimit});
+  let tableRequest=null;
+  if(/\btables?\b/i.test(turn.message)){
+   const tableText=turn.message.trim().replace(/\s+/g,' ');
+   const index=tableText.match(/\btable (\d{1,9})\b/i);
+   const rows=tableText.match(/\b(row|rows) (?:starting (?:at |from )?|from )?(\d{1,9})(?:\s*(?:to|through|[-–])\s*(\d{1,9}))?/i);
+   const start=rows?Math.max(1,Number(rows[2])):1;
+   const limit=rows?.[3]?Math.max(1,Math.min(20,Number(rows[3])-start+1)):rows?.[1].toLowerCase()==='row'?1:10;
+   tableRequest={index:index?Number(index[1]):0,start,limit,headersOnly:/\btables\b/i.test(tableText)};
+  }
+  const snapshot = controls.capture({includeObservations:!flow.history.length&&!turn.guided,runStart,runLimit,tableRequest});
   flow.captured = snapshot;
   turn.transportId = flow.history.length ? nextId() : turn.id;
   flow.phase = 'planning';
@@ -170,13 +181,13 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   }
   const pending = state.controlConfirmation;
   if (turn.planMode && state.recoverId && !state.planPreview && !turn.recoverReview &&
-      (approvePlan.test(turn.message.trim()) || cancelPlan.test(turn.message.trim()))) {
+      (approvalMessage(turn.message.trim()) || cancelPlan.test(turn.message.trim()))) {
    finish(turn,'Use Recover last review to see the saved plan before you approve or cancel it.');
    wake();return;
   }
   const displayed=turn.recoverReview ? state.recoverId : state.planPreview?.id;
   if (turn.planMode && (turn.reviewId!==displayed) &&
-      (turn.reviewId || approvePlan.test(turn.message.trim()) || cancelPlan.test(turn.message.trim()))) {
+      (turn.reviewId || approvalMessage(turn.message.trim()) || cancelPlan.test(turn.message.trim()))) {
    finish(turn,'The plan changed after you sent this message. Review the current plan and reply again.');
    wake();return;
   }
@@ -263,6 +274,14 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   if(reply.aware_orientation===true&&!reply.control&&!reply.run_review&&!reply.plan_review){
    finish(turn,reply.text||'This is the current Bactologix screen.');return;
   }
+  // An exact local command can open the same review as a model plan. The first
+  // reply may display a preview only. A new user turn is required to approve it.
+  if(reply.workspace_command_review===true && !turn.planMode){
+   if(reply.control||reply.run_review||!reply.plan_review||turn.selectionChanged||turn.conversationId!==state.conversationId){
+    fail(turn,'The workspace changed before this review was displayed. Ask again from the current view.');return;
+   }
+   turn.planMode=true;
+  }
   const pendingReview=state.context?.run_management;
   if(reply.cancel_run_review)cancelRunReview?.(pendingReview);
   if (!turn.catalogueHelp && reply.context && typeof reply.context === 'object') state.context = reply.context;
@@ -285,6 +304,8 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
     const actions=Array.isArray(preview.actions) && preview.actions.length===preview.steps.length &&
          preview.actions.every(item=>item && typeof item.action==='string') ? preview.actions : [];
     turn.preview={id:preview.id,steps:preview.steps.slice(),actions};
+    if(typeof preview.acknowledgement==='string'&&deleteAck.test(preview.acknowledgement))
+     turn.preview.acknowledgement=preview.acknowledgement;
     state.planPreview=turn.preview;
     delete state.recoverId;rememberPlan?.(preview.id);
    } else if (reply.plan_recovery===true && turn.reviewId) {

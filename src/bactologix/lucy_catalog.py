@@ -7,6 +7,7 @@ import re
 
 from . import __version__
 from .lucy_native_catalog import enrich_native
+from .lucy_plan_routes import NATIVE_GOAL_ROUTES, native_view_effects
 from .lucy_read_hints import REPORT_ROUTES, RESOURCE_ROUTES
 
 
@@ -80,12 +81,20 @@ def native_catalogue():
     """Attach semantic records to the source evidence; never infer an executable binding."""
     native = inventory()
     descriptions = enrich_native(native, commands(), features())
+    from .lucy_plan_native import catalogue_access
+    view_effects = native_view_effects()
     rows = {}
     for group, (prefix, _) in GROUPS.items():
         for entry in native[group]:
             name = entry.get('id') or entry['prefix']
             identifier = f'{prefix}:{name}'
             rows[identifier] = {**entry, **descriptions[identifier], 'id': identifier, 'type': group}
+            if prefix in {'ui','page','field'}:
+                rows[identifier]['native_access'] = catalogue_access(identifier, rows[identifier])
+            if identifier in view_effects:
+                rows[identifier]['reviewed_view_effect'] = view_effects[identifier]
+            if identifier in NATIVE_GOAL_ROUTES:
+                rows[identifier]['dedicated_routes'] = NATIVE_GOAL_ROUTES[identifier]
     return rows
 
 
@@ -168,6 +177,7 @@ def _search_documents():
                  *row.get('labels', []), *row.get('aliases', [])]
         primary = _terms(' '.join(names))
         searchable = ' '.join([row.get('intent', row.get('description', '')),
+                               row.get('reviewed_view_effect', ''),
                                *row.get('examples', []), *row.get('topics', []),
                                *_domains(row), *row.get('parameters', [])])
         # Native labels use “download” for exported files. Include the user's ordinary
@@ -333,6 +343,13 @@ def describe(identifier):
         for label, key in [('Where', 'scope'), ('Target', 'target'), ('Available when', 'eligibility'),
                            ('Effect', 'effect'), ('Confirmation', 'confirmation'), ('Check the result', 'verification')]:
             lines.append(f'{label}: {row[key]}')
+        if row.get('native_access'):
+            access = row['native_access']
+            lines.append(f"Native access · {access['execution'].replace('_', ' ')} · {access['reason']}")
+        if row.get('reviewed_view_effect'):
+            lines.append('Native effect · ' + row['reviewed_view_effect'])
+        for route in row.get('dedicated_routes', ()):
+            lines.append(f"Reviewed goal · {route['tool']} · {route['scope']}")
         for name, explanation in row.get('parameter_descriptions', {}).items():
             lines.append(f'Input {name}: {explanation}')
         for label, key in [('Control labels', 'labels'), ('Input types', 'field_types'), ('Choices', 'choices'),

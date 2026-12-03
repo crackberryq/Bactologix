@@ -802,19 +802,34 @@ def _check_processes(paths):
             raise ValueError('Cannot inspect a user process; cleanup is blocked until ownership can be verified.') from exc
 
 
-def request(store, plan_id, signature, confirmation, acknowledged):
-    if confirmation != CONFIRMATION or acknowledged is not True:
-        raise ValueError('Verify your transferred copies or intentionally discard these files, then type DELETE.')
+def _existing_build_submission(store, plan_id, signature, reviewed_build):
+    # The reviewed identity and the job are persisted in the same native queue row.
+    with store.connect() as db:
+        row = db.execute(
+            "SELECT id, status, payload FROM jobs WHERE kind='storage_cleanup' "
+            "AND json_extract(payload, '$.reviewed_build.request_id')=?",
+            (reviewed_build['request_id'],),
+        ).fetchone()
+    if row:
+        payload = json.loads(row['payload'])
+        if (payload.get('reviewed_build') != reviewed_build or payload.get('plan_id') != plan_id
+                or payload.get('signature') != signature):
+            raise ValueError('This approval belongs to a different reviewed build or preview.')
+    return row
+
+
+def _submit_reviewed(store, plan_id, signature, reviewed_build):
     plan = store.get(_PLANS, plan_id)
     if not plan or signature != plan['signature']:
         raise ValueError('Review a current cleanup preview before deleting files.')
-    from .engine import launch_worker
+    if reviewed_build and plan['targets'] != [{'kind': 'reference_build', 'id': reviewed_build['build_id']}]:
+        raise ValueError('The cleanup target differs from the reviewed GeneScope build.')
     from .workflow_unlock import ownership
     from contextlib import nullcontext
     large_recovery = (len(plan['candidates']) == 1 and
                       plan['candidates'][0]['kind'] == 'cleanup_remaining' and
                       plan['candidates'][0].get('recovery', {}).get('operation') in {'factory_reset', 'failed_cleanup'})
-    with _exclusive(store), ownership(store) if large_recovery else nullcontext():
+    with ownership(store) if large_recovery else nullcontext():
         if large_recovery:
             # A large cleanup recovery has already been reviewed in the background.
             # As with factory_reset.request, queue cheaply; the worker performs
@@ -835,8 +850,30 @@ def request(store, plan_id, signature, confirmation, acknowledged):
         else:
             _verify(store, plan)
             _check_processes([r['path'] for r in plan['inventories']])
-        jid = store.submit('storage_cleanup', {'plan_id': plan_id, 'signature': signature})
-    launch_worker(store)
+        payload = {'plan_id': plan_id, 'signature': signature}
+        if reviewed_build:
+            payload['reviewed_build'] = reviewed_build
+        return store.submit('storage_cleanup', payload)
+
+
+def request(store, plan_id, signature, confirmation, acknowledged, *, reviewed_build=None):
+    if confirmation != CONFIRMATION or acknowledged is not True:
+        raise ValueError('Verify your transferred copies or intentionally discard these files, then type DELETE.')
+    from .engine import launch_worker
+    if reviewed_build is not None:
+        if (not isinstance(reviewed_build, dict) or set(reviewed_build) != {'build_id', 'request_id'}
+                or not all(isinstance(value, str) and value for value in reviewed_build.values())):
+            raise ValueError('A reviewed build requires an exact identity and approval receipt.')
+        previous = _existing_build_submission(store, plan_id, signature, reviewed_build)
+        if previous:
+            if previous['status'] == 'queued':
+                launch_worker(store)
+            return previous['id']
+    with _exclusive(store):
+        previous = reviewed_build and _existing_build_submission(store, plan_id, signature, reviewed_build)
+        jid = previous['id'] if previous else _submit_reviewed(store, plan_id, signature, reviewed_build)
+    if not previous or previous['status'] == 'queued':
+        launch_worker(store)
     return jid
 
 

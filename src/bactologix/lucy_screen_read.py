@@ -56,6 +56,106 @@ def _question(value):
     return re.sub(r'^(?:(?:lucy|please|(?:could|can|would) you)[, ]+)+', '', text).strip()
 
 
+TABLE_TARGET = r'(?:(?:the|this|the visible|the current) )?table(?: [0-9]{1,9})?'
+TABLE_VERB = r'(?:read|show|list|describe|give)(?: me)? '
+TABLE_SCOPE = r' (?:on|in|from) (?:(?:the |this |my |the current )?(?:screen|page|view|dialog))$| here$'
+
+
+def _table_request(text):
+    """Data requests stay bound to an explicit visible table. Avoid intercepting catalogue or write actions."""
+    if 'table' not in text:
+        return None
+    text = re.sub(TABLE_SCOPE, '', text)
+    if re.fullmatch(r'(?:' + TABLE_VERB + r'|what |which )(?:the |all |visible )*tables(?: are (?:visible|shown|displayed))?', text):
+        return ('list', None, 1, 10, ())
+    named = re.search(r'\btable ([0-9]{1,9})\b', text)
+    index = int(named[1]) if named else None
+    rows = re.fullmatch(TABLE_VERB + r'(?:the )?(?:visible )?(row|rows) (?:starting (?:at |from )?|from )?'
+                        r'([0-9]{1,9})(?:\s*(?:to|through|[-–])\s*([0-9]{1,9}))? (?:in|of|from) ' + TABLE_TARGET, text)
+    if rows:
+        first = int(rows[2])
+        last = int(rows[3]) if rows[3] else first + (9 if rows[1] == 'rows' else 0)
+        return ('rows', index, first, last, ())
+    headers = re.fullmatch(r'(?:' + TABLE_VERB + r'|what are |which )(?:the )?(?:readable )?(?:columns|headers) (?:in|of|for|from) ' + TABLE_TARGET, text)
+    if headers:
+        return ('headers', index, 1, 10, ())
+    focus = re.fullmatch(TABLE_VERB + r'(?:the )?([a-z][a-z0-9 %/,&-]{0,100}) columns? (?:in|of|from) ' + TABLE_TARGET, text)
+    if focus:
+        columns = tuple(c.strip() for c in re.split(r',| and | & ', focus[1]))
+        return ('rows', index, 1, 10, columns)
+    table = re.fullmatch(r'(?:' + TABLE_VERB + r'|what is (?:shown )?in |what does )' + TABLE_TARGET + r'(?: show)?', text)
+    return ('rows', index, 1, 10, ()) if table else None
+
+
+def _table_answer(record, request, title):
+    action, index, first, last, focus = request
+    if not isinstance(record, dict) or not _number(record.get('count')) or not isinstance(record.get('items'), list):
+        return f'I couldn’t read a native table from {title}.'
+    count = record['count']
+    if record.get('sensitive'):
+        return 'Table reading is unavailable while a credential field is displayed.'
+    if not count:
+        return f'There are no visible native tables with column headers in {title}.'
+    if first < 1 or last < first or last-first >= 20:
+        return 'Choose between 1 and 20 visible rows, for example “read rows 1 to 10 of table 1”.'
+    if index == 0:
+        return 'Table numbers start at 1.'
+    if index is not None and index > count:
+        return f'{title} shows {count} tables. There is no table {index} in this view.'
+    # The capture contains at most 20 summaries plus the exact requested index.
+    items = [item for item in record['items'][:21] if isinstance(item, dict) and _number(item.get('index'))]
+    def headers(item):
+        cols = item.get('columns')
+        return [_text(col, 80) for col in cols[:16]] if isinstance(cols, list) else []
+    if action == 'list' or not index and count > 1:
+        lines = [f'{title} shows {count} visible table' + ('s.' if count != 1 else '.')]
+        for item in items:
+            lines.append(f'Table {item["index"]} · ' + (', '.join(headers(item)) or 'No readable columns'))
+        if count > len(items):
+            lines.append(f'The first {len(items)} tables are listed.')
+        lines.append('Ask “read table 1” or choose another table number.')
+        return '\n'.join(lines)
+    index = index or 1
+    item = next((item for item in items if item['index'] == index), None)
+    if item is None:
+        return 'The requested table was not captured. Ask again from the current view.'
+    cols = headers(item)
+    if not cols:
+        return f'Table {index} in {title} has no readable data columns.'
+    lines = [f'{title} · Table {index}', 'Readable columns · ' + ', '.join(cols)]
+    if action == 'headers':
+        return '\n'.join(lines)
+    if item.get('unreadable'):
+        return '\n'.join(lines + ['The table has merged cells. I couldn’t match its values to column headers.'])
+    total = item.get('count')
+    rows = item.get('rows')
+    if item.get('start') != first or not _number(total) or not isinstance(rows, list):
+        return 'The requested rows were not captured. Ask again from the current view.'
+    positions = [i for i, col in enumerate(cols) if not focus or col.casefold() in focus]
+    if focus and {cols[i].casefold() for i in positions} != set(focus):
+        return '\n'.join(lines + ['Choose a column name from the list above.'])
+    if not total:
+        return '\n'.join(lines + ['No rows are visible.'])
+    if first > total:
+        return '\n'.join(lines + [f'Only {total} rows are visible. There is no row {first}.'])
+    expected = min(last, total) - first + 1
+    for number, row in enumerate(rows[:expected], start=first):
+        parts = []
+        if isinstance(row, list) and len(row) == len(cols):
+            for i in positions:
+                value = _text(row[i], 200)
+                if value:
+                    parts.append(f'{cols[i]} — {value}')
+        lines.append(f'Row {number} · ' + (' · '.join(parts) or 'No readable cell values'))
+    if len(rows) < expected:
+        lines.append('Some requested rows were unavailable.')
+    end = min(last,total)
+    lines.append(f'Rows {first}–{end} of {total} visible.')
+    if end < total:
+        lines.append(f'To continue, ask “read rows starting at {end+1} of table {index}”.')
+    return '\n'.join(lines)
+
+
 def _run_intent(text):
     parts = re.split(r'[,;?.]\s+|\s*,?\s+and\s+', VIEW.sub('', text))
     parts = [' '.join(p.strip(' ?,').split()) for p in parts]
@@ -199,6 +299,7 @@ def answer(question, observed, origin, *, visible_text=''):
     text = _question(question)
     if WORKSPACE.search(text) or ACTION.search(text):
         return None
+    table = _table_request(text)
     page = origin.get('page')
     explicit = VIEW.search(text)
     requested = RUN_WINDOW.fullmatch(text)
@@ -213,10 +314,13 @@ def answer(question, observed, origin, *, visible_text=''):
     chart = CHART.search(text) and re.match(r'(?:what|which|how|show|read|list)\b', text) and any(
         re.search(pattern, text) for pattern in CHART_METRICS.values())
     reading_query = readings and explicit and re.match(r'(?:what|which|how much|how many|show|list|read)\b', text)
-    if not (run_query or overview or reading_query or chart):
+    if not (run_query or overview or reading_query or chart or table):
         return None
     if observed.get('page') != page or (observed.get('dialog') or '') != (origin.get('dialog') or ''):
         return 'The screen changed before I could read it. Ask again from the current view.'
+    if table:
+        title = _text(origin.get('dialog') or PAGES.get(page), 80) or 'the current view'
+        return _table_answer(observed.get('tables'), table, title)
     if chart:
         return _chart_peaks(observed, origin, text)
     if run_query and (page != 'runs' or origin.get('dialog')):

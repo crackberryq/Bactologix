@@ -27,6 +27,9 @@ def _source(store, run_id, sample):
         run = store.get('runs', run_id)
         if not run or run.get('tool') != 'hybas':
             raise ValueError('Choose a saved HybAs run to inspect its settings.')
+        if (any(not isinstance(run.get(key), str) for key in ('folder', 'config', 'commit'))
+                or not isinstance(run.get('sample'), dict)):
+            raise ValueError('The saved run lacks the source or configuration metadata required to inspect these settings.')
         source = Path(run['folder']) / 'workflow'
         template = source / 'config.example.yaml'
         defaults = {}

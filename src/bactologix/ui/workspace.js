@@ -2703,8 +2703,10 @@ function paintLucyGuided(sending){
  if(rail.dataset.menuRevision!==menuRevision){rail.dataset.menuRevision=menuRevision;rail.scrollTop=0;}
  let decisions='';
  if(plan){
-  decisions='<h3>Plan review</h3><div class="lucy-action-list">'+
-   btn('lucy-plan-approve','Approve plan',true,plan.id,'check',sending)+
+  decisions='<h3>Plan review</h3>'+
+   (plan.acknowledgement?'<p>To approve removal, enter <strong>'+e(plan.acknowledgement)+'</strong> in chat.</p>':'')+
+   '<div class="lucy-action-list">'+
+   (plan.acknowledgement?'':btn('lucy-plan-approve','Approve plan',true,plan.id,'check',sending))+
    (singleLucyDraft(plan)?btn('lucy-save-edit','Save and edit options',false,plan.id,'external',sending):'')+
    btn('lucy-plan-revise','Revise',false,plan.id,'',sending)+btn('lucy-plan-cancel','Cancel plan',false,plan.id,'',sending)+'</div>';
  }else if(U.lucy.recoverId){

@@ -6,9 +6,10 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from . import __version__
+from . import __version__, lucy_catalog
 from .lucy_plan_catalogue import SEMANTIC
 from .lucy_plan_tools import catalogue
+from .lucy_plan_routes import NATIVE_GOAL_ROUTES, native_view_effects
 
 
 # This explicit list keeps the export independent of workspace files,
@@ -44,6 +45,10 @@ def pack():
             for name in SOURCES
         },
         'command_to_adapter': dict(SEMANTIC),
+        'native_goal_routes': deepcopy(NATIVE_GOAL_ROUTES),
+        'native_view_effects': native_view_effects(),
+        'native_action_access': {key: dict(row['native_access']) for key, row in lucy_catalog.native_catalogue().items()
+                                 if key.startswith('ui:')},
         'adapters': deepcopy(catalogue()),
     }
 

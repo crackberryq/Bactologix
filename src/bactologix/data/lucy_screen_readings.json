@@ -439,6 +439,40 @@
         "src/bactologix/ui/workspace.js:referenceBuildCard",
         "src/bactologix/ui/workspace.js:referenceBuilder"
       ]
+    },
+    {
+      "id": "reading:visible-table-cells",
+      "title": "Visible table columns and rows",
+      "domains": [
+        "Workspace",
+        "Runs",
+        "Samples",
+        "Results",
+        "Resources",
+        "Comparisons",
+        "Installation & environments"
+      ],
+      "views": [
+        "overview",
+        "samples",
+        "runs",
+        "run",
+        "draft",
+        "sequences",
+        "install",
+        "configure",
+        "resources",
+        "reports",
+        "comparisons",
+        "jobs",
+        "storage"
+      ],
+      "access": "structured",
+      "description": "Show the readable column headers and numbered rows on the current screen. Ask “read the table on this screen”, “show the columns in table 1”, “read the Sample column of table 1”, or “read rows 2 to 4 of table 1”.",
+      "scope": "A native table with a single header row is visible. Counts use the current displayed page and filters. Paths, action buttons, private inputs and embedded reports are excluded. Up to 20 visible rows can be requested at a time.",
+      "sources": [
+        "src/bactologix/ui/lucy_controls.js:lucyVisibleTables"
+      ]
     }
   ]
 }

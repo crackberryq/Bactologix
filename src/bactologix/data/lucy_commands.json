@@ -1872,6 +1872,198 @@
         "tests/test_browser_lucy_connection.py::test_report_lucy_binds_only_the_report_selected_by_the_reader",
         "tests/test_browser_lucy_connection.py::test_report_questions_replay_typed_attachment_and_ground_taxonomy"
       ]
+    },
+    {
+      "id": "list_jobs",
+      "title": "List waiting jobs or read job status",
+      "description": "Find jobs in the current queue. Inspect an exact job or filter by run to see its recorded state.",
+      "domain": "Jobs",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_plan_jobs.py:execute",
+      "inputs": [
+        {
+          "name": "job_id",
+          "type": "string",
+          "required": false,
+          "description": "Exact job ID."
+        },
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": false,
+          "description": "Exact saved run ID."
+        }
+      ],
+      "context": [
+        "The current workspace job register."
+      ],
+      "effects": "Read job state.",
+      "confirmation": "The plan review shows the lookup.",
+      "verification": "Reads native queue and job records for the requested scope.",
+      "examples": [
+        "Show my waiting jobs",
+        "What is the status of this job?"
+      ],
+      "native_refs": [
+        "page:jobs"
+      ],
+      "tests": [
+        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+      ],
+      "aliases": [
+        "which jobs are on hold",
+        "what jobs are on hold",
+        "job status",
+        "show the job queue",
+        "show waiting jobs"
+      ]
+    },
+    {
+      "id": "hold_job",
+      "title": "Hold a waiting job",
+      "description": "Put one waiting job on hold so other eligible jobs can run.",
+      "domain": "Jobs",
+      "operation": "write",
+      "route": null,
+      "source": "src/bactologix/lucy_plan_jobs.py:execute",
+      "inputs": [
+        {
+          "name": "job_id",
+          "type": "string",
+          "required": true,
+          "description": "Exact waiting job ID."
+        }
+      ],
+      "context": [
+        "Choose an exact eligible job from the workspace queue."
+      ],
+      "effects": "Holds the selected waiting job.",
+      "confirmation": "Approve the named job and operation.",
+      "verification": "Uses native queue checks and records the result for the same job ID.",
+      "examples": [
+        "Hold a waiting job",
+        "Put this job on hold"
+      ],
+      "native_refs": [
+        "ui:hold-job"
+      ],
+      "tests": [
+        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+      ],
+      "aliases": [
+        "put a job on hold",
+        "hold a job",
+        "pause a waiting job"
+      ]
+    },
+    {
+      "id": "release_job",
+      "title": "Release a held job",
+      "description": "Take one waiting job off hold so it becomes eligible for the normal queue.",
+      "domain": "Jobs",
+      "operation": "write",
+      "route": null,
+      "source": "src/bactologix/lucy_plan_jobs.py:execute",
+      "inputs": [
+        {
+          "name": "job_id",
+          "type": "string",
+          "required": true,
+          "description": "Exact held waiting job ID."
+        }
+      ],
+      "context": [
+        "Choose the exact job on hold."
+      ],
+      "effects": "Removes its hold.",
+      "confirmation": "Approve the named job and operation.",
+      "verification": "Verifies the native result for the selected job.",
+      "examples": [
+        "Release a held job",
+        "Take my job off hold"
+      ],
+      "native_refs": [
+        "ui:release-job"
+      ],
+      "tests": [
+        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+      ],
+      "aliases": [
+        "take my job off hold",
+        "release a queued job",
+        "release a job",
+        "unhold a job"
+      ]
+    },
+    {
+      "id": "list_reference_builds",
+      "title": "List GeneScope database builds",
+      "description": "List GeneScope reference database builds and distinguish duplicate builds from the same input.",
+      "domain": "Databases & models",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_plan_builds.py:execute",
+      "inputs": [],
+      "context": [
+        "The current workspace GeneScope database builder."
+      ],
+      "effects": "Read registered build identities.",
+      "confirmation": "The plan review shows the lookup.",
+      "verification": "Reads native build records and displays individual IDs.",
+      "examples": [
+        "List my GeneScope database builds",
+        "Which copies of my MICP database did I build?"
+      ],
+      "native_refs": [
+        "ui:review-reference-build-delete"
+      ],
+      "tests": [
+        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+      ],
+      "aliases": [
+        "GeneScope builds",
+        "list GeneScope reference databases",
+        "show duplicate database builds"
+      ]
+    },
+    {
+      "id": "delete_reference_build",
+      "title": "Delete one GeneScope database build",
+      "description": "Remove one completed GeneScope database build by its exact ID, including a duplicate built from the same JSON.",
+      "domain": "Databases & models",
+      "operation": "delete",
+      "route": null,
+      "source": "src/bactologix/lucy_plan_builds.py:execute",
+      "inputs": [
+        {
+          "name": "build_id",
+          "type": "string",
+          "required": true,
+          "description": "Exact reference build ID selected for deletion."
+        }
+      ],
+      "context": [
+        "The selected build must pass native cleanup preview and dependencies."
+      ],
+      "effects": "Queues native cleanup of the reviewed build.",
+      "confirmation": "Review the exact build and acknowledge its deletion in Lucy.",
+      "verification": "Returns the cleanup receipt and job ID. Its later status comes from the workspace.",
+      "examples": [
+        "Delete my duplicate GeneScope database build",
+        "Remove the selected reference build"
+      ],
+      "native_refs": [
+        "ui:review-reference-build-delete"
+      ],
+      "tests": [
+        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+      ],
+      "aliases": [
+        "remove a duplicate GeneScope database",
+        "delete a GeneScope reference build",
+        "remove the extra database build"
+      ]
     }
   ]
 }

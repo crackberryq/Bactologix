@@ -1,7 +1,7 @@
 """Read catalogue evidence for plan discovery. Search never grants execution rights."""
 from functools import cache
 
-from . import __version__, lucy_catalog, lucy_plan_native
+from . import __version__, lucy_catalog
 
 
 # These entries describe the same operation as the corresponding reviewed tool.
@@ -16,7 +16,9 @@ SEMANTIC = {
     'host_capacity': 'check_resources', 'job_resource_usage': 'check_resources',
     'assembly_metrics': 'read_assembly_metrics', 'save_pipeline_sequence': 'save_sequence',
     'start_pipeline_sequence': 'start_sequence', 'checked_run': 'run_checked',
-    'catalogue_help': 'search_catalogue',
+    'catalogue_help': 'search_catalogue', 'list_jobs': 'list_jobs', 'hold_job': 'hold_job',
+    'release_job': 'release_job', 'list_reference_builds': 'list_reference_builds',
+    'delete_reference_build': 'delete_reference_build', 'archive_run': 'archive_run', 'restore_run': 'restore_run',
 }
 QUALIFIED = {'ui','page','field'}
 FILLER = {'show','could','would','please','existing','already','about','does','help','available','use',
@@ -50,6 +52,8 @@ def _summary(identifier):
         item.update(execution='semantic_tool',tool=semantic)
     elif kind == 'Screen reading':
         item.update(execution='catalogue_reference_only', read_access=row['access'])
+        if identifier == 'reading:visible-table-cells':
+            item['conversation_route'] = 'Ask Lucy about the rows and labelled columns of the visible table.'
     elif kind == 'Feature guide':
         item['execution'] = 'feature_guide'
     elif kind == 'Lucy command':
@@ -60,15 +64,17 @@ def _summary(identifier):
             item['execution'] = 'unavailable'
         elif prefix == 'backend':
             item['execution'] = 'backend_reference_only'
-        elif prefix in QUALIFIED and row['coverage'] != 'assistant_interface':
-            if row['coverage'] == 'human_input' or lucy_plan_native._manual(identifier,row,None,{'value':True}):
-                item['execution'] = 'manual_in_workspace'
-            else:
-                item['execution'] = 'live_native_control'
-            if 'use_native_control' in catalogue():
+        elif prefix in QUALIFIED:
+            access = row['native_access']
+            item.update(execution=access['execution'], native_access=access)
+            if item['execution'] in {'manual_in_workspace','live_native_control'} and 'use_native_control' in catalogue():
                 item['tool'] = 'use_native_control'
         else:
             item['execution'] = 'catalogue_reference_only'
+    if row.get('reviewed_view_effect'):
+        item['reviewed_view_effect'] = row['reviewed_view_effect']
+    if row.get('dedicated_routes'):
+        item['dedicated_routes'] = row['dedicated_routes']
     if kind in ('Feature guide','Lucy command'):
         native_ids = [key for key in row.get('native_refs',[]) if key.partition(':')[0] in QUALIFIED]
         if native_ids:

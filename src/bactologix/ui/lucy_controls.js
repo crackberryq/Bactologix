@@ -16,6 +16,76 @@ const lucyObservationHeadings=new Set([
  'Bactologix application','Local environment manager','Desktop alerts','Results delivery','Saved items','Technical details',
 ]);
 
+// Only workspace-owned display columns enter the reader. A dynamic column can carry a
+// custom setting, user-entered path, or credential. Headers outside this list stay local.
+const lucyTableColumns=new Set([
+ 'Sample','Read mode','Sample / run','Saved run','Run','Report','Execution','Assessment coverage',
+ 'Evidence coverage','Pipeline','Kraken mode','Polishing','Assembly route','Group','Retained units',
+ 'Libraries','Mode','Software','Recorded version','Scope','State','Status','Line / sample','Bytes',
+ 'Name','Type','Size','Family','Comparator references','Seed tree','Placement panel','Rank',
+ 'Taxon','TaxID','Illumina %','ONT %','PacBio %',
+]);
+
+function lucyVisibleTables(content, visible, request) {
+ if(Array.from(content.querySelectorAll('input[type=password],input[autocomplete=one-time-code]')).some(visible))
+  return {count:0,items:[],sensitive:true};
+ const tables=Array.from(content.querySelectorAll('table')).filter(table=>
+  !table.parentElement.closest('table') && visible(table) && table.tHead?.rows.length===1 &&
+  !table.closest('form[data-sensitive], [data-private], [data-sensitive]') &&
+  !table.querySelector('input[type=password],input[autocomplete=one-time-code]'));
+ const omit='input,select,textarea,button,summary,script,style,pre,code,iframe,object,embed,svg,canvas,'+
+            '[contenteditable],.path-cell,[data-private],[data-sensitive]';
+ function cellText(cell){
+  if(!cell||!visible(cell)||cell.closest(omit))return '';
+  const walker=cell.ownerDocument.createTreeWalker(cell,NodeFilter.SHOW_TEXT);
+  const parts=[];
+  let length=0, n=0;
+  while(walker.nextNode()){
+   if(++n>200)return '';
+   const node=walker.currentNode, parent=node.parentElement, text=node.textContent.trim();
+   if(!text||parent.closest(omit)||!visible(parent))continue;
+   if((length+=text.length)>200)return '';
+   parts.push(text);
+  }
+  const text=parts.join(' ').replace(/\s+/g,' ').trim();
+  return lucyPrivateObservation(text)?'':text;
+ }
+ const snapshot={count:tables.length,items:[]};
+ for(const [offset,table] of tables.entries()){
+  const index=offset+1;
+  if(index>20 && index!==request.index)continue;
+  const head=table.tHead.rows[0];
+  // Preserve real column positions. A merged header or body row cannot be paired by index.
+  if(head.cells.length>16||Array.from(head.cells).some(cell=>cell.colSpan!==1||cell.rowSpan!==1)){
+   snapshot.items.push({index,columns:[],unreadable:true});continue;
+  }
+  const columns=[];
+  for(const cell of head.cells){
+   const name=cellText(cell);
+   if(lucyTableColumns.has(name))columns.push({name,position:cell.cellIndex});
+  }
+  const item={index,columns:columns.map(col=>col.name)};
+  snapshot.items.push(item);
+  const selected=request.index===index||!request.index&&tables.length===1;
+  if(!selected || !columns.length || request.headersOnly)continue;
+  const rows=Array.from(table.tBodies).flatMap(body=>Array.from(body.rows)).filter(visible);
+  if(rows.some(row=>Array.from(row.cells).some(cell=>cell.rowSpan!==1))){
+   item.unreadable=true;continue;
+  }
+  item.count=rows.length;
+  item.start=request.start;
+  item.rows=[];
+  for(const row of rows.slice(request.start-1,request.start-1+request.limit)){
+   // A key/value row with a sensitive label must never release its other cell.
+   const restricted=row.matches('[data-private],[data-sensitive]') ||
+      Array.from(row.cells).some(cell=>cell.colSpan!==1||cell.rowSpan!==1) ||
+      Array.from(row.cells).some(cell=>visible(cell) && /\b(?:credentials?|password|token|secret|api[ _-]?key|passphrase|private[ _-]?key|otp)\b/i.test(cell.innerText));
+   item.rows.push(restricted?[]:columns.map(({position})=>cellText(row.cells[position])));
+  }
+ }
+ return snapshot;
+}
+
 function createLucyControls(root, getLocation, getActionRevision, savedDraftLink, runContext, getPage) {
  const state = root._lucyControlsState ||= {captures:new Map(), approvals:new Map(), serial:0};
  const doc = root.ownerDocument;
@@ -187,10 +257,11 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   if (map.size>=max) map.delete(map.keys().next().value);
   map.set(key,value);
  }
- function observations(area,page,dialog,start,limit) {
+ function observations(area,page,dialog,start,limit,tableRequest) {
   const facts=[],headings=[],excerpts=[],result={page,dialog,facts,headings,excerpts,truncated:false};
   if(dialog==='report')return result; // Report content belongs to the explicit report reader.
   const content=dialog?area:area.querySelector('#main')||area;
+  if(tableRequest)result.tables=lucyVisibleTables(content,visible,tableRequest);
   const privateParts='input,select,textarea,[contenteditable],.path-cell,iframe,object,embed,pre,code,[aria-hidden="true"],[hidden],[inert]';
   function shown(node){
    if(!node||!visible(node)||node.closest(privateParts)||node.querySelector(privateParts))return '';
@@ -282,7 +353,7 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   }
   return result;
  }
- function capture({includeObservations=true,runStart=1,runLimit=30}={}) {
+ function capture({includeObservations=true,runStart=1,runLimit=30,tableRequest=null}={}) {
   const area=scope(), snapshot=String(++state.serial);
   if (!area) return {snapshot,surface:'',location:'Workspace unavailable',text:'',controls:[]};
   const rows=entries(area), controls=[], bindings=new Map();
@@ -292,9 +363,11 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   }
   const location=title(area), screen=surface(area);
   boundedSet(state.captures,snapshot,{screen,bindings},12);
-  const pageId=root.querySelector('.nav-item[aria-current="page"]')?.dataset.nav||'',dialog=area.dataset.modalKind||'';
+  const activeView=getPage?.()||'';
+  // Detail and draft screens share their sidebar parent. Activity has no sidebar link.
+  const pageId=root.querySelector('.nav-item[aria-current="page"]')?.dataset.nav||activeView,dialog=area.dataset.modalKind||'';
   return {snapshot,surface:screen,...(runContext?.()||{}),location,dialog_kind:dialog,page_id:pageId,
-          ...(includeObservations?{observations:observations(area,getPage?.()||pageId,dialog,runStart,runLimit)}:{}),
+          ...(includeObservations?{observations:observations(area,activeView||pageId,dialog,runStart,runLimit,tableRequest)}:{}),
           text:readable(area),controls};
  }
  function revisionOf(node){
