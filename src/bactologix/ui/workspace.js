@@ -439,7 +439,7 @@ function backgroundPosition(){
 }
 function runTable(runs,checks=false,archived=false,context='runs'){
  if(!runs.length)return empty(archived?'No archived runs.':'No runs in this list.',archived?'Archived runs retain their saved configuration and outputs.':'Change the filters or create a run draft.',!archived?btn('new-run','Create run drafts',true):'');
- return `<div class="table-wrap"><table><thead><tr>${checks?'<th>Select</th>':''}<th>Saved run</th><th>Kraken mode</th><th>Polishing</th><th>Execution</th><th>Assessment coverage</th><th>Actions</th></tr></thead><tbody>${runs.map(r=>`<tr data-run-row="${e(r.id)}">${checks?`<td><input type="checkbox" data-select="${e(r.id)}" aria-label="Select ${e(r.label)}" ${U.selected.includes(r.id)?'checked':''}></td>`:''}<td><a class="sample-name" href="#runs/${encodeURIComponent(r.id)}/overview" data-action="run-detail" data-id="${e(r.id)}">${e(r.label)}</a><span class="secondary-line">${e(r.sample.id)} · ${e(S.pipelines[r.tool].name)}</span><span class="secondary-line run-identity">${e(r.id)}</span>${runProgress(r,true)}</td><td>${badge(krakenLabel(r),r.kraken_mode==='off'?'off':'')}</td><td>${e(r.strategy)}</td><td>${r.archived?badge('Archived'):runStatusBadge(r)}</td><td>${assessmentBadge(r.assessment)}</td><td><div class="table-actions">${context==='parent'?(r.reuse_reviewed?btn('create-variant','Use as parent',false,r.id,'branch',r.busy):'<small>Checkpoint reuse unavailable for '+e(S.pipelines[r.tool].name)+' '+e((r.commit||'unknown').slice(0,12))+'.</small>'+btn('edit-run-settings','New draft from settings',false,r.id,'config',r.busy)):quiet('run-detail','Open run',r.id)}${r.identification?.state==='awaiting_review'?btn('review-identification','Review identification',true,r.id,'check',r.archived||r.busy):''}${context==='runs'?(r.archived?btn('restore-run','Restore',false,r.id,'arrow'):btn('archive-run','Archive',false,r.id,'folder',r.busy)):''}</div></td></tr>`).join('')}</tbody></table></div>`;
+ return `<div class="table-wrap"><table><thead><tr>${checks?'<th>Select</th>':''}<th>Saved run</th><th>Kraken mode</th><th>Polishing</th><th>Execution</th><th>Assessment coverage</th><th>Actions</th></tr></thead><tbody>${runs.map(r=>`<tr data-run-row="${e(r.id)}">${checks?`<td><input type="checkbox" data-select="${e(r.id)}" aria-label="Select ${e(r.label)}" ${U.selected.includes(r.id)?'checked':''}></td>`:''}<td><a class="sample-name" href="#runs/${encodeURIComponent(r.id)}/overview" data-action="run-detail" data-id="${e(r.id)}">${e(r.label)}</a><span class="secondary-line"><span data-run-sample>${e(r.sample.id)}</span> · <span data-run-pipeline>${e(S.pipelines[r.tool].name)}</span></span><span class="secondary-line run-identity">${e(r.id)}</span>${runProgress(r,true)}</td><td data-run-kraken>${badge(krakenLabel(r),r.kraken_mode==='off'?'off':'')}</td><td data-run-polishing>${e(r.strategy)}</td><td data-run-execution>${r.archived?badge('Archived'):runStatusBadge(r)}</td><td data-run-assessment>${assessmentBadge(r.assessment)}</td><td><div class="table-actions">${context==='parent'?(r.reuse_reviewed?btn('create-variant','Use as parent',false,r.id,'branch',r.busy):'<small>Checkpoint reuse unavailable for '+e(S.pipelines[r.tool].name)+' '+e((r.commit||'unknown').slice(0,12))+'.</small>'+btn('edit-run-settings','New draft from settings',false,r.id,'config',r.busy)):quiet('run-detail','Open run',r.id)}${r.identification?.state==='awaiting_review'?btn('review-identification','Review identification',true,r.id,'check',r.archived||r.busy):''}${context==='runs'?(r.archived?btn('restore-run','Restore',false,r.id,'arrow'):btn('archive-run','Archive',false,r.id,'folder',r.busy)):''}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function pipelineRows(){return Object.keys(S.pipelines).map(t=>{const i=activeInstall(t)||S.installs.find(x=>x.tool===t);return `<div class="pipeline-row"><div class="pipeline-logo ${t}">${t==='hybas'?'H':t==='basis'?'B':'G'}</div><div class="pipeline-info"><strong>${S.pipelines[t].name}</strong><small>${e(i?.version.ref||'Choose a version to get started')}</small></div>${badge(i?.setup_state||'Not installed',i?.ready?'green':'amber')}</div>`;}).join('');}
@@ -950,7 +950,15 @@ function failedCleanupSkipped(plan){
  if(!skipped.length)return '';
  return `<details class="cleanup-dependencies"><summary>Kept items (${skipped.length})</summary>${skipped.map(item=>`<p><strong>${e(item.label||item.id)}</strong><br>${(item.blocked||[]).map(e).join('<br>')}</p>`).join('')}</details>`;
 }
-function cleanupCanExecute(){const p=U.cleanupPlan;return !!p?.id&&!!p.signature&&p.inventory_complete!==false&&!p.blocked?.length&&!!p.targets?.length&&val('cleanup-acknowledged',false)===true&&val('cleanup-confirmation','')===(p.confirmation||'DELETE')&&!U.pending&&!U.queuedRequest;}
+function requestedReferenceBuild(){
+ const targets=U.cleanupPreviewPayload?.targets;
+ return targets?.length===1&&targets[0].kind==='reference_build'?targets[0].id:'';
+}
+function cleanupBuildMatches(plan){
+ const id=requestedReferenceBuild();
+ return !id||(plan?.targets?.length===1&&plan.targets[0].kind==='reference_build'&&plan.targets[0].id===id);
+}
+function cleanupCanExecute(){const p=U.cleanupPlan;return !!p?.id&&!!p.signature&&cleanupBuildMatches(p)&&p.inventory_complete!==false&&!p.blocked?.length&&!!p.targets?.length&&val('cleanup-acknowledged',false)===true&&val('cleanup-confirmation','')===(p.confirmation||'DELETE')&&!U.pending&&!U.queuedRequest;}
 function syncCleanupConfirmation(){const button=$('[data-action="execute-cleanup"]');if(button)button.disabled=!cleanupCanExecute();}
 function previewCleanup(payload){
  U.cleanupPlan=null;U.cleanupPreviewPayload=payload;
@@ -1857,10 +1865,26 @@ annotations: []
 modules: []
 references: []
 `;
+function referenceBuildCard(build,defaultPath){
+ const selected=!!build.result_path&&build.result_path===defaultPath;
+ const completed=build.status==='completed';
+ const location=build.result_path||build.destination;
+ const reason=selected?'Select another reference for future drafts before deleting this build.':
+  !completed?'Deletion from Database Builder is available for completed builds.':'';
+ return `<article class="reference-build" aria-label="${e(build.name)} · ${e(build.version)} · ${e(build.id)}">
+ <h3>${e(build.name)} · ${e(build.version)}</h3>${badge(build.status)} ${selected?badge('Selected for future drafts','blue'):''}
+ <p>Build ID · <span class="reference-build-id">${e(build.id)}</span>${build.created?' · Created '+e(build.created):''}</p>
+ ${location?`<p class="path-cell">Database location · ${e(location)}</p>`:''}
+ ${build.description?`<p>${e(build.description)}</p>`:''}${build.error?`<p class="error">${e(build.error)}</p>`:''}
+ <div class="button-row">${build.result_path?btn('select-built-reference','Select for future drafts',false,build.id):''}
+ ${build.job?btn('job-log','View build log',false,build.job):''}
+ ${btn('review-reference-build-delete','Delete build',false,build.id,'trash',!!reason)}</div>
+ ${reason?`<p>${e(reason)}</p>`:''}</article>`;
+}
 function referenceBuilder(){
  const b=S.database_builder||{available:false,builds:[]},p=S.databases.micpscope,row=p.rows.find(x=>x.id==='reference'),starter=b.starter;
  if(starter&&(!Object.hasOwn(U.drafts,'reference-spec')||U.drafts['reference-spec']===referenceTemplate||U.drafts['reference-spec']===U.referenceDefaultText)){setDraft('reference-spec',starter.text);U.referenceDefaultText=starter.text;}
- return `<section class="card"><div class="card-head"><h2>Database Builder</h2>${badge('Snakemake')}</div><div class="card-body"><p>Build a versioned reference database from your YAML or JSON specification. Local FASTA paths refer to this Linux/WSL computer. Input files are copied into the build record.</p>${!b.available?notice('Update GeneScope','Install a release containing Database Builder and finish runner setup.'):''}${starter?`<p><strong>Bundled starter: ${e(starter.name)} ${e(starter.version)}</strong> · ${starter.proteins} protein references · ${starter.literature_records} literature entries</p><p class="path-cell">${e(starter.path)}</p><p>Ready to build. Published regulatory observations are included as evidence; mapped regulatory sequences: ${starter.regulatory}.</p>`:notice('Starter unavailable','Update GeneScope to load the bundled literature starter, or supply your own specification.')}<details id="reference-editor"><summary>Edit or replace reference specification</summary><div class="field"><label for="reference-upload">Load reference specification</label><input id="reference-upload" type="file" accept=".yaml,.yml,.json"></div>${area('reference-spec','Reference specification',starter?.text||referenceTemplate,'rows="16" spellcheck="false"')}${starter?btn('restore-reference-starter','Restore bundled starter'):''}</details>${field('reference-cores','CPU threads',2,'number','min="1"')}${field('reference-memory','Memory (MB)',2048,'number','min="512"')}<div class="button-row">${btn('validate-reference-spec','Validate inputs')}${btn('build-reference','Build database',true,'','play',!b.available)}</div><p>Build checks validate files and identities, not biological claims. Completed packages are registered below. GeneScope uses the selected application package for reference searches and report interpretation.</p><details><summary>Input format</summary><p>Schema 2.0 requires application.id, name, version and description. The name labels the database; id and version name its package. Each local protein needs id, path, record, evidence, references and license. UniProt records instead require accession, taxon_id, sequence_version, sequence_sha256 and curation_status: approved. Regulatory records additionally require accession_version, feature_type, start, end, strand and sequence_sha256; intervals are 1-based inclusive. The checksum is for the transcription-oriented extracted sequence. Use absolute local paths.</p></details></div></section><section class="card"><div class="card-head"><h2>Built databases</h2></div><div class="card-body"><p>Selected application: ${e(row?.application?row.application.name+' · '+row.application.version:'None')}</p><p>${e(row?.application?.description||'')}</p><p class="path-cell">${e(row?.path||'')}</p>${b.builds.map(x=>`<article><strong>${e(x.name)} · ${e(x.version)}</strong>${badge(x.status)}${x.description?`<p>${e(x.description)}</p>`:''}${x.error?`<p class="error">${e(x.error)}</p>`:''}${x.result_path?`<p class="path-cell">${e(x.result_path)}</p>${btn('select-built-reference','Select for future drafts',false,x.id)}`:''}${x.job?btn('job-log','View build log',false,x.job):''}</article>`).join('')||'<p>No databases built yet.</p>'}</div></section>`;
+ return `<section class="card"><div class="card-head"><h2>Database Builder</h2>${badge('Snakemake')}</div><div class="card-body"><p>Build a versioned reference database from your YAML or JSON specification. Local FASTA paths refer to this Linux/WSL computer. Input files are copied into the build record.</p>${!b.available?notice('Update GeneScope','Install a release containing Database Builder and finish runner setup.'):''}${starter?`<p><strong>Bundled starter: ${e(starter.name)} ${e(starter.version)}</strong> · ${starter.proteins} protein references · ${starter.literature_records} literature entries</p><p class="path-cell">${e(starter.path)}</p><p>Ready to build. Published regulatory observations are included as evidence; mapped regulatory sequences: ${starter.regulatory}.</p>`:notice('Starter unavailable','Update GeneScope to load the bundled literature starter, or supply your own specification.')}<details id="reference-editor"><summary>Edit or replace reference specification</summary><div class="field"><label for="reference-upload">Load reference specification</label><input id="reference-upload" type="file" accept=".yaml,.yml,.json"></div>${area('reference-spec','Reference specification',starter?.text||referenceTemplate,'rows="16" spellcheck="false"')}${starter?btn('restore-reference-starter','Restore bundled starter'):''}</details>${field('reference-cores','CPU threads',2,'number','min="1"')}${field('reference-memory','Memory (MB)',2048,'number','min="512"')}<div class="button-row">${btn('validate-reference-spec','Validate inputs')}${btn('build-reference','Build database',true,'','play',!b.available)}</div><p>Build checks validate files and identities, not biological claims. Completed packages are registered below. GeneScope uses the selected application package for reference searches and report interpretation.</p><details><summary>Input format</summary><p>Schema 2.0 requires application.id, name, version and description. The name labels the database; id and version name its package. Each local protein needs id, path, record, evidence, references and license. UniProt records instead require accession, taxon_id, sequence_version, sequence_sha256 and curation_status: approved. Regulatory records additionally require accession_version, feature_type, start, end, strand and sequence_sha256; intervals are 1-based inclusive. The checksum is for the transcription-oriented extracted sequence. Use absolute local paths.</p></details></div></section><section class="card"><div class="card-head"><h2>Built databases</h2></div><div class="card-body"><p>Selected application: ${e(row?.application?row.application.name+' · '+row.application.version:'None')}</p><p>${e(row?.application?.description||'')}</p><p class="path-cell">${e(row?.path||'')}</p>${b.builds.map(build=>referenceBuildCard(build,row?.path)).join('')||'<p>No databases built yet.</p>'}</div></section>`;
 }
 function currentInventoryPanel(){
  return U.modal?$('.modal [data-inventory-key]'):$('#main [data-inventory-key]');
@@ -2343,7 +2367,7 @@ const lucyFlow=createLucyFlow({
  state:U.lucy,controls:createLucyControls(root,asyncContext,lucyActionRevision,()=>{
   const id=U.lucy.context?.last_run;
   return id && runBy(id) && $$('#lucy-root button[data-action="run-detail"]').find(node=>node.dataset.id===id);
- },lucyRunContext),
+ },lucyRunContext,()=>U.view),
  reviewRun:reviewLucyRun,
  cancelRunReview:review=>{
   const open=lucyRunContext();
@@ -2687,6 +2711,9 @@ function paintLucyGuided(sending){
   decisions='<h3>Plan review</h3>'+btn('lucy-review-status','Recover last review',false,'','',sending);
  }
  paintLucySection($('#lucy-decisions'),decisions);
+ const sampleSearch=S.lucy_connection&&!plan&&!U.lucy.recoverId&&!U.lucy.controlConfirmation&&!U.lucy.guidedSession&&U.lucy.origin?.dialog!=='report';
+ paintLucySection($('#lucy-sample-entry'),sampleSearch?'<h3>Samples</h3><div class="lucy-action-list">'+
+  btn('lucy-find-samples','Add samples',false,'','folder',sending)+'</div>':'');
 }
 function paintLucySavedItems(){
  const items=new Map();
@@ -2775,6 +2802,7 @@ function renderLucy(){
      <section id="lucy-decisions" hidden></section>
      <section id="lucy-report-tools" aria-label="Report questions" hidden></section>
      <section id="lucy-guided" role="group" aria-label="Guided actions" hidden></section>
+     <section id="lucy-sample-entry" aria-label="Sample actions" hidden></section>
      <section id="lucy-saved-items" hidden></section>
      <section class="lucy-tools"><h3>Conversation</h3>
       <div class="lucy-action-list">${btn('lucy-catalogue','Command catalogue',false,'','file')}${btn('lucy-export-log','Export log',false,'','download')}</div>
@@ -2972,14 +3000,19 @@ if(m.kind==='uninstall'){
 }
 if(m.kind==='cleanup-preview'){
  const failed=m.id==='failed';
- wide=true;title=failed?'Clean up failed items':'Review permanent cleanup';
+ const referenceId=requestedReferenceBuild();
+ const referenceBuild=referenceId&&(S.database_builder?.builds||[]).find(build=>build.id===referenceId);
+ wide=true;title=referenceId?'Delete GeneScope build':failed?'Clean up failed items':'Review permanent cleanup';
  desc=failed?'Review failed runs, database installations and pipeline setup files before permanently deleting them.':'Only the reviewed paths will be eligible for removal. There is no undo.';
+ if(referenceId)desc=(referenceBuild?referenceBuild.name+' · '+referenceBuild.version+' · ':'')+'Build ID · '+referenceId;
  const p=U.cleanupPlan,blocked=p?.blocked||[];
  const blockedNotice=blocked.length?notice('Cleanup is blocked',blocked.map(x=>e(typeof x==='string'?x:x.reason||x.message||JSON.stringify(x))).join('<br>'),true):'';
  if(!p){
   body=['failed','cancelled'].includes(storageLoad('preview_storage_cleanup').state)
    ?storageLoadMessage('preview_storage_cleanup')+btn('retry-cleanup-preview','Retry preview',true)
    :'<p role="status">Checking dependencies and measuring the selected paths. No files are being deleted…</p>';
+ }else if(!cleanupBuildMatches(p)){
+  body=notice('Build review changed','Reopen Delete build on the intended build to check its current files.',true);
  }else if(failed&&!p.targets.length){
   body='<p role="status">No failed items are eligible for cleanup.</p>'+blockedNotice+failedCleanupSkipped(p);
  }else{
@@ -3001,6 +3034,7 @@ if(m.kind==='cleanup-preview'){
    body+=field('cleanup-confirmation','Type '+(p.confirmation||'DELETE')+' to confirm permanent deletion','','text','autocomplete="off" spellcheck="false"');
   }
  }
+ if(referenceBuild?.result_path)body='<p class="path-cell">Database location · '+e(referenceBuild.result_path)+'</p>'+body;
  body+=asyncProgress();
  foot=failed&&p&&!p.targets.length?'':btn('execute-cleanup',failed?'Delete failed items':'Permanently delete selected',true,'','trash',!cleanupCanExecute());
 }
@@ -3322,6 +3356,7 @@ function click(event){
   applyLucySettings(local.slice('lucy-settings-'.length));return;
  }
  if(local==='lucy-guided'){chooseLucyGuided(Number(event.target.closest('[data-action]').dataset.id));return;}
+ if(local==='lucy-find-samples'){sendLucyMessage('Find sample folders');return;}
  if(local==='lucy-exit-guided'&&U.lucy.guidedSession&&!U.lucy.reviewPlans&&!U.lucy.planPreview&&!U.lucy.recoverId){setLucyPlanMode(false);return;}
  if(local==='lucy-edit-draft'){
   const id=event.target.closest('[data-action]').dataset.id;
@@ -3651,6 +3686,7 @@ else if(action==='basis-catalog-verify')request('basis_catalog_job',{action:'ver
 else if(action==='restore-reference-starter'){const s=S.database_builder?.starter;if(s){setDraft('reference-spec',s.text);U.referenceDefaultText=s.text;render();const editor=$('#reference-editor');if(editor)editor.open=true;}}
 else if(action==='validate-reference-spec')request('validate_reference_spec',{spec:v('reference-spec')});
 else if(action==='build-reference')request('build_reference_database',{spec:v('reference-spec'),cores:Number(v('reference-cores')),memory_mb:Number(v('reference-memory'))});
+else if(action==='review-reference-build-delete')previewCleanup({targets:[{kind:'reference_build',id}]});
 else if(action==='select-built-reference'){const b=S.database_builder.builds.find(x=>x.id===id);if(b?.result_path)request('save_databases',{tool:'micpscope',changes:{reference:b.result_path},revision:S.databases.micpscope.revision});}
 else if(action==='start-database-download')request('download_database',{tool:U.resourceTool||'hybas',id,parent:v('download-parent'),cores:Number(v('download-cores')),memory_mb:Number(v('download-memory')),lineage:v('download-lineage')||'bacteria_odb10'});
 else if(action==='use-downloaded')request('use_downloaded_database',{id});

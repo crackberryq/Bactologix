@@ -27,7 +27,8 @@ ALIASES = {'remove':'delete','erase':'delete','discard':'delete','emailing':'ema
 
 
 def _catalogue_file(kind):
-    return {'Lucy command':'lucy_commands.json','Feature guide':'lucy_features.json'}.get(kind,'lucy_native_inventory.json')
+    return {'Lucy command':'lucy_commands.json','Feature guide':'lucy_features.json',
+            'Screen reading':'lucy_screen_readings.json'}.get(kind,'lucy_native_inventory.json')
 
 
 @cache
@@ -47,6 +48,8 @@ def _summary(identifier):
     semantic = SEMANTIC.get(identifier)
     if semantic and semantic in catalogue():
         item.update(execution='semantic_tool',tool=semantic)
+    elif kind == 'Screen reading':
+        item.update(execution='catalogue_reference_only', read_access=row['access'])
     elif kind == 'Feature guide':
         item['execution'] = 'feature_guide'
     elif kind == 'Lucy command':

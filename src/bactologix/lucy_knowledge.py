@@ -16,6 +16,7 @@ from .lucy_plan_tools import catalogue
 SOURCES = (
     'lucy_commands.json',
     'lucy_features.json',
+    'lucy_screen_readings.json',
     'lucy_manuals.json',
     'lucy_native_inventory.json',
     'lucy_assembly_guidance.json',

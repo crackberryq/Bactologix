@@ -1,3 +1,7 @@
+## 0.1.0a175.dev1 — Screen readings and workspace management
+
+The file comparison shows changes in screen readings, sample registration, storage management, database records and the Lucy catalogue. See the [Dev175 reconstruction record](docs/history/dev-174-177/175/).
+
 ## 0.1.0a174.dev1 — Lucy report summaries and conversational review
 
 Changes covered report summaries, links between answers and displayed evidence, and how Lucy interprets replies to a pending review. See the [Dev174 reconstruction record](docs/history/dev-174-177/174/).

@@ -85,7 +85,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   let remaining = 8000;
   for (let i=before.length-1; i>=0 && pairs.length<6 && remaining>64; --i) {
    const prior=before[i];
-   if (prior.conversationId!==turn.conversationId || prior.localBlock || prior.sensitive || prior.reportOp ||
+   if (prior.conversationId!==turn.conversationId || prior.localBlock || prior.sensitive || prior.reportOp || prior.screenObservation || prior.sampleScan ||
        !prior.message || !prior.reply || !['done','error'].includes(prior.status)) continue;
    const details=prior.preview?.steps.map((step,index)=>(index+1)+'. '+step).join('\n');
    const user=bounded(prior.message,Math.min(2000,remaining));
@@ -103,11 +103,16 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   if(turn.reportOp){
    turn.transportId=turn.id;flow.phase='planning';
    send({message:turn.message,request_id:turn.id,origin_turn_id:turn.id,conversation_id:turn.conversationId,
+         ...(turn.reportOp==='ask' && state.context?.catalogue_page ? {context:{catalogue_page:state.context.catalogue_page}} : {}),
          aware_origin:turn.origin,report_op:turn.reportOp});
    if(state.open)render();
    return;
   }
-  const snapshot = controls.capture();
+  // Request just this window of the visible table. The backend validates the range again.
+  const window=turn.message.trim().match(/^(?:(?:lucy|please|(?:can|could|would) you)[, ]+)*(?:read|list|show)(?: me)? (?:the )?(?:visible )?(?:runs?|rows?)(?: (?:starting (?:at|from)|from))? ([0-9]{1,9})(?:\s*(?:to|through|[-–])\s*([0-9]{1,9}))?[?!.]*$/i);
+  const runStart=window?Number(window[1]):1;
+  const runLimit=window?.[2]?Math.min(30,Math.max(1, Number(window[2])-runStart+1)):30;
+  const snapshot = controls.capture({includeObservations:!flow.history.length&&!turn.guided,runStart,runLimit});
   flow.captured = snapshot;
   turn.transportId = flow.history.length ? nextId() : turn.id;
   flow.phase = 'planning';
@@ -144,7 +149,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    return;
   }
   if (!turn.reportOp && controls.humanInput && /^(?:type|set|check|uncheck)\s/i.test(text)) {
-   const snapshot = controls.capture();
+   const snapshot = controls.capture({includeObservations:false});
    if (snapshot.controls.some(row => row.manual || row.acknowledgement)) {
     if (turn.planMode) {
      turn.message='[Manual input omitted]';
@@ -213,6 +218,16 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  }
 
  function receive(turn, reply) {
+  // A catalogue page is public help. Reading it leaves any report or approval bound.
+  if(reply.reading_catalogue===true){
+   if(reply.control||reply.run_review||reply.plan_review){fail(turn,'Invalid catalogue response.');return;}
+   if(turn.conversationId===state.conversationId){
+    state.context ||= {};
+    if(reply.catalogue_page)state.context.catalogue_page=reply.catalogue_page;
+    else delete state.context.catalogue_page;
+   }
+   finish(turn,reply.text);return;
+  }
   if(turn.reportOp){
    if(turn.conversationId!==state.conversationId||turn.originKey!==state.originKey||turn.selectionChanged){
     finish(turn,'The report changed before the reply arrived. Select Read this report for the current report.');return;
@@ -222,6 +237,28 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    state.reportDetached=turn.reportOp==='detach'&&!state.reportAttached;
    if(Array.isArray(reply.sources))turn.sources=reply.sources.filter(row=>typeof row?.title==='string'&&typeof row.id==='string');
    finish(turn,reply.text||'No report answer was returned.');return;
+  }
+  if(reply.sample_scan===true){
+   turn.sampleScan=true;
+   if(turn.conversationId!==state.conversationId||turn.originKey!==state.originKey||turn.selectionChanged){
+    finish(turn,'The screen changed before the sample-folder reply arrived. Reopen Add samples to continue.');return;
+   }
+   if(reply.control||reply.run_review||reply.plan_review||!reply.context){fail(turn,'The sample-folder reply could not be verified.');return;}
+   state.context={...state.context};
+   if(reply.context.sample_scan)state.context.sample_scan=reply.context.sample_scan;
+   else {
+    delete state.context.sample_scan;
+    if(typeof reply.context.sample==='string')state.context.sample=reply.context.sample;
+   }
+   finish(turn,reply.text);return;
+  }
+  if(reply.screen_observation===true){
+   turn.screenObservation=true;
+   if(turn.conversationId!==state.conversationId||turn.originKey!==state.originKey||turn.selectionChanged){
+    finish(turn,'The screen changed before the reply arrived. Ask again from the current view.');return;
+   }
+   if(reply.control||reply.run_review||reply.plan_review){fail(turn,'The screen observation could not be verified.');return;}
+   finish(turn,reply.text||'No readings were available from the current view.');return;
   }
   if(reply.aware_orientation===true&&!reply.control&&!reply.run_review&&!reply.plan_review){
    finish(turn,reply.text||'This is the current Bactologix screen.');return;
@@ -290,7 +327,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
 
  function beginReview(turn) {
   const flow=turn.flow;
-  if(controls.capture().surface!==flow.captured.surface){
+  if(controls.capture({includeObservations:false}).surface!==flow.captured.surface){
    fail(turn,'The workspace changed before the run review opened. Ask again from the current page.');return;
   }
   flow.phase='opening-review';
@@ -306,7 +343,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   const flow=turn.flow, {id,action}=flow.review;
   if(flow.waitingTask)return;
   if(flow.receipt?.ok===false){fail(turn,flow.receipt.message||'The run review failed.');return;}
-  const snapshot=controls.capture();
+  const snapshot=controls.capture({includeObservations:false});
   const target=snapshot.controls.find(row=>row.run_id===id && (row.run_action===action && row.requires_confirmation ||
      action==='start-checked-run' && row.run_action==='more'));
   if(!target || action==='delete' && (!flow.nativeId || !flow.receipt?.planId ||
@@ -412,7 +449,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   if (flow.receipt && !flow.receipt.ok) {
    stopStep(turn, flow.receipt.message || 'Bactologix could not finish that action.'); return;
   }
-  const after = controls.capture(), before = flow.captured, step = flow.step;
+  const after = controls.capture({includeObservations:false}), before = flow.captured, step = flow.step;
   const control = before.controls.find(item => item.id === step.id);
   const live = after.controls.find(item => item.kind === control.kind && item.label === control.label && item.target === control.target);
   const toast = activity?.();

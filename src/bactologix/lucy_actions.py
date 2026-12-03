@@ -38,18 +38,56 @@ def handle(store, payload, make_drafts):
         context = payload['context']
     if not isinstance(context, dict):
         raise ValueError('Invalid conversation context.')
+    # Visible readings belong to this local turn. A model-mediated request can
+    # still use the existing native-control snapshot without receiving these rows.
+    observations = None
+    raw_snapshot = payload.get('snapshot')
+    if isinstance(raw_snapshot, dict) and 'observations' in raw_snapshot:
+        snapshot = dict(raw_snapshot)
+        observations = snapshot.pop('observations')
+        payload = {**payload, 'snapshot': snapshot}
     identity = [message, context]
     if 'aware_origin' in payload:
         identity.append(payload['aware_origin'])
     encoded = json.dumps(identity, sort_keys=True, allow_nan=False).encode()
     if len(encoded) > 140000:
         raise ValueError('The conversation context is too large. Start a new selection.')
+    if not payload.get('history') and not payload.get('guided') and payload.get('report_op') in (None, 'ask'):
+        from . import lucy_catalog
+        metadata = lucy_catalog.reading_help(message, context)
+        if metadata is not None:
+            routed('catalogue', metadata)
+            return {'lucy_reply': {'text': metadata['text'], 'reading_catalogue': True,
+                                   'catalogue_page': metadata['context'].get('catalogue_page')}, 'keep_modal': True}
     if 'aware_origin' in payload or 'report_op' in payload:
         from . import lucy_aware, lucy_tasks
         payload, answer = lucy_aware.prepare(store, payload, lucy_tasks.awareness())
         if answer is not None:
             return {'lucy_reply': answer, 'keep_modal': True}
         context = payload['context']
+    if (observations is not None and store.channel == 'dev' and not payload.get('history')
+            and not payload.get('report_op') and not payload.get('guided')):
+        from . import lucy_screen_read
+        snapshot = payload.get('snapshot') or {}
+        origin = snapshot.get('aware_origin') or {'page': snapshot.get('page_id'), 'dialog': snapshot.get('dialog_kind')}
+        text = lucy_screen_read.answer(message, observations, origin, visible_text=snapshot.get('text'))
+        if text is not None:
+            routed('screen_observation', {'text': text})
+            return {'lucy_reply': {'text': text, 'context': context, 'screen_observation': True}, 'keep_modal': True}
+    if (getattr(store, 'channel', None) == 'dev' and not payload.get('history') and not payload.get('report_op')
+            and not payload.get('guided')):
+        from . import lucy_sample_scan, lucy_sample_registration
+        conversation_id = payload.get('conversation_id')
+        scan = lucy_sample_scan.answer(store, message, context, conversation_id=conversation_id,
+                                      pending_review=bool(payload.get('plan_id')))
+        if scan is None and context.get('sample_scan') and not payload.get('plan_id'):
+            scan = lucy_sample_registration.answer(store, message, context, conversation_id=conversation_id)
+        if scan is not None:
+            routed('sample_scan', scan)
+            return {'lucy_reply': scan, 'keep_modal': True}
+    if 'sample_scan' in context:
+        context = {k:v for k,v in context.items() if k != 'sample_scan'}
+        payload = {**payload, 'context': context}
     if payload.get('plan_mode') is True:
         from .lucy_plan_review import handle as review
         return {'lucy_reply': review(store, payload), 'keep_modal': True}

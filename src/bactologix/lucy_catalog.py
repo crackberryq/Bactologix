@@ -26,6 +26,7 @@ GROUPS = {
 TYPE_NAMES = {
     'commands': ('conversational commands', 'chat commands', 'commands', 'command'),
     'features': ('feature guides', 'guides', 'guide', 'features'),
+    'readings': ('screen readings', 'readings', 'visible readings', 'screen observations'),
     'ui_actions': ('native controls', 'ui controls', 'native ui actions', 'ui actions', 'controls', 'buttons'),
     'backend_commands': ('backend commands', 'backend requests', 'backend operations', 'backend'),
     'ui_fields': ('form fields', 'native fields', 'fields'),
@@ -66,6 +67,10 @@ def features():
     return _read('lucy_features.json')['features']
 
 
+def readings():
+    return _read('lucy_screen_readings.json')['readings']
+
+
 def inventory():
     return _read('lucy_native_inventory.json')
 
@@ -92,19 +97,22 @@ def coverage():
         by_type[row['type']][row['coverage']] += 1
         by_kind[row['coverage']] += 1
     return {
-        'types': {'commands': len(commands()), 'features': len(features()),
+        'types': {'commands': len(commands()), 'features': len(features()), 'readings': len(readings()),
                   **{group: len(inventory()[group]) for group in GROUPS}},
         'commands_with_handler_and_test_references': sum(bool(c.get('source') and c.get('tests')) for c in commands()),
         'model_routes': len(_by_route()),
         'native_entries_by_evidence': dict(sorted(by_kind.items())),
         'native_evidence_by_type': {group: dict(sorted(counts.items())) for group, counts in by_type.items()},
         'evidence_labels': COVERAGE_LABELS,
+        'screen_readings_by_access': dict(sorted(Counter(r['access'] for r in readings()).items())),
     }
 
 
 def export():
     return {'schema_version': 1, 'app_version': __version__, 'commands': commands(),
-            'features': features(), 'native_inventory': inventory(),
+            'features': features(), 'screen_readings': readings(),
+            'screen_reading_access_modes': _read('lucy_screen_readings.json')['access_modes'],
+            'native_inventory': inventory(),
             'native_catalogue': native_catalogue(), 'coverage_summary': coverage()}
 
 
@@ -121,6 +129,7 @@ def _keywords(query):
 def _index():
     rows = {row['id']: ('Lucy command', row) for row in commands()}
     rows.update({row['id']: ('Feature guide', row) for row in features()})
+    rows.update({row['id']: ('Screen reading', row) for row in readings()})
     for identifier, row in native_catalogue().items():
         rows[identifier] = (GROUPS[row['type']][1], row)
     return rows
@@ -178,7 +187,7 @@ def browse(group='', area=''):
     area = area.strip().casefold()
     return [identifier for identifier, (kind, row) in _index().items()
             if (not group or group == row.get('type') or
-                (group == 'commands' and kind == 'Lucy command') or (group == 'features' and kind == 'Feature guide'))
+                (group == 'commands' and kind == 'Lucy command') or (group == 'features' and kind == 'Feature guide') or (group == 'readings' and kind == 'Screen reading'))
             and (not area or any(d.casefold() == area for d in _domains(row)))]
 
 
@@ -269,6 +278,9 @@ def coverage_text():
              f"{data['model_routes']} are registered model routes. {counts['features']} guides describe workflows.",
              "Native inventory by type"]
     lines.extend(f"{TYPE_NAMES[group][0].capitalize()} · {counts[group]}" for group in GROUPS)
+    lines.append(f"Screen reading families · {counts['readings']}")
+    for access, count in data['screen_readings_by_access'].items():
+        lines.append(f"{_read('lucy_screen_readings.json')['access_modes'][access]} · {count}")
     lines.append("Evidence for native entries")
     lines.extend(f"{COVERAGE_LABELS.get(key, key)} · {count}"
                  for key, count in data['native_entries_by_evidence'].items())
@@ -280,9 +292,9 @@ def overview():
     counts = coverage()['types']
     return (f'Lucy command catalogue · Bactologix {__version__}\n'
             f'{counts["commands"]} conversational commands, {counts["features"]} feature guides, '
-            f'{counts["ui_actions"]} native UI actions and {counts["backend_commands"]} backend commands.\n'
+            f'{counts["readings"]} screen reading families, {counts["ui_actions"]} native UI actions and {counts["backend_commands"]} backend commands.\n'
             + 'Areas: ' + ', '.join(areas()) + '.\n'
-            'Try “List catalogue commands”, “List native controls in Storage”, “Show catalogue coverage”, '
+            'Try “List catalogue commands”, “List screen readings in Runs”, “List native controls in Storage”, “Show catalogue coverage”, '
             '“Search the catalogue for drafts”, or “How do I check my environments?”.')
 
 
@@ -303,6 +315,11 @@ def describe(identifier):
         lines.append('Source: ' + row['source'])
         lines.append('Test references: ' + ', '.join(row['tests']))
         lines.append('Model route: ' + (row['route'] or 'Handled by the conversation or current native control.'))
+    elif kind == 'Screen reading':
+        access = _read('lucy_screen_readings.json')['access_modes'][row['access']]
+        lines.extend([row['description'], f"Read access: {access}", f"Visible when: {row['scope']}",
+                      'Workspace views: ' + ', '.join(row['views']),
+                      'Renderer: ' + ', '.join(row['sources'])])
     elif kind == 'Feature guide':
         lines.extend([row['description'], *row['context'], row['effects'], row['confirmation'], row['verification'],
                       'These actions use the controls available for the selected item in the native workspace.',
@@ -419,6 +436,25 @@ def _browse_request(text):
     return group, ''
 
 
+def reading_help(message, context):
+    """Recognize explicit reading catalogue requests ahead of either conversation mode."""
+    text = re.sub(r'^(?:please |lucy[, ]+)', '', message.strip().strip('.!?'), flags=re.I)
+    cursor = context.get('catalogue_page')
+    if re.fullmatch(r'(?:show )?(?:more|next) (?:commands|entries|pages|results|readings)', text, re.I):
+        if isinstance(cursor, dict) and cursor.get('group') == 'readings':
+            return chat(text, context)
+        if text.casefold().endswith('readings'):
+            return {'text': 'There are no further screen readings in this list. Ask “List screen readings”.', 'context': context}
+        return None
+    if not re.search(r'\breadings?\b', text, re.I):
+        return None
+    group_area = _browse_request(text)
+    detail = re.fullmatch(r'(?:explain|describe|help (?:me )?with) (?:the )?command [`"]?reading:[\w-]+[`"]?', text, re.I)
+    if detail or (group_area and group_area[0] == 'readings'):
+        return chat(text, context)
+    return None
+
+
 def chat(message, context):
     """Read-only help remains available with Ollama offline, during a draft conversation."""
     text = re.sub(r'^(?:please |lucy[, ]+)', '', message.strip().strip('.!?'), flags=re.I)
@@ -439,7 +475,7 @@ def chat(message, context):
         return {'text': describe(detail[1].casefold()), 'context': context}
     find = re.fullmatch(r'(?:search|find in|look (?:in|through)) (?:the |your )?(?:command )?catalog(?:ue)?(?: for)? (.{1,200})', text, re.I)
     group_area = _browse_request(text) if not find else None
-    next_page = re.fullmatch(r'(?:show )?(?:more|next) (?:commands|controls|entries|fields|pages|results)', text, re.I)
+    next_page = re.fullmatch(r'(?:show )?(?:more|next) (?:commands|controls|entries|fields|pages|results|readings)', text, re.I)
     if not (find or group_area or next_page):
         guidance = _how_to(text)
         return {'text': guidance, 'context': context} if guidance else None

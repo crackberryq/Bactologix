@@ -9,6 +9,7 @@ from subprocess import SubprocessError
 from . import hardware, micp_handoff, run_config
 from .runs import basis_annotation_problem, check_inputs, check_run_files, create_run, dry_run_current, run_status, validate_launch
 from .store import identifier, now
+from .storage_guard import mutation
 
 
 @contextmanager
@@ -187,6 +188,7 @@ def revision_signature(plan):
     return hashlib.sha256(encoded).hexdigest()
 
 
+@mutation
 def save_inputs(store, isolates, steps, pilot, *, configs=None, folders=None, sid=None, revision=None, receipt=None):
     _choices(isolates)
     if (not isinstance(steps, list) or not steps or any(not isinstance(t, str) or t not in TOOLS for t in steps)

@@ -532,6 +532,38 @@
         "ask about the open report",
         "current screen in lucy"
       ]
+    },
+    {
+      "id": "feature:genescope-database-builds",
+      "title": "Review and delete one GeneScope reference build",
+      "domain": "Databases & models",
+      "description": "Review saved builds and delete a specific completed GeneScope reference package by its unique build ID.",
+      "context": [
+        "Open Pipelines & databases, choose Databases & models and select GeneScope. The Built databases list shows the build ID and database location for each package.",
+        "Builds made from the same JSON specification can share a name and version. Compare their unique IDs and creation times. The default package is marked Selected for future drafts."
+      ],
+      "effects": "Delete build opens a permanent cleanup preview for the selected build and its owned files. The workspace checks whether the package is still in use.",
+      "confirmation": "Read the exact ID, dependency checks and removal paths. Follow the native cleanup acknowledgement and confirmation to authorize deletion.",
+      "verification": "Review the cleanup job receipt and the remaining entries in Built databases.",
+      "native_refs": [
+        "page:install",
+        "ui:review-reference-build-delete",
+        "ui:execute-cleanup",
+        "backend:preview_storage_cleanup",
+        "backend:execute_storage_cleanup",
+        "ui:select-built-reference"
+      ],
+      "examples": [
+        "Where can I delete one of two GeneScope builds made from the same JSON?",
+        "How do I remove a duplicate GeneScope reference database build?"
+      ],
+      "topics": [
+        "genescope database builds",
+        "genescope reference builds",
+        "duplicate genescope reference",
+        "delete a genescope build",
+        "delete a duplicate genescope build"
+      ]
     }
   ]
 }

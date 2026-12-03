@@ -3,12 +3,12 @@ message: Please cite Bactologix and the pipelines, tools and databases used.
 type: software
 license: MIT
 title: Bactologix
-version: 0.1.0a174.dev1
-date-released: 2026-12-02
+version: 0.1.0a175.dev1
+date-released: 2026-12-03
 repository-code: https://github.com/crackberryq/Bactologix
 authors:
 - family-names: Goldstein
   given-names: Jimi
   affiliation: Human Link
   orcid: https://orcid.org/0000-0002-7829-0090
-url: https://github.com/crackberryq/Bactologix/releases/tag/dev-v0.1.0a174.dev1
+url: https://github.com/crackberryq/Bactologix/releases/tag/dev-v0.1.0a175.dev1

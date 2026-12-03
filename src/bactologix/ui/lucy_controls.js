@@ -1,5 +1,22 @@
 // Bind Lucy to native Bactologix controls. The model never supplies DOM selectors or event code.
-function createLucyControls(root, getLocation, getActionRevision, savedDraftLink, runContext) {
+function lucyPrivateObservation(value) {
+ return /(?:[A-Z]:[\\/]|\\\\|(?:^|[\s(])(?:~?|\.{1,2})\/[\w.]|https?:\/\/|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:bearer\s+\S|sk-[\w-]+|gh[pousr]_\w+|api[ _-]?key|password|passwd|passphrase|credentials?|secret|token|private[ _-]?key)\b)/i.test(value);
+}
+
+// Section titles owned by the workspace. Other headings can be record labels, paths or pasted content.
+const lucyObservationHeadings=new Set([
+ 'Recent runs','Needs your attention','Pipeline setup','Storage','Registered samples','Isolate exports',
+ 'Recorded sample history','Isolates and inputs','Pipeline order','Step settings','Review sequence',
+ 'Recent workstation checks','Prepare your tools','Registered installations and runners','Versions and compatibility',
+ 'GPU & CUDA','This computer','Default compute resources','Database Builder','Find installed databases',
+ 'Full saved configurations','Run checks','Run activity','Data flow for this run','Results by run','Results & downloads',
+ 'Reports','Run-specific Methods','Reference coverage','Job history','Active jobs','Job recovery','Workspace storage stop',
+ 'Job progress','Observed activity','System memory','Free disk space','Job measurements','Measurement timing',
+ 'Storage capacity','Workflow locks to review','Reclaim disk space','Built databases','Latest saved measurement',
+ 'Bactologix application','Local environment manager','Desktop alerts','Results delivery','Saved items','Technical details',
+]);
+
+function createLucyControls(root, getLocation, getActionRevision, savedDraftLink, runContext, getPage) {
  const state = root._lucyControlsState ||= {captures:new Map(), approvals:new Map(), serial:0};
  const doc = root.ownerDocument;
  const literalUserInput=Symbol('direct human input');
@@ -170,7 +187,102 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   if (map.size>=max) map.delete(map.keys().next().value);
   map.set(key,value);
  }
- function capture() {
+ function observations(area,page,dialog,start,limit) {
+  const facts=[],headings=[],excerpts=[],result={page,dialog,facts,headings,excerpts,truncated:false};
+  if(dialog==='report')return result; // Report content belongs to the explicit report reader.
+  const content=dialog?area:area.querySelector('#main')||area;
+  const privateParts='input,select,textarea,[contenteditable],.path-cell,iframe,object,embed,pre,code,[aria-hidden="true"],[hidden],[inert]';
+  function shown(node){
+   if(!node||!visible(node)||node.closest(privateParts)||node.querySelector(privateParts))return '';
+   const value=clean(node.innerText,201);
+   return value.length>200||lucyPrivateObservation(value)?'':value;
+  }
+  function add(section,label,value){
+   if(!label||!value||[section,label,value].some(lucyPrivateObservation))return;
+   if(facts.length>=40){result.truncated=true;return;}
+   facts.push({section,label,value});
+  }
+  function sectionFor(node){
+   const section=node.closest('section,article.card');
+   return section?.getAttribute('aria-label')||shown(section?.querySelector('h2,h3'))||'';
+  }
+  for(const node of content.querySelectorAll('h1,h2,h3')){
+   const heading=shown(node);
+   if(lucyObservationHeadings.has(heading)&&!headings.includes(heading))headings.push(heading);
+   if(headings.length===8)break;
+  }
+  if(!dialog){
+   for(const node of content.querySelectorAll('.page-heading .subtitle,.card-head > div > p,.empty > p')){
+    const excerpt=shown(node);
+    if(excerpt&&!excerpts.includes(excerpt))excerpts.push(excerpt);
+    if(excerpts.length===5)break;
+   }
+  }
+  for(const node of content.querySelectorAll('.home-summary > span')){
+   const match=/^(\d+) (samples|active jobs|runs need attention)$/.exec(shown(node));
+   if(match)add('Workspace summary',match[2],match[1]);
+  }
+  for(const build of content.querySelectorAll('article.reference-build')){
+   const title=shown(build.querySelector('h3')),id=shown(build.querySelector('.reference-build-id'));
+   const status=Array.from(build.querySelectorAll(':scope > .pill')).map(shown).filter(Boolean).join(' · ');
+   if(title&&id)add('Built databases',title+' · '+id,status);
+   if(result.truncated)break;
+  }
+  if(dialog==='usage'){
+   for(const chart of content.querySelectorAll('.usage-charts > .usage-chart')){
+    const label=shown(chart.querySelector('h3'));
+    if(!['CPU use (%)','Sampled RAM (MiB)','Download rate','Upload rate'].includes(label))continue;
+    const image=chart.querySelector('svg[role="img"]');
+    const description=image?.getAttribute('aria-label')||'';
+    const prefix=label+' over elapsed job time; peak ';
+    const displayed=image&&!image.closest('[hidden],[aria-hidden="true"]')&&image.getClientRects().length&&
+     (image.checkVisibility?image.checkVisibility({visibilityProperty:true}):getComputedStyle(image).visibility==='visible');
+    if(displayed&&description.startsWith(prefix)){
+     const peak=description.slice(prefix.length);
+     add('Job resource charts',label,['Peak '+peak+'.',shown(chart.querySelector('small'))].filter(Boolean).join(' '));
+    }else if(shown(chart.querySelector('p'))==='No usable measurements recorded.'){
+     add('Job resource charts',label,'No usable measurements recorded.');
+    }
+   }
+  }
+  const components='.hardware-stats > article,.usage-capacity-grid > div,.usage-facts > div,.review-stats > div,.isolate-facts > div,.stats-grid > .stat';
+  for(const node of content.querySelectorAll(components)){
+   if(!visible(node))continue;
+   const label=shown(node.querySelector(':scope > span,:scope > small,:scope > .stat-label'));
+   const value=shown(node.querySelector(':scope > strong,:scope > .stat-value'));
+   add(sectionFor(node),label,value);
+  }
+  // Measurement labels retain the UI's live/historical distinction and job identity.
+  for(const node of content.querySelectorAll('.job-progress[data-job-progress] .usage-inline > span')){
+   const label=clean(node.firstChild?.nodeType===3?node.firstChild.textContent:'',80);
+   const job=node.closest('[data-job-progress]').dataset.jobProgress;
+   add('Job '+job,label,shown(node.querySelector(':scope > strong')));
+  }
+  const phase=content.querySelector('.usage-phase > strong');
+  if(phase)add('Monitoring cycle','Observed activity',shown(phase));
+  for(const node of content.querySelectorAll('.result-status-card[aria-label]')){
+   add('Results',node.getAttribute('aria-label'),shown(node.querySelector('h3')));
+  }
+  // These tables also contain paths and actions. Only read the explicitly named display cells.
+  for(const row of content.querySelectorAll('.home-runs tr[data-home-run],.registered-samples tr[data-sample-row]')){
+   if(!visible(row))continue;
+   const cells=row.cells;
+   if(row.hasAttribute('data-home-run')){
+    const subject=shown(cells[0]?.querySelector('.sample-name'));
+    if(subject)add('Recent runs',subject+' · '+row.dataset.homeRun,shown(cells[2]));
+   }else{
+    const subject=shown(cells[0]?.querySelector('strong'));
+    if(subject)add('Registered samples',subject,shown(cells[1]));
+   }
+   if(result.truncated)break;
+  }
+  if(page==='runs'&&!dialog){
+   const runs=lucyRunsObservation(area,start,limit);
+   if(runs)result.runs=runs;
+  }
+  return result;
+ }
+ function capture({includeObservations=true,runStart=1,runLimit=30}={}) {
   const area=scope(), snapshot=String(++state.serial);
   if (!area) return {snapshot,surface:'',location:'Workspace unavailable',text:'',controls:[]};
   const rows=entries(area), controls=[], bindings=new Map();
@@ -180,8 +292,10 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   }
   const location=title(area), screen=surface(area);
   boundedSet(state.captures,snapshot,{screen,bindings},12);
-  return {snapshot,surface:screen,...(runContext?.()||{}),location,dialog_kind:area.dataset.modalKind||'',
-          page_id:root.querySelector('.nav-item[aria-current="page"]')?.dataset.nav||'',text:readable(area),controls};
+  const pageId=root.querySelector('.nav-item[aria-current="page"]')?.dataset.nav||'',dialog=area.dataset.modalKind||'';
+  return {snapshot,surface:screen,...(runContext?.()||{}),location,dialog_kind:dialog,page_id:pageId,
+          ...(includeObservations?{observations:observations(area,getPage?.()||pageId,dialog,runStart,runLimit)}:{}),
+          text:readable(area),controls};
  }
  function revisionOf(node){
   const owner=node.closest('[data-revision],[data-signature],[data-generation]');
@@ -306,4 +420,53 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
  }
  function apply(proposal,captured,confirmation){return applyBound(proposal,captured,confirmation,null);}
  return {capture,apply,humanInput};
+}
+
+// The Runs list renders filtered rows, while its tab badges count all runs in each tab.
+function lucyRunsObservation(area, start = 1, limit = 30) {
+ start = Number.isSafeInteger(start) && start > 0 ? start : 1;
+ limit = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 30) : 30;
+ const list = area.querySelector('.saved-runs');
+ if (!list || list.closest('[hidden],[inert],[aria-hidden="true"]') || !list.getClientRects().length) return null;
+ const tabs = list.querySelector('.run-list-toolbar .tabs');
+ const tab = tabs?.querySelector('[data-action="run-list"].active')?.dataset.id;
+ if (tab !== 'current' && tab !== 'archived') return null;
+ function shownValue(raw) {
+  const value = (raw || '').trim();
+  return lucyPrivateObservation(value) ? '[value omitted]' : value.slice(0, 240);
+ }
+ const text = node => shownValue(node?.innerText);
+ function tabCount(id) {
+  const value = text(tabs.querySelector('[data-action="run-list"][data-id="'+id+'"] span'));
+  return /^\d+$/.test(value) ? Number(value) : null;
+ }
+ const current = tabCount('current'), archived = tabCount('archived');
+ if (current === null || archived === null) return null;
+ function appliedChoice(id) {
+  const field = list.querySelector('#'+id);
+  return field && field.value !== 'all' ? text(field.selectedOptions[0]) : '';
+ }
+ const filters = {
+  search: shownValue(list.querySelector('#run-search')?.value),
+  pipeline: appliedChoice('run-filter-tool'), status: appliedChoice('run-filter-status'),
+  sample: text(list.querySelector('.filter-context strong'))
+ };
+ const counts = new Map(), rows = [];
+ let shown = 0;
+ for (const row of list.querySelectorAll('tbody > tr[data-run-row]')) {
+  if (row.hidden || !row.getClientRects().length) continue;
+  shown++;
+  const status = text(row.querySelector('[data-run-execution]'));
+  if (status) counts.set(status, (counts.get(status) || 0) + 1);
+  if (shown < start || rows.length === limit) continue;
+  const progress = row.querySelector('.run-progress-label');
+  rows.push({
+   id: text(row.querySelector('.run-identity')), label: text(row.querySelector('.sample-name')),
+   sample: text(row.querySelector('[data-run-sample]')), pipeline: text(row.querySelector('[data-run-pipeline]')),
+   status, progress: [text(progress?.querySelector('strong')), text(progress?.querySelector('span'))].filter(Boolean).join(' · '),
+   assessment: text(row.querySelector('[data-run-assessment]')),
+   kraken: text(row.querySelector('[data-run-kraken]')), polishing: text(row.querySelector('[data-run-polishing]'))
+  });
+ }
+ return {tab, current, archived, shown, start, filters, statuses: Object.fromEntries(counts), rows, truncated: shown > rows.length};
 }

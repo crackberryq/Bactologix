@@ -100,7 +100,8 @@
       "confirmation": "No confirmation required.",
       "verification": "Checks the new surface for the Add a sample title and its native input fields.",
       "examples": [
-        "Add a sample"
+        "Add a sample",
+        "Add samples from a folder"
       ],
       "tests": [
         "tests/test_lucy_sample_inventory.py::test_sample_registration_navigates_and_stops_at_form"
@@ -186,7 +187,7 @@
     {
       "id": "scan_isolates",
       "title": "Scan an isolate input folder",
-      "description": "List eligible isolate subfolders under a local input root and keep their displayed order.",
+      "description": "Search an explicitly named Windows drive, Windows folder or Linux folder for candidate isolate directories. Display the numbered choices and let the user review one for registration.",
       "domain": "Samples",
       "operation": "read",
       "route": null,
@@ -204,13 +205,19 @@
       ],
       "effects": "Reads folder names and records the scan in the chat. A scan does not register samples.",
       "confirmation": "Lucy asks for the folder path when it is missing.",
-      "verification": "Uses the current directory listing and rejects an incomplete scan.",
+      "verification": "Lists eligible immediate isolate folders under the named location. A listed folder is a candidate for registration. The user selects the candidate and confirms registration separately.",
       "examples": [
-        "Scan /data/reads"
+        "Scan /data/reads",
+        "Search drive D for samples",
+        "Add samples from D:\\Sequencing\\Inputs"
       ],
       "tests": [
         "tests/test_isolate_assistant.py::test_scan_match_and_open",
-        "tests/test_lucy_dialogue.py::test_scanned_folder_and_registered_list_are_distinct"
+        "tests/test_lucy_dialogue.py::test_scanned_folder_and_registered_list_are_distinct",
+        "tests/test_browser_lucy_connection.py::test_lucy_scans_explicit_folder_and_registers_only_reviewed_choice",
+        "tests/test_lucy_sample_scan.py::test_explicit_location_discovery_is_local_and_preserves_registration",
+        "tests/test_lucy_sample_scan.py::test_windows_drive_and_spaced_paths",
+        "tests/test_lucy_sample_scan.py::test_explicit_location_discovery_is_local_and_preserves_registration"
       ]
     },
     {
@@ -1002,7 +1009,7 @@
     {
       "id": "read_view",
       "title": "Read visible screen content",
-      "description": "Read relevant visible text from the active screen, report, run status or log.",
+      "description": "Read the active screen. On Runs, report how many rows match the active filters and what execution status and progress each displayed row shows. On supported monitoring cards, read the displayed labels and values.",
       "domain": "Workspace",
       "operation": "read",
       "route": null,
@@ -1016,17 +1023,23 @@
         }
       ],
       "context": [
-        "Current visible view matches the requested information."
+        "The current screen or dialog and its active selection and filters.",
+        "Run-list observations apply to the displayed Current or Archived tab."
       ],
       "effects": "Read only.",
       "confirmation": "No confirmation required.",
-      "verification": "Quotes captured app text only when the page or named source matches.",
+      "verification": "Keep counts scoped to the current view. Use the status and progress labels shown for each run. Identify partial lists, missing readings and stale observations when the screen marks them.",
       "examples": [
         "Read this page",
-        "Summarize this log"
+        "Summarize this log",
+        "How many runs are shown here and what stage is each at?",
+        "What does the resource monitor show on this screen?"
       ],
       "tests": [
-        "tests/test_lucy_view_answer.py::test_read_log_quotes_actual_text_and_requires_a_matching_view"
+        "tests/test_lucy_view_answer.py::test_read_log_quotes_actual_text_and_requires_a_matching_view",
+        "tests/test_browser_lucy_connection.py::test_lucy_reads_filtered_runs_as_displayed",
+        "tests/test_browser_lucy_connection.py::test_lucy_reads_resource_values_from_open_monitor",
+        "tests/test_lucy_screen_read.py::test_filtered_runs_count_and_each_status"
       ]
     },
     {

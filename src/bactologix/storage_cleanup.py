@@ -103,7 +103,7 @@ def _records(store):
             "SELECT * FROM items WHERE kind NOT IN ('storage_cleanup_plans','factory_reset_plans')")]
 
 
-def _other_workspaces(store):
+def _other_workspaces(store, *, include_sequences=False):
     """Read known neighbouring/default workspaces without initializing or writing them."""
     from platformdirs import user_data_dir
     homes = {Path(user_data_dir(name)) for name in ('bactologix', 'bactologix-dev')}
@@ -140,7 +140,8 @@ def _other_workspaces(store):
         try:
             db = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=2)
             try:
-                rows = db.execute("SELECT kind,id,body FROM items WHERE kind IN ('samples','runs','installs','configs','database_locations','database_downloads','database_builds','reference_packages')").fetchall()
+                rows = db.execute("SELECT kind,id,body FROM items WHERE kind IN ('samples','runs','installs','configs','database_locations','database_downloads','database_builds','reference_packages') OR (? AND kind='sequences')",
+                                  (int(include_sequences),)).fetchall()
                 records.extend((str(home), k, key, json.loads(body)) for k, key, body in rows)
             finally:
                 db.close()
@@ -293,16 +294,24 @@ def _base_candidates(store, selected, *, display_only=False, failed_only=False):
     return rows
 
 
-def _candidates(store, selected=(), own_job=None, *, display_only=False, failed_only=False):
-    rows = _base_candidates(store, selected, display_only=display_only, failed_only=failed_only)
+def _candidates(store, selected=(), own_job=None, *, display_only=False, failed_only=False, checkpoint=None):
     chosen = {(t['kind'], t['id']) for t in selected}
+    reference_ids = [key for kind, key in chosen if kind == 'reference_build']
+    if reference_ids:
+        if len(chosen) != 1 or failed_only:
+            raise ValueError('Review one completed GeneScope reference build at a time.')
+        from .database_builder import cleanup_candidate
+        rows = [cleanup_candidate(store, reference_ids[0])]
+    else:
+        rows = _base_candidates(store, selected, display_only=display_only, failed_only=failed_only)
     deleted_records = {(r['kind'], r['id']) for row in rows if (row['kind'], row['id']) in chosen
                        for r in row.get('record_deletions', [])}
     dependencies = [(str(store.home), k, key, body) for k, key, body in _records(store)
-                    if k in {'samples', 'runs', 'installs', 'configs', 'database_locations', 'database_downloads', 'database_builds', 'reference_packages'}]
-    others, checked, errors = _other_workspaces(store)
+                    if k in {'samples', 'runs', 'installs', 'configs', 'database_locations', 'database_downloads', 'database_builds', 'reference_packages'} or reference_ids and k == 'sequences']
+    others, checked, errors = _other_workspaces(store, include_sequences=True) if reference_ids else _other_workspaces(store)
     dependencies.extend(others)
     inspected = []
+    retained_packages = set()
     for home, kind, key, body in dependencies:
         if kind == 'runs' and not (home == str(store.home) and ('runs', key) in deleted_records):
             manifest = Path(body.get('folder', '')) / 'variant.json'
@@ -324,7 +333,7 @@ def _candidates(store, selected=(), own_job=None, *, display_only=False, failed_
                 body['request'] = {k: v for k, v in body['request'].items() if k != 'parent'}
         deleting = home == str(store.home) and (kind, key) in deleted_records
         if deleting:
-            if not failed_only or not isinstance(body, dict):
+            if not (failed_only or reference_ids and kind == 'database_builds') or not isinstance(body, dict):
                 continue
             # The original inputs remain protected when their run/build registration goes away.
             body = {k: body[k] for k in ('sample', 'inputs', 'input_sha256') if k in body}
@@ -342,10 +351,23 @@ def _candidates(store, selected=(), own_job=None, *, display_only=False, failed_
                     from .runs import parse_config
                     body = parse_config(body)
                 refs = list(_paths(body))
+            if reference_ids and not deleting:
+                from .database_builder import retained_reference_path
+                package = retained_reference_path(kind, key, body)
+                if package is not None:
+                    refs.append(package)
+                    retained_packages.add(package)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError, yaml.YAMLError):
             errors.append('A retained configuration cannot be inspected: ' + kind + ' ' + key + ' in ' + home)
             refs = []
         inspected.append((home, kind, key, refs))
+    if retained_packages and rows[0]['paths']:
+        from .factory_reset import _alias_targets
+        try:
+            aliases = _alias_targets(retained_packages, budget=_scan_budget(checkpoint=checkpoint))
+            inspected.append((str(store.home), 'retained reference package', '(linked contents)', aliases))
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors.append('Cannot verify files linked by retained reference packages: ' + str(exc))
     dependencies = inspected
     busy = [j for j in store.jobs() if j['status'] in {'queued', 'running'} and j['id'] != own_job]
     unfinished = [r for r in store.all(_RECEIPTS) if r.get('status') != 'completed']
@@ -390,7 +412,10 @@ def _candidates(store, selected=(), own_job=None, *, display_only=False, failed_
                     continue
                 referenced = any(_inside(p, target) or _inside(target, p) for p in refs)
                 if referenced:
-                    row['blocked'].append('Referenced by ' + kind + ' ' + key + (' in ' + home if home != str(store.home) else ''))
+                    reason = 'Referenced by ' + kind + ' ' + key + (' in ' + home if home != str(store.home) else '')
+                    if reference_ids and kind in {'configs', 'database_locations'} and key == 'micpscope':
+                        reason += '. Select a different reference for future GeneScope drafts before deleting this build.'
+                    row['blocked'].append(reason)
                     dependency = any(d.get('kind') == 'installation' and d.get('id') == key for d in row.get('depends_on', []) if isinstance(d, dict))
                     if home != str(store.home) or kind != 'installs' or not dependency:
                         hard_blocked = True
@@ -629,7 +654,7 @@ def _recovery_paths(receipt):
 
 def _build(store, targets, own_job=None, *, checkpoint=None, failed_only=False):
     targets = _normalize(targets, failed_only=failed_only)
-    candidates, checked = _candidates(store, targets, own_job, failed_only=failed_only)
+    candidates, checked = _candidates(store, targets, own_job, failed_only=failed_only, checkpoint=checkpoint)
     indexed = {(r['kind'], r['id']): r for r in candidates}
     selected, blocked = [], []
     for target in targets:

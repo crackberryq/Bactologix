@@ -1023,3 +1023,7 @@ td{padding:18px 20px;line-height:1.55}
 #lucy-root #lucy-origin-label{display:block;margin-top:3px;font-size:13px;line-height:1.3;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #lucy-report-tools label{display:block;margin:0 0 5px;font-size:13px}
 #lucy-report-choice{box-sizing:border-box;width:100%;min-width:0;margin-bottom:8px}
+
+.reference-build + .reference-build { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.reference-build h3 { margin-bottom: .25rem; }
+.reference-build p { margin: .45rem 0; overflow-wrap: anywhere; }

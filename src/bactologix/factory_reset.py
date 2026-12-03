@@ -118,7 +118,7 @@ def _alias_targets(paths, *, budget=None):
     return found
 
 
-def _managed_database(store, kind, row, jobs):
+def _managed_database(store, kind, row, jobs, *, legacy_build=False):
     """Require a recorded app-created destination and its matching submitted job."""
     try:
         key, destination = row['id'], Path(row['destination'])
@@ -146,8 +146,16 @@ def _managed_database(store, kind, row, jobs):
                     and all(row.get(k) == v for k, v in request.items())
                     and request['destination'] == str(destination)
                     and destination.parent == Path(request['parent']) and destination.name == expected)
-        app = row['application']
-        expected = store.home / 'resources/micpscope' / (app['id'] + '-' + app['version']) / key
+        packages = store.home / 'resources/micpscope'
+        if legacy_build and 'application' not in row and 'application' not in job['payload']:
+            # Historical Database Builder versions placed each reference ID directly below micpscope.
+            expected = packages / key
+        else:
+            app = row['application']
+            if legacy_build:
+                from .application_package import application
+                app = application({'schema_version':'2.0', 'application':app})
+            expected = packages / (app['id'] + '-' + app['version']) / key
         return (re.fullmatch(r'reference-[a-f0-9]{12}', key) is not None and destination == expected
                 and job['kind'] == 'database_build'
                 and all(row.get(k) == v for k, v in job['payload'].items())
