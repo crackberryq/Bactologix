@@ -22,7 +22,9 @@ def database(root):
     return root
 
 
-def test_handoff_creates_isolated_draft_with_exact_provenance(tmp_path):
+@pytest.mark.parametrize('manifest_source', [False, True], ids=['folder', 'read-manifest'])
+@pytest.mark.parametrize('wizard', [False, True], ids=['shortcut', 'regular-run'])
+def test_handoff_creates_isolated_draft_with_exact_provenance(tmp_path, manifest_source, wizard):
     store=Store(tmp_path/'app')
     source=tmp_path/'source';source.mkdir();(source/'envs').mkdir()
     (source/'MICPscope.smk').write_text('rule all:\n    input: []\n')
@@ -40,11 +42,26 @@ def test_handoff_creates_isolated_draft_with_exact_provenance(tmp_path):
     (out/'work/final/assembly.final.fasta').write_text('>contig\nACGT\n')
     parent=dict(id='parent',tool='hybas',sample={'id':'demo','mode':'illumina_only'},output=str(out),
                 commit='a'*40,config='{}',completed='yes',label='Source',cores=1,memory_mb=2048)
+    if manifest_source:
+        parent['sample']['input_manifest'] = {'sample_id': 'demo', 'libraries': []}
+        parent['sample']['manifest_source'] = str(tmp_path / 'raw-reads.yaml')
     store.put('runs','parent',parent)
     with patch('bactologix.runs.check_run_files'), patch('bactologix.runs.dry_run_current',return_value=False), patch.dict(PIPELINES,{'micpscope':dict(PIPELINES['micpscope'],commit=sha)}):
-        child=create(store,'parent')
+        if wizard:
+            from bactologix.ui_backend import dispatch
+            with patch('bactologix.output_inputs.check_run_files'):
+                reply = dispatch(store, 'create_runs', {'tool': 'micpscope', 'source_run_ids': ['parent'],
+                                 'cores': 2, 'memory_mb': 4096, 'config': {'tool': 'micpscope',
+                                 'text': yaml.safe_dump({'reference_database': str(db), 'fixture': 'edited'})}})
+            child = store.get('runs', reply['open_run'])
+            assert child['cores'] == 2 and child['memory_mb'] == 4096
+            assert yaml.safe_load(child['config'])['fixture'] == 'edited'
+        else:
+            child=create(store,'parent')
     assert child['parent'] is None
     assert child['sample']['micp_handoff']['source_run']=='parent'
+    assert 'input_manifest' not in child['sample']
+    assert 'frozen_manifest' not in child
     assert len(child['inputs'])==3
     assert Path(child['output'],'annotation/demo.fna').resolve()==out/'work/final/assembly.final.fasta'
     assert yaml.safe_load(child['config'])['reference_database_sha256']==database_identity(db)

@@ -1,0 +1,462 @@
+{
+ "version": "0.1.0a177.dev1",
+ "files": {
+  "docs/lucy-command-catalogue.md": {
+   "older_checkout_sha256": "1f176ea98230fc8e18206e760804d56e6036275f1ef94d337ac65175dace657a",
+   "sections": [
+    {
+     "title": "Maintaining Lucy’s command catalogue",
+     "anchor": "maintaining-lucys-command-catalogue",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 3,
+     "text": "Use the catalogue to answer three different questions about Bactologix. What can a researcher ask Lucy to do? Which of those requests may a model propose? Which native controls and backend actions exist in this revision of the application? The last question includes operations that require a particular page, selection, installed pipeline, or workspace state."
+    },
+    {
+     "title": "Inspect the Streamlit workspace map",
+     "anchor": "inspect-the-streamlit-workspace-map",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 7,
+     "text": "Ask Lucy **“Show the screen map”**, **“Show screen map in Runs”**, **“Search the screen map for swap”**, or **“List screen map gaps”**. The screen map describes Bactologix's own Streamlit host and the custom component it renders. Use it to trace a visible label, displayed value, control, or conditional state back to its source. For the filtered rows and current values on your computer, ask a live question such as **“How many runs are shown here?”**."
+    },
+    {
+     "title": "Inspect the Streamlit workspace map",
+     "anchor": "inspect-the-streamlit-workspace-map",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 18,
+     "text": "A display-site record locates the expression or text produced by its renderer. One site can produce a row for every sample, run or job. A control record identifies its source and, where resolved, its action and availability conditions. An editor field record uses the key from the native configuration schema, such as **hybas.polish_mode**, so it can describe a field even when its element ID changes with row order. Browser scenarios record the state that was exercised and the observations checked there. An embedded report can offer its own interactions, and additional settings can arrive with an installed workflow or custom YAML. Use the map's unresolved entries and runtime families when testing these cases."
+    },
+    {
+     "title": "Inspect the Streamlit workspace map",
+     "anchor": "inspect-the-streamlit-workspace-map",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 20,
+     "text": "When changing a screen or a native editor, regenerate the screen map after the native inventory. Run **python scripts/generate_lucy_inventory.py**, then **python scripts/generate_lucy_screen_map.py** in the project environment. Each generator accepts **--check** to detect stale output. A new conversational action still needs a live reader or executor, an exact target where applicable, and a test of the outcome."
+    },
+    {
+     "title": "Connect a user request to a workspace action",
+     "anchor": "connect-a-user-request-to-a-workspace-action",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 26,
+     "text": "Each reviewed native view entry exposes its effect. Some controls also point to a dedicated planner tool. The relation tells the planner whether it can perform the same operation, only part of it, or a related goal. For example, the GeneScope **Delete build** button opens a preview. Its linked tool can carry one chosen build through review and queue the native cleanup. The full catalogue and portable knowledge export retain these distinctions."
+    },
+    {
+     "title": "Connect a user request to a workspace action",
+     "anchor": "connect-a-user-request-to-a-workspace-action",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 28,
+     "text": "| Request | Evidence to check | |---|---| | Show all reports | On a run-filtered Reports page, the run-specific restriction disappears. | | Read the Sample column of table 1 | The answer uses the rows currently visible under that column in the selected page or dialog. | | Hold job followed by its ID | After approval, the selected waiting job is held. The global queue pause and other jobs keep their own state. | | Archive or restore a run by ID | The saved run moves between Current and Archived. The review binds its identity and visibility, and the native operation keeps its files and reports. | | Queue a checked run and show its jobs | A later read can refer to the earlier queue step. Lucy looks up the actual job IDs returned by that step and reports their current states. |"
+    },
+    {
+     "title": "Connect a user request to a workspace action",
+     "anchor": "connect-a-user-request-to-a-workspace-action",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 35,
+     "text": "| Remove a duplicate GeneScope build | List the builds by identity. Review the chosen build, then enter **DELETE** followed by the exact build ID. The native eligibility checks run again and Lucy reports the cleanup job ID. | | Compare the GC content of two isolates | The plan reads two saved measurements, cites their sources, and returns the difference in percentage points. Missing evidence stops the comparison. | When a UI change invalidates the recorded browser evidence, run **python scripts/generate_lucy_screen_map.py --source-only** for the local verification build. Replay the screen scenarios, then regenerate the final map and run **--check** with the recorded evidence."
+    },
+    {
+     "title": "Connect a user request to a workspace action",
+     "anchor": "connect-a-user-request-to-a-workspace-action",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 53,
+     "text": "Start with the summary. Use a search result’s exact ID for a detail lookup. The complete JSON export carries schema_version, app_version, commands, features, screen_readings, native_inventory, native_catalogue and coverage_summary. Keep both version fields when sharing an export. One identifies the data format, the other the Bactologix build whose capabilities are described."
+    },
+    {
+     "title": "Connect a user request to a workspace action",
+     "anchor": "connect-a-user-request-to-a-workspace-action",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 55,
+     "text": "Native detail IDs carry prefixes. For example, ui: addresses a UI action and backend: addresses a backend request. Other lookup groups use page:, dialog:, field:, family: and site:. Copy the full identifier from search to distinguish rows with similar labels. Where the generator can infer them, the native detail view includes labels, observed request fields, related backend requests, and source locations. Observed request fields describe fields seen in source. Consult the handler for the full parameter validation."
+    },
+    {
+     "title": "Connect a user request to a workspace action",
+     "anchor": "connect-a-user-request-to-a-workspace-action",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 57,
+     "text": "In Lucy, try **“Show the command catalogue”**, **“Search the catalogue for drafts”**, **“More commands”**, or **“Explain command catalogue_help”**. These requests inspect metadata. Asking **“Which drafts do I have?”** queries records in the active workspace. Ask **“What can I do in Storage?”** or **“How do I check my environments?”** to get the feature guide in chat. Each guide identifies the page, selection, native controls, scope of the change, applicable confirmation and where to verify the outcome. **“List feature guides”** shows the available topics. **“Explain command feature:environments”** also lists inventory IDs for the installation dialog and the separate run-specific check. The inspector and how-to answers work offline. A request to perform a change still needs an eligible action and a current target."
+    },
+    {
+     "title": "Use the screen or report as context",
+     "anchor": "use-the-screen-or-report-as-context",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 63,
+     "text": "Open **Lucy AWARE** from the screen you are working on. The context label identifies that screen and its selection. This gives a question such as “which run is this?” a specific subject. Open Lucy from a different screen to change the context. On **Runs**, ask “How many runs are shown here and what stage is each at?” The answer follows the active Current or Archived tab and the filters on the table. A run’s execution state and its latest displayed progress describe different things. A queued run can have an execution state before the workflow has recorded a stage. On a monitoring screen, ask “What readings are shown here?” to read labelled observations in the active view. Include the time or freshness label when the screen supplies one."
+    },
+    {
+     "title": "Use the screen or report as context",
+     "anchor": "use-the-screen-or-report-as-context",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 67,
+     "text": "In a saved HTML report, choose **Read this report** or type “read this report for me.” Ask for a summary or name the row or measurement you are interested in. Lucy reads the report locally and cites its visible text and tables. If OpenAI is selected, a question can send relevant excerpts to OpenAI. A local log you choose to export includes the questions and replies you saw, which can quote the report. A quantity found only in a figure or an external file may be unavailable. For a classification question, Lucy distinguishes the measured result for a sample from the target selected by the operator. A MultiQC column description alone cannot establish the top species in a particular sample. Open the relevant report and select **Read this report** again to ask about a different one."
+    },
+    {
+     "title": "Use the screen or report as context",
+     "anchor": "use-the-screen-or-report-as-context",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 69,
+     "text": "On a draft preview, **Save and edit options** saves the reviewed draft and opens its native settings editor. This is useful when the pipeline has more settings than fit in the chat. You can return to a saved draft from Lucy’s actions panel."
+    },
+    {
+     "title": "Use a Lucy log to investigate a conversation",
+     "anchor": "use-a-lucy-log-to-investigate-a-conversation",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 73,
+     "text": "Open **Lucy → Actions → Export log** in the conversation you want to review. On a wide screen the actions panel is already visible. The download is JSON Lines. Each line is a record you can read in a text editor or load individually with a JSON parser. For a misunderstood request, find the user’s wording, then follow that turn’s routing, model calls, proposed actions and visible reply. If the plan used the wrong tool, compare the tool ID and its arguments with the catalogue for the app version in the log header. For a question about an open report, look at the evidence IDs considered and the ones cited in the answer. If the plan looked right, check approval and the individual tool outcomes. A queued job has its own ID. Open Activity for its later progress."
+    },
+    {
+     "title": "Use a Lucy log to investigate a conversation",
+     "anchor": "use-a-lucy-log-to-investigate-a-conversation",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 77,
+     "text": "The export covers recent activity from the current Lucy session. It can contain conversation text, sample names, run IDs and selected settings. Lucy excludes the key field, model prompts, and raw input files, and masks recognizable credentials in text. Review the download before sharing it for catalogue or model evaluation."
+    },
+    {
+     "title": "Browse by area, control type and coverage",
+     "anchor": "browse-by-area-control-type-and-coverage",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 81,
+     "text": "Ask **“List native controls in Storage”**, **“Show fields”**, **“List backend commands”**, or **“Which areas can I browse?”**. Lucy shows a page of entries and keeps the selected sample or draft while you look around. **“More entries”** continues the same search or type and area filter. **“What does Hold job do?”** looks up a control by its label or alias. For a specific entry, use its qualified ID. A question about the controls visible **here** still refers to the active workspace."
+    },
+    {
+     "title": "Browse by area, control type and coverage",
+     "anchor": "browse-by-area-control-type-and-coverage",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 83,
+     "text": "**“Show catalogue coverage”** and catalogue --coverage separate test-linked conversational commands from the native entries found in this build. The latter include controls tied to the active view, internal backend references, page and dialog definitions, runtime families, dynamic source sites, manual inputs and unavailable implementations. A command's test reference identifies a concrete scenario that a maintainer can reproduce. A native entry's source location identifies an implementation or rendering site. The current workspace determines whether its control is present and enabled."
+    },
+    {
+     "title": "Browse by area, control type and coverage",
+     "anchor": "browse-by-area-control-type-and-coverage",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 85,
+     "text": "The machine-readable native_catalogue maps qualified IDs to control descriptions and source evidence. Each record gives its type, area, natural-language aliases and examples, target, effect, eligibility, confirmation behavior and verification. Related IDs lead to other catalogue entries. The original native_inventory retains the discovered identifiers, source digests and source locations. A larger model can retrieve a small set of these descriptions by task or area. Its executable options still come from the registered tools or current native capture."
+    },
+    {
+     "title": "Where each fact comes from",
+     "anchor": "where-each-fact-comes-from",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 89,
+     "text": "| Question | Source to inspect or change | | --- | --- | | What request does a named command handle? What phrasing should retrieve it? | Edit the curated command record in src/bactologix/data/lucy_commands.json. | | Which pages and controls belong to an application feature? How should a researcher review the result? | Edit the feature record in src/bactologix/data/lucy_features.json. Its native_refs point to searchable controls with source locations. | | Which native controls and backend requests can be found in this source tree? | Change the native application first. Regenerate src/bactologix/data/lucy_native_inventory.json with scripts/generate_lucy_inventory.py. |"
+    },
+    {
+     "title": "Where each fact comes from",
+     "anchor": "where-each-fact-comes-from",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 94,
+     "text": "| What does a native entry mean and what evidence supports it? | lucy_native_catalog.py combines native evidence with the command and feature records. Inspect its classification when adding an action family or changing whether a control confirms, writes, queues or only previews. | | Which candidates may the current planner consider? | The retrieval and eligibility logic in src/bactologix/lucy_catalog.py, followed by the proposal checks in lucy_control_planner.py. | | Which object, configuration, or result is real in this workspace? | Consult the responsible domain handler and the workspace records it reads. For example, lucy_run_lookup.py enumerates saved runs and lucy_results.py checks for HybAs products. |"
+    },
+    {
+     "title": "Where each fact comes from",
+     "anchor": "where-each-fact-comes-from",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 97,
+     "text": "| Can this UI action run **now**, against this target? | ui/lucy_controls.js captures the active page or dialog and rechecks the individual control. The normal backend action implements the final eligibility checks. | | What happened after the action? | ui/lucy_flow.js observes the resulting control state or native response. Draft and job handlers can also return a stored run or job ID. | The generated inventory gives maintainers a way to find native functionality that needs better conversational coverage. An action ID found in source may describe a dialog opener, an internal bridge request, or a control rendered once per sample. Count the ID once in a source inventory. Count a successful user workflow separately, with an observed outcome and the state in which it was tested."
+    },
+    {
+     "title": "Read a conversational record",
+     "anchor": "read-a-conversational-record",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 104,
+     "text": "| Fields | How to use them | | --- | --- | | id, title, description, domain, operation | Use the stable ID in tests, documentation and detail lookups. Use the description and examples when evaluating whether requests are distinguishable. | | route | A non-null name identifies a capability candidate. A null value leaves the command documented for a deterministic conversation or a visible-control interaction. Runtime eligibility and the executable dispatch path still apply. | | inputs, context | Inputs describe the information the researcher or workspace provides, including its type, whether it is required, and any enumerated choices. Context describes dependencies such as an open form, a saved run or a preceding selection. |"
+    },
+    {
+     "title": "Read a conversational record",
+     "anchor": "read-a-conversational-record",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 109,
+     "text": "| effects, confirmation | State the user-visible change and the point at which it can take effect. Carry this distinction through clarification, preview and save turns. | | source, verification, tests | Find the responsible function, the evidence that establishes the result, and the tests that exercise it. A listed test reference lets a maintainer reproduce a check against a particular revision. | | native_refs (when present) | Relate a conversation command to the relevant source inventory entries. Verify the reference again after renaming a control. | | examples | Provide natural wording researchers might use. Test nearby requests with different meanings before broadening a route. |"
+    },
+    {
+     "title": "Read a conversational record",
+     "anchor": "read-a-conversational-record",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 114,
+     "text": "For example, the count_samples record identifies a read in the Samples domain. Its inputs list is empty because the current workspace supplies the register. Its source is lucy_sample_inventory.py:answer, and its verification points to the same SQLite register used on the Samples page. To change what counts as a registered sample, review that handler and its test before editing the description. Full command descriptions, search indexing, capability selection, tool export and chat catalogue pagination share one loader. The conversational JSON and native inventory remain packaged data that you can inspect independently. Catalogue loader · Conversational records · Generated native inventory",
+     "links": [
+      {
+       "title": "Catalogue loader",
+       "href": "../src/bactologix/lucy_catalog.py"
+      },
+      {
+       "title": "Conversational records",
+       "href": "../src/bactologix/data/lucy_commands.json"
+      },
+      {
+       "title": "Generated native inventory",
+       "href": "../src/bactologix/data/lucy_native_inventory.json"
+      }
+     ]
+    },
+    {
+     "title": "Add a feature guide",
+     "anchor": "add-a-feature-guide",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 120,
+     "text": "Use a feature: ID and specify the domain, title, description, context, effects, confirmation and verification for the workflow. Keep stable, qualified native references for the entry page and the controls that perform each step. Inspect their handlers to establish precisely when a preview changes into a write, when a job is merely queued and where its final result appears. Give the guide distinctive topics for explicit how-to questions and natural examples for search. If a question matches multiple topics, the normal context-aware conversation handles it."
+    },
+    {
+     "title": "Add a feature guide",
+     "anchor": "add-a-feature-guide",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 122,
+     "text": "For example, **“How do I check my environments?”** describes both the installation-level selection and the check for a specific saved run. **“Check environments for this draft”** asks the run handler to resolve the current draft. Adding a feature guide makes its references and workflow available to a catalogue reader or a larger model. Executable tools still come from registered routes and the current native control capture. Feature guide records",
+     "links": [
+      {
+       "title": "Feature guide records",
+       "href": "../src/bactologix/data/lucy_features.json"
+      }
+     ]
+    },
+    {
+     "title": "Follow one request through the system",
+     "anchor": "follow-one-request-through-the-system",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 126,
+     "text": "Consider **“How many registered samples do I have?”** An explicit phrasing can reach the sample-inventory handler directly. If free phrasing goes through model selection, Lucy presents eligible candidates, validates the resulting proposal and routes it to Bactologix. The handler obtains the answer from the current workspace’s sample register. A folder containing three isolates can coexist with two registered samples, so a count based on visible folder names would answer a different question."
+    },
+    {
+     "title": "Follow one request through the system",
+     "anchor": "follow-one-request-through-the-system",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 128,
+     "text": "**“Add samples”** exercises a different path. Lucy opens the native registration form. The researcher can supply an ID, a full input path, and a read mode in chat. Each field edit binds to the current form. Filling those fields advances the conversation to a registration decision. Saving goes through the existing registration action and its confirmation. To discover candidate inputs, ask Lucy **“Add samples from D:\\Sequencing\\Inputs”** or name a drive. Bactologix looks immediately inside that location for eligible folders with “isolate” in their names. A candidate is a folder name, and registration is a separate decision. For deeper project folders, give their full path."
+    },
+    {
+     "title": "Follow one request through the system",
+     "anchor": "follow-one-request-through-the-system",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 132,
+     "text": "**“Create a HybAs draft for isolate 8”** exercises identity and persistence. If two names match, Lucy asks for a choice. Once the inputs are resolved, the draft writer stores the run and its receipt. A successful reply carries the actual run ID. **“Validate this run”** is a separate request. The run-lifecycle handler checks the selected run and its native controls. If a validation job is accepted, distinguish its job ID and current status from its eventual validation result."
+    },
+    {
+     "title": "Examples that use saved records and native actions",
+     "anchor": "examples-that-use-saved-records-and-native-actions",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 136,
+     "text": "| Ask Lucy | What establishes the answer or outcome | | --- | --- | | “What is the GC content of isolate 1?” followed by “What about its N50?” | Lucy matches a saved HybAs result to the isolate, asks which result to use if several match, and reads the recorded fields and units from that result. | | “What AMR results were recorded for this isolate?” followed by “What did PathogenFinder2 report?” | Lucy reads the saved BaSIS output for the selected isolate and identifies its source. Missing sections remain missing. | | “How much RAM is available?” or “Check resource usage for this run” | Host capacity comes from the local machine. Per-job CPU and process memory come from timestamped telemetry, with stale, historical and missing observations identified. |"
+    },
+    {
+     "title": "Examples that use saved records and native actions",
+     "anchor": "examples-that-use-saved-records-and-native-actions",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 141,
+     "text": "| “What settings can I change for this draft?” | Lucy checks the selected pipeline, its stored configuration and input declarations. HybAs, BaSIS and GeneScope expose different settings. | | “Archive this run” or “Restore this run” | The researcher approves the individual run action. Lucy checks the matching receipt and saved visibility state. | | “Permanently delete this run” followed later by “Check cleanup status” | The native Storage preview identifies the exact paths and required acknowledgments. The receipt distinguishes a queued cleanup from a completed deletion. | | “Email results for this run” | The native response identifies the run and the Outlook or .eml draft it produced. The researcher sends the draft. |"
+    },
+    {
+     "title": "Examples that use saved records and native actions",
+     "anchor": "examples-that-use-saved-records-and-native-actions",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 145,
+     "text": "| “Validate this draft, check environments, then run it” | The native preflight chain records jobs against one saved revision. “Show preflight status” reads the recorded progression. | | “Create a pipeline sequence with HybAs then BaSIS for S02 and S01-A, then run it” | Lucy reviews the registered sample IDs, step order and pilot behavior. Confirmation of the saved draft and approval of its native Start action occur separately. |"
+    },
+    {
+     "title": "Examples that use saved records and native actions",
+     "anchor": "examples-that-use-saved-records-and-native-actions",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 148,
+     "text": "For example, a researcher can read a run measurement, ask about the relevant settings, inspect the potential effects of an edit, and approve the next native action in the same chat. A general question about a control or its effects stays read-only. A live value or a successful operation requires evidence from the current workspace."
+    },
+    {
+     "title": "Add or extend a command",
+     "anchor": "add-or-extend-a-command",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 152,
+     "text": "1. Write the researcher’s request and an observable success condition. For a lookup, specify the source and inclusion rules. For a write, identify the specific record that should change. 2. Search the conversational catalogue and native inventory. If an existing command already implements the same behavior, extend that record’s examples and tests. If only a native action exists, decide whether the visible-control path or a domain handler fits the request. 3. Bind the new record to a real implementation. A workspace-wide count belongs with the store query. A command to use a visible option belongs with the native control. A draft operation needs the exact run, isolate, or assembly and the native save or job path. Keep durable command identity distinct from a control ID such as c3, which is meaningful only inside its capture."
+    },
+    {
+     "title": "Add or extend a command",
+     "anchor": "add-or-extend-a-command",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 155,
+     "text": "4. Define the conversational boundary with concrete pairs. A request to **plan** an assembly can collect choices. A request to **save** can create a draft after identity and inputs are resolved. A question about **how** validation works should return an explanation. Specify the question Lucy asks if several targets match. 5. For model-routable additions, link the record’s route to an implemented capability in lucy_catalog.ROUTES and its handler in lucy_actions.py. Update dispatchable for any required conversation context, then test the model-proposal validator and dispatch path. Restrict proposals to supported operations and eligibility conditions. Carry researcher-supplied arguments through the same validation as the native feature. Confirm against the live form, selection or saved revision where the app requires it."
+    },
+    {
+     "title": "Add or extend a command",
+     "anchor": "add-or-extend-a-command",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 157,
+     "text": "6. Add a routing test and a test of the observed result. If the operation changes the browser or performs a native action, exercise the chat-to-workspace path. Regenerate the native inventory when its inputs change and verify the release package from outside the source checkout."
+    },
+    {
+     "title": "Model integration",
+     "anchor": "model-integration",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 161,
+     "text": "The catalogue can serve more than one model size. Retrieval should fit the active model’s context and the task. Permissions, target identity, and completion evidence remain properties of Bactologix. A larger context can help interpret a longer request or compare more candidates. Configure any additional provider and its data handling separately."
+    },
+    {
+     "title": "Review a local model’s plan",
+     "anchor": "review-a-local-models-plan",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 165,
+     "text": "Enable **Review LLM plans** in Lucy. Try “Show me the registered samples,” approve the lookup, and follow with “prepare an assembly draft for the second one.” The preview should identify that sample by its exact ID and describe the intended save. Give a correction in ordinary language to review a replacement before approving. After execution, compare the displayed result with the record in Runs."
+    },
+    {
+     "title": "Review a local model’s plan",
+     "anchor": "review-a-local-models-plan",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 167,
+     "text": "The plan reviewer supplies recent turns and workspace identifiers along with the actions available to it. Each proposed step names a Bactologix function and its arguments. Bactologix resolves the targets and settings before review, checks the approved plan, and reports the observed outcome of each executed step. To evaluate another installed model, use the same initial workspace and try fresh wording, ambiguous references and mid-conversation corrections. Record the plan and the actual outcome separately."
+    },
+    {
+     "title": "Review a local model’s plan",
+     "anchor": "review-a-local-models-plan",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 169,
+     "text": "For reviewed plans, lucy_plan_tools.catalogue() supplies typed action schemas at runtime. The draft settings offered to the model are resolved for the selected HybAs revision and inputs. The command-line --tools export describes the classic planner’s capability-selection schemas. For explanatory questions, Lucy can retrieve manual sections and include their file paths and versions beneath the answer."
+    },
+    {
+     "title": "Review a local model’s plan",
+     "anchor": "review-a-local-models-plan",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 171,
+     "text": "The reviewed tools can list registered samples, drafts and runs, find saved results, inspect resources, save or edit a HybAs draft, save a pipeline sequence and queue checked work. The available HybAs settings come from the installed revision and the sample’s read type. For example, you can request “Turn off AWARE for this draft” or specify Racon where the current inputs and configuration support it. Read the resolved setting in the preview. For a single run, a launch request can propose validation, an environment check and execution in order. The receipt identifies queued jobs, whose progress appears in Activity."
+    },
+    {
+     "title": "Review a local model’s plan",
+     "anchor": "review-a-local-models-plan",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 173,
+     "text": "With a local model configured, new Lucy chats start with **Review LLM plans** enabled. Turn it off to use the existing Lucy controls described below."
+    },
+    {
+     "title": "Compact local planner",
+     "anchor": "compact-local-planner",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 177,
+     "text": "Supply the current request, a short list of eligible capability descriptions, and the relevant live control labels and choices. For example, a shortlist for “how many samples have I already added?” can include a registered-sample count and an option to open sample registration. The model can distinguish the request for a number from a request to open a form. An instruction for a capability-selection evaluation could read as follows."
+    },
+    {
+     "title": "Compact local planner",
+     "anchor": "compact-local-planner",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 188,
+     "text": "You can inspect retrieval without starting Ollama or executing a command. Here byte_budget limits the serialized capability descriptions and examples in this retrieval call. The model’s context setting covers the entire prompt and model response. The planner checks that a returned name was actually offered for that turn as well as being eligible. For the existing capability-proposal protocol, a matching response may be {\"op\":\"capability\",\"name\":\"count_samples\"}. The model selects a capability. The handler supplies the count."
+    },
+    {
+     "title": "Larger model or tool-calling adapter",
+     "anchor": "larger-model-or-tool-calling-adapter",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 205,
+     "text": "The --tools export contains no-argument function schemas for model-routable capabilities. Read-only selections include saved assembly measurements, BaSIS AMR and PathogenFinder2 summaries, host capacity and job resource usage. For “How much of that assembly is guanine and cytosine?”, the model may select assembly_metrics. Bactologix resolves the source from the original question and the selected run or isolate. A question about unrecognized qualifiers or an unknown sample asks for clarification. The handler reads and cites the saved field. Conversational inputs such as an isolate name, a read mode or a selected draft still matter. The app holds the researcher’s original message and the workspace context, and its own handlers resolve those inputs. An adapter can expose the eligible schemas"
+    },
+    {
+     "title": "Larger model or tool-calling adapter",
+     "anchor": "larger-model-or-tool-calling-adapter",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 205,
+     "text": "for the current turn and map the chosen tool name back through Lucy’s validator. Allowing a provider to supply an arbitrary backend action and payload would bypass this contract. Set BACTOLOGIX_LUCY_MODEL to an installed Ollama model tag to evaluate it. The default is gemma4:e2b. Set it to off to exercise deterministic behavior. BACTOLOGIX_LUCY_CONTEXT_TOKENS selects the model context limit from 4,096 to 131,072 tokens, with 4,096 as the default. Check the model’s supported window and the host’s available resources before running a larger context. Record the window used in the evaluation."
+    },
+    {
+     "title": "Larger model or tool-calling adapter",
+     "anchor": "larger-model-or-tool-calling-adapter",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 209,
+     "text": "An instruction for a multi-step planning evaluation could read as follows. When testing a different model, record the exact model tag, context limit, shortlist actually supplied, proposed capability or control, clarification, observed workspace outcome, and any unexpected mutation. Keep model routing accuracy separate from native task success."
+    },
+    {
+     "title": "Verify that a task works without looking at the screen",
+     "anchor": "verify-that-a-task-works-without-looking-at-the-screen",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 224,
+     "text": "Ask **“List screen readings”** to browse the information the workspace displays. Each reading entry identifies its screen, when the information appears, and how Lucy can access it. For example, **reading:run-list** covers filtered run rows. Historical resource charts and chart-only report values have separate entries so their coverage is explicit. Use the same workspace and selection for both the visual and conversational checks. Record the screen, tab, filters and exact record. Ask Lucy how many items are shown, which ones they are, and what state each is in. Compare the answer with the rendered rows. Repeat with an empty view, an archived item, a changed filter and a dialog covering the original page."
+    },
+    {
+     "title": "Verify that a task works without looking at the screen",
+     "anchor": "verify-that-a-task-works-without-looking-at-the-screen",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 228,
+     "text": "For each displayed measurement, record its label, unit, scope and source. If the UI distinguishes a current reading from an older observation, check that Lucy preserves that distinction. Record a graph as partially covered until Lucy can answer from its underlying series or an equivalent text representation. For a control, check the enabled and disabled states, the reason shown, the confirmation for the exact target and the receipt or status after the action."
+    },
+    {
+     "title": "Verify that a task works without looking at the screen",
+     "anchor": "verify-that-a-task-works-without-looking-at-the-screen",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 230,
+     "text": "A task has conversational coverage when someone can identify the target, understand the relevant information, and verify the outcome through Lucy. Keep any step that still needs a visual choice explicit in the coverage record."
+    },
+    {
+     "title": "Evaluate coverage before release",
+     "anchor": "evaluate-coverage-before-release",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 234,
+     "text": "| Evidence | What to record | | --- | --- | | Curated declaration | Stable ID, implementation source, representative requests, and review of the expected effect. | | Native source discovery | The generated record and its provenance. Dynamic control families and labels can require a runtime check. | | Routing evaluation | Correct command, clarification, or decline for direct requests, paraphrases, misspellings and questions. Record whether the model was actually used. | | Native integration | Before/after sample or run records, unchanged unrelated records, emitted job IDs, and behavior on missing or ineligible targets. | | Browser acceptance | The page and dialog used, control selected, confirmation behavior, observed result, and chat continuity after closing and reopening Lucy. |"
+    },
+    {
+     "title": "Evaluate coverage before release",
+     "anchor": "evaluate-coverage-before-release",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 241,
+     "text": "| Installed release | The release/version, successful catalogue lookup and export from the installed package, and relevant desktop smoke checks. | Use a disposable workspace for mutation tests. Give it two isolates with the same number, an unregistered folder, and a saved draft. That fixture can expose selection errors, folder counts mistaken for registration counts, and claims that a run started after only a draft was created. Add a second saved run when testing “this draft” so a test can detect a write against the wrong run."
+    },
+    {
+     "title": "Evaluate coverage before release",
+     "anchor": "evaluate-coverage-before-release",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 251,
+     "text": "For a paraphrase evaluation, build a small table of utterance, workspace fixture, expected capability or clarification, and expected state change. Include “how many samples have I registered?”, “what folders could I add?”, “add samples”, and “how do I add samples?” in the same test group. The wording overlaps, but only one request asks Lucy to start registration. For multi-turn cases, record the previous selection and the result to which the follow-up refers."
+    },
+    {
+     "title": "Evaluate coverage before release",
+     "anchor": "evaluate-coverage-before-release",
+     "path": "docs/lucy-command-catalogue.md",
+     "line": 253,
+     "text": "The browser check requires the repository’s Chromium test environment. For a live plan-review check, start Ollama with an installed local model and run the opt-in tests against disposable workspace fixtures. Provide the pinned HybAs test source for the settings cases. A model-stubbed test can establish that a correctly shaped proposal routes to the right handler. To report live model accuracy, run the same requests through the selected model, include ambiguous and negative cases in the denominator, and report the measured result for that configuration."
+    }
+   ]
+  },
+  "docs/database-builder.md": {
+   "older_checkout_sha256": "a07bed7c49021ba9ae4aac1f7f31c723d4af95a1843a0bf21c4a67d29967b6f9",
+   "sections": [
+    {
+     "title": "Database Builder",
+     "anchor": "database-builder",
+     "path": "docs/database-builder.md",
+     "line": 3,
+     "text": "Open **Pipelines & databases → Databases & models → GeneScope** and find **Database Builder**. The bundled literature starter is selected automatically. Build it as supplied, or expand **Edit or replace reference specification** to customize or upload YAML/JSON. **Restore bundled starter** restores the installed default without modifying its source. Check its inputs, choose CPU/RAM, and click **Build database**. Bactologix snapshots the specification, local FASTA files and workflow source, then queues DatabaseBuilder.smk. Build logs are available in Jobs and beside the registered database. Failed builds never become selectable completed databases. Start a new build to retry; old build folders are retained. Building explicitly permits preparation of the dedicated Conda environment if needed. First-time pipeline setup also installs it."
+    },
+    {
+     "title": "Database Builder",
+     "anchor": "database-builder",
+     "path": "docs/database-builder.md",
+     "line": 15,
+     "text": "Stages: validate → retrieve/import → DIAMOND index → package → checksum verification. Each stage records logs and Snakemake benchmarks. Outputs live in a unique Bactologix-managed resources/micpscope/-//database directory. Choose **Select for future drafts** to save its path; existing runs are unchanged. The current MICP protein report does not yet search these references. Database construction and downstream search integration are separate capabilities."
+    },
+    {
+     "title": "Local input example",
+     "anchor": "local-input-example",
+     "path": "docs/database-builder.md",
+     "line": 41,
+     "text": "The UI requires local paths on the machine running Bactologix (Windows paths are translated by its WSL path adapter). FASTA IDs must be exact and unique. For direct Snakemake use, relative paths resolve against the specification. Each protein source selects exactly one FASTA record. Full-length identical sequences retain their separate reference identities; no automatic deduplication or merging of evidence occurs. For a UniProt download replace path and record with accession, integer taxon_id, integer sequence_version, sequence_sha256, and curation_status: approved. Retain id, evidence, references and license. The SHA256 covers the uppercase sequence, without FASTA headers or whitespace. Only canonical accession downloads are supported; no arbitrary URL execution. All records are explicit user selections. Build success does not certify"
+    },
+    {
+     "title": "Local input example",
+     "anchor": "local-input-example",
+     "path": "docs/database-builder.md",
+     "line": 54,
+     "text": "functional annotation, literature claims, licenses or suitability. Regulatory entries use a local DNA FASTA plus record, accession_version, feature_type (promoter, binding_site, upstream_region or regulatory_rna), start, end, strand and sequence_sha256. Coordinates are 1-based inclusive; negative-strand extraction is reverse-complemented before checksum comparison. Only ACGTN reference DNA is currently accepted. Origin-crossing circular regions must be represented separately; they are not silently wrapped. This imports supplied regulatory evidence; it does not predict or infer promoters."
+    },
+    {
+     "title": "Local input example",
+     "anchor": "local-input-example",
+     "path": "docs/database-builder.md",
+     "line": 64,
+     "text": "Annotations, modules and references are carried as user-supplied metadata, not converted automatically into validated detection rules. Unresolved literature entries should remain in the separate curation catalog until sequences and coordinates are selected. The database contains proteins.faa, regulatory.fna, proteins.dmnd, DIAMOND version, reference manifest, sequence provenance, raw downloaded JSON when applicable, checksums.json, database.zip and an external completed.json receipt. ZIP content and file checksums are verified before registration. Raw input paths are recorded for traceability; consider this when sharing the archive."
+    },
+    {
+     "title": "Local input example",
+     "anchor": "local-input-example",
+     "path": "docs/database-builder.md",
+     "line": 75,
+     "text": "Direct use:"
+    },
+    {
+     "title": "Remove an extra build",
+     "anchor": "remove-an-extra-build",
+     "path": "docs/database-builder.md",
+     "line": 83,
+     "text": "Every press of **Build database** creates a distinct build ID, even when the application name, version and JSON specification are identical. In GeneScope’s **Database Builder**, locate the extra copy by its build ID and package path. Choose **Delete build** on that row and review the exact build and folders in the confirmation. If that copy is the default for future drafts, select the copy you want to keep first. A saved run that depends on the selected package is identified during review."
+    }
+   ]
+  }
+ }
+}

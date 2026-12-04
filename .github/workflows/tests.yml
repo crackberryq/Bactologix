@@ -1,7 +1,7 @@
 name: Software and adapter checks
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -31,6 +31,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: crackberryq/Bactomics_BaSIS
+          ref: 86c533e048e4019be73b47ab6ee97e90cf779528
+          path: upstream-basis-report
+      - uses: actions/checkout@v4
+        with:
+          repository: crackberryq/Bactomics_BaSIS
           ref: 4fa218db3dfc73733267d36c225ebc0d8df50f27
           path: upstream-basis-followup
       - uses: actions/checkout@v4
@@ -48,8 +53,15 @@ jobs:
           repository: crackberryq/Bactomics_HybAs
           ref: 031ced7121b8ef06c4d97affac90a10699418bae
           path: upstream-hybas-review
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Lucy inventory against the native workspace source
+        run: python scripts/generate_lucy_inventory.py --check
       - name: Install software test dependencies
         run: python -m pip install . pytest build 'snakemake==9.6.2' 'numpy<3' 'biopython==1.86' 'openpyxl==3.1.5'
+      - name: Check versioned application citations
+        run: python scripts/generate_citations.py --check
       - name: Test application and pinned workflow adapters
         env:
           BACTOLOGIX_HYBAS_REVIEW_SOURCE: ${{ github.workspace }}/upstream-hybas-review
@@ -57,15 +69,33 @@ jobs:
           BACTOLOGIX_HYBAS_SOURCE: ${{ github.workspace }}/upstream-hybas
           BACTOLOGIX_MICPSCOPE_SOURCE: ${{ github.workspace }}/upstream-micpscope
           BACTOLOGIX_BASIS_SOURCE: ${{ github.workspace }}/upstream-basis
+          BACTOLOGIX_BASIS_REPORT_SOURCE: ${{ github.workspace }}/upstream-basis-report
           BACTOLOGIX_BASIS_FOLLOWUP_SOURCE: ${{ github.workspace }}/upstream-basis-followup
         run: python -m pytest -q
       - name: Build and check installed package
         run: |
           python -m build
+          python scripts/generate_citations.py --check --wheel dist/*.whl
           python scripts/build_windows_bundle.py
+          python scripts/build_development_bundle.py
           python -m pip install --force-reinstall --no-deps dist/*.whl
           python -m pip check
           python -m bactologix.cli --version
+          # Exercise both entry points against the installed wheel outside the source checkout.
+          python - <<'PYTHON'
+          import json
+          import subprocess
+          import tempfile
+          with tempfile.TemporaryDirectory() as location:
+              def export(launcher, flag):
+                  return json.loads(subprocess.check_output([launcher, 'catalogue', flag], cwd=location))
+
+              for launcher in ('bactologix', 'bactologix-dev'):
+                  catalogue = export(launcher, '--json')
+                  assert catalogue['commands'] and catalogue['features'] and catalogue['native_inventory']
+                  tools = export(launcher, '--tools')
+                  assert isinstance(tools, list) and tools
+          PYTHON
       - uses: actions/upload-artifact@v4
         with:
           name: packages-python-${{ matrix.python }}
@@ -83,13 +113,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: crackberryq/Bactomics_HybAs
-          ref: 7f077556453df058b1dff5826bc7d0536b83e039
+          ref: 92bf128b99f89913a7ccb33d9d9c90df9ec80af3
           path: upstream-hybas-v2
       - run: python -m pip install . pytest 'snakemake==9.27.1'
       - name: Validate frozen manifest native DAGs
         env:
           BACTOLOGIX_HYBAS_V2_SOURCE: ${{ github.workspace }}/upstream-hybas-v2
-        run: python -m pytest -q tests/test_manifest_inputs.py tests/test_manifest_adapter_native.py
+        run: python -m pytest -q tests/test_manifest_inputs.py tests/test_manifest_adapter_native.py tests/test_lucy_draft_settings.py tests/test_run_trace.py tests/test_methods_runtime.py tests/test_workflow_unlock.py tests/test_handoff_source_contract.py
 
   browser:
     runs-on: ubuntu-latest
@@ -104,6 +134,21 @@ jobs:
           repository: crackberryq/Bactomics_HybAs
           ref: 780ee7086c15c49f2825800ec463327f009f14a6
           path: upstream-hybas
+      - uses: actions/checkout@v4
+        with:
+          repository: crackberryq/Bactomics_HybAs
+          ref: 92bf128b99f89913a7ccb33d9d9c90df9ec80af3
+          path: upstream-hybas-v2
+      - uses: actions/checkout@v4
+        with:
+          repository: crackberryq/Bactomics_BaSIS
+          ref: 86c533e048e4019be73b47ab6ee97e90cf779528
+          path: upstream-basis-dev
+      - uses: actions/checkout@v4
+        with:
+          repository: crackberryq/Bactomics_GeneScope
+          ref: 28bf38c44eb07fe8e4865f67d59ef6b4028f51dc
+          path: upstream-genescope-dev
       - name: Isolate browser test Python and application launcher
         run: |
           python -m pip install virtualenv
@@ -113,11 +158,15 @@ jobs:
       - name: Real browser to Streamlit checks
         env:
           BACTOLOGIX_BROWSER_TESTS: '1'
+          BACTOLOGIX_UPDATE_CHECKS: '0'
           BACTOLOGIX_UI_PREVIEWS: ui-previews
+          BACTOLOGIX_BASIS_SOURCE: ${{ github.workspace }}/upstream-basis-dev
+          BACTOLOGIX_MICPSCOPE_SOURCE: ${{ github.workspace }}/upstream-genescope-dev
+          BACTOLOGIX_HYBAS_V2_SOURCE: ${{ github.workspace }}/upstream-hybas-v2
           BACTOLOGIX_HYBAS_SOURCE: ${{ github.workspace }}/upstream-hybas
         run: |
           python -m pytest -q tests/test_browser.py::test_reference_starter_default_edit_restore_and_build
-          python -m pytest -q tests/test_browser.py -k 'not test_reference_starter_default_edit_restore_and_build'
+          python -m pytest -q tests/test_browser.py tests/test_browser_isolate.py tests/test_browser_lucy.py tests/test_browser_lucy_connection.py tests/test_browser_lucy_controls.py tests/test_browser_lucy_control_binding.py tests/test_lucy_offpage.py tests/test_browser_adviser.py tests/test_browser_notifications.py tests/test_browser_methods_flow.py tests/test_browser_output_inventory.py tests/test_browser_basis_catalogs.py tests/test_browser_swap.py tests/test_browser_swap_adviser.py tests/test_browser_restore.py tests/test_browser_run_progress.py tests/test_browser_polling_host.py tests/test_browser_disk_pause.py tests/test_browser_handoff_recovery.py tests/test_browser_async_tasks.py tests/test_browser_reset_redownload.py tests/test_browser_factory_reset.py tests/test_sequence_browser.py -k 'not test_reference_starter_default_edit_restore_and_build'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -153,15 +202,91 @@ jobs:
       - name: Windows launcher, installer rendering and browser ownership
         shell: powershell
         run: ./tests/windows_desktop.ps1
+      - name: Independent Dev launcher and bundled payload
+        shell: powershell
+        run: ./tests/windows_development.ps1
+      - name: Native Windows storage capacity and WSL configuration parsing
+        shell: powershell
+        run: python tests/check_windows_disk_capacity.py
+      - name: Print an HTML report with native Windows Edge and PowerShell
+        run: python tests/test_print_reports.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: windows-installer-preview
-          path: windows-setup-preview.png
+          path: windows-setup-*.png
+  development-contracts:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - tool: hybas
+            repo: crackberryq/Bactomics_HybAs
+            commit: 92bf128b99f89913a7ccb33d9d9c90df9ec80af3
+          - tool: basis
+            repo: crackberryq/Bactomics_BaSIS
+            commit: 86c533e048e4019be73b47ab6ee97e90cf779528
+          - tool: micpscope
+            repo: crackberryq/Bactomics_GeneScope
+            commit: 28bf38c44eb07fe8e4865f67d59ef6b4028f51dc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.commit }}
+          path: development-source
+      - run: python -m pip install . pytest biopython==1.86
+      - name: Verify exact Dev source and adapter contract
+        env:
+          BACTOLOGIX_DEV_SOURCE: ${{ github.workspace }}/development-source
+          BACTOLOGIX_DEV_TOOL: ${{ matrix.tool }}
+        run: python -m pytest tests/test_development_channel.py tests/test_handoff_source_contract.py -q -k 'dev_source_contract or handoff_source_contract'
+      - name: Verify saved report refresh against the exact Dev renderer
+        env:
+          BACTOLOGIX_MICPSCOPE_SOURCE: ${{ matrix.tool == 'micpscope' && format('{0}/development-source', github.workspace) || '' }}
+          BACTOLOGIX_BASIS_SOURCE: ${{ matrix.tool == 'basis' && format('{0}/development-source', github.workspace) || '' }}
+          BACTOLOGIX_HYBAS_REPORT_SOURCE: ${{ matrix.tool == 'hybas' && format('{0}/development-source', github.workspace) || '' }}
+        run: python -m pytest tests/test_report_refresh.py -q
+  windows-installer:
+    name: Build and check single-file Windows installer
+    needs: [tests]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-python-3.11
+          path: dist
+      - name: Compile reviewed Windows setup executable
+        shell: powershell
+        run: |
+          $wheel = @(Get-ChildItem dist -Filter "bactologix-*.whl")
+          if ($wheel.Count -ne 1) { throw "Exactly one checked wheel is required" }
+          python scripts/build_windows_executable.py --channel dev --wheel $wheel.FullName --commit $env:GITHUB_SHA --output dist
+          if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed" }
+      - name: Verify native executable without installing software
+        shell: powershell
+        run: ./tests/windows_executable.ps1 -Channel dev
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-package
+          if-no-files-found: error
+          path: |
+            dist/Bactologix*-Setup.exe
+            dist/Bactologix*-Setup.build.json
+            dist/Bactologix*-Windows.zip
   publish:
     name: Publish checked application release
-    needs: [tests, browser, environment-deployment, windows-desktop, hybas-v2-adapter]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [tests, browser, environment-deployment, windows-desktop, hybas-v2-adapter, development-contracts, windows-installer]
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -176,6 +301,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: packages-python-3.11
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer-package
           path: dist
       - name: Install the tested wheel
         run: python -m pip install dist/*.whl

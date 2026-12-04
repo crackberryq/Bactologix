@@ -17,6 +17,58 @@ def available(store):
     return bool(item and item.get('ready') and (Path(item['source'])/'DatabaseBuilder.smk').is_file())
 
 
+def cleanup_candidate(store, key):
+    """Bound a reviewed deletion to one completed native build and its creating job."""
+    from .factory_reset import _managed_database
+    record = store.get('database_builds', key)
+    if not record:
+        raise ValueError('That Database Builder record no longer exists. Refresh the built databases.')
+    folder = store.home / 'maintenance' / key
+    destination = Path(record.get('destination') or '')
+    result = destination / 'database'
+    blocked, paths, deletions = [], [], []
+    if record.get('status') != 'completed':
+        blocked.append('Only a completed reference build can be deleted here.')
+    job = store.job(record.get('job'))
+    if (not job or job['status'] != 'succeeded' or record.get('id') != key or record.get('tool') != 'micpscope'
+            or not _managed_database(store, 'database_builds', record, {job['id']: job}, legacy_build=True)
+            or record.get('folder') != str(folder) or job['payload'].get('folder') != str(folder)
+            or record.get('result_path') != str(result) or folder.resolve() != folder
+            or result.is_symlink() or not result.is_dir() or not folder.is_dir()):
+        blocked.append('The completed build, its creating job and its exact managed folders could not be verified.')
+    if not blocked:
+        paths = [str(folder), str(destination)]
+        deletions.append({'kind':'database_builds', 'id':key, 'expected':record})
+        registration_id = hashlib.sha256(str(result).encode()).hexdigest()
+        registration = store.get('reference_packages', registration_id)
+        if registration == {'path':str(result)}:
+            deletions.append({'kind':'reference_packages', 'id':registration_id, 'expected':registration})
+    return {'kind':'reference_build', 'id':key, 'label':f"{record.get('name', 'GeneScope')} · {record.get('version', '')} · {key}",
+            'status':record.get('status'), 'paths':paths, 'record_deletions':deletions, 'blocked':blocked,
+            'description':'Delete this generated reference package and its frozen build files. Original inputs and job history are retained.'}
+
+
+def retained_reference_path(kind, key, body):
+    """Locate the actual reference package in saved selections, including sequence settings."""
+    from .runs import absolute_path, parse_config
+    if kind == 'reference_packages':
+        value = body.get('path')
+    elif kind == 'database_builds':
+        value = body.get('result_path')
+    elif kind == 'database_locations' and key == 'micpscope':
+        value = body.get('reference', {}).get('path')
+    elif kind == 'configs' and key == 'micpscope':
+        value = (parse_config(body) if isinstance(body, str) else body).get('reference_database')
+    elif kind == 'runs' and body.get('tool') == 'micpscope':
+        value = parse_config(body.get('config') or '{}').get('reference_database')
+    elif kind == 'sequences':
+        settings = body.get('settings', {}).get('micpscope', {})
+        value = parse_config(settings.get('config') or '{}').get('reference_database')
+    else:
+        return None
+    return absolute_path(value) if value else None
+
+
 @lru_cache(maxsize=4)
 def _starter(path, modified, size):
     source=Path(path)

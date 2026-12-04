@@ -1,0 +1,3388 @@
+{
+  "schema_version": 1,
+  "recorded_app_version": "0.1.0a177.dev1",
+  "ui_source_sha256": {
+    "workspace.js": "9069465043cba9f4c665aa9a154d106468e51ce81c080523996a5384fb4eff8f",
+    "shell.html": "906c02421a3ac6f484638ac89c9349e50e8c2c99f9c64dae8b1df824f1d14912",
+    "lucy_controls.js": "c81dd45668220ea33f82a6b0336c615af1dec3c233525c0faabb64b25e8f7285",
+    "lucy_flow.js": "d50fe03dc4c27ec1bfc6b50277db2d5fbb71896c2169608c0857d8a0604d170c"
+  },
+  "method": "Disposable synthetic workspace served by Streamlit and inspected in Chromium. Controls are observed in the active page or dialog. An action listed as enabled was available in this fixture. Only the stated assertions and replay steps were exercised. outside_named_inventory counts visible action, form or navigation elements without an individually named entry in the native inventory, including data-bound controls. other_visible_elements counts native disclosures, buttons and links outside the data-action/data-nav selectors. Counts refer to DOM elements and can repeat across states; no raw field values, file paths or private labels are captured.",
+  "scenarios": [
+    {
+      "id": "scenario:home-empty-workspace",
+      "page_id": "overview",
+      "dialog": "",
+      "state": "Fresh workspace before registering samples or runs",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Recent runs"
+        },
+        {
+          "kind": "heading",
+          "label": "Pipeline setup"
+        },
+        {
+          "kind": "heading",
+          "label": "Storage"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:go-install",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-storage",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:runs-empty-workspace",
+      "page_id": "runs",
+      "dialog": "",
+      "state": "Fresh workspace with no saved runs",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "No runs in this list."
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:clear-run-filters",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-list",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:run-filter-status",
+          "enabled": true
+        },
+        {
+          "id": "field:run-filter-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:run-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:reports-empty-workspace",
+      "page_id": "reports",
+      "dialog": "",
+      "state": "Fresh workspace with no registered reports",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "No reports found here yet."
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:register-report",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:results-archived",
+          "enabled": true
+        },
+        {
+          "id": "field:results-pipeline",
+          "enabled": true
+        },
+        {
+          "id": "field:results-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:workspace-navigation",
+      "page_id": "overview",
+      "dialog": "",
+      "state": "Navigation while no dialog is open",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Recent runs"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:app-updates",
+          "enabled": true
+        },
+        {
+          "id": "ui:ask-support",
+          "enabled": true
+        },
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:cite",
+          "enabled": true
+        },
+        {
+          "id": "ui:get-support",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-install",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-storage",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:notifications",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:submit-support",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [
+        "page:comparisons",
+        "page:configure",
+        "page:install",
+        "page:jobs",
+        "page:overview",
+        "page:reports",
+        "page:runs",
+        "page:samples",
+        "page:sequences",
+        "page:storage"
+      ],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:home-populated",
+      "page_id": "overview",
+      "dialog": "",
+      "state": "Registered sample and saved runs",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Recent runs"
+        },
+        {
+          "kind": "heading",
+          "label": "Pipeline setup"
+        },
+        {
+          "kind": "heading",
+          "label": "Storage"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:go-install",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-storage",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:workspace-notifications",
+      "page_id": "overview",
+      "dialog": "notifications",
+      "state": "Global toolbar dialog opened from Home",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Notifications"
+        },
+        {
+          "kind": "heading",
+          "label": "Desktop alerts"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:notification-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:notification-read",
+          "enabled": true
+        },
+        {
+          "id": "ui:notifications-check-updates",
+          "enabled": true
+        },
+        {
+          "id": "ui:notifications-clear-all",
+          "enabled": true
+        },
+        {
+          "id": "ui:notifications-desktop-on",
+          "enabled": false
+        },
+        {
+          "id": "ui:notifications-read-all",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:workspace-credits",
+      "page_id": "overview",
+      "dialog": "credits",
+      "state": "Global toolbar dialog opened from Home",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Citations & credits"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:citation",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 2
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-register",
+      "page_id": "samples",
+      "dialog": "",
+      "state": "One registered input folder",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Your isolates."
+        },
+        {
+          "kind": "heading",
+          "label": "Registered samples"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:aware-outputs",
+          "enabled": true
+        },
+        {
+          "id": "ui:import",
+          "enabled": true
+        },
+        {
+          "id": "ui:isolate-details",
+          "enabled": true
+        },
+        {
+          "id": "ui:isolate-export",
+          "enabled": true
+        },
+        {
+          "id": "ui:manifest",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-sample",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-isolate-folder",
+          "enabled": true
+        },
+        {
+          "id": "ui:remove-sample",
+          "enabled": true
+        },
+        {
+          "id": "ui:sample-draft",
+          "enabled": true
+        },
+        {
+          "id": "ui:sample-runs",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:registered-sample-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-sample",
+      "page_id": "samples",
+      "dialog": "sample",
+      "state": "Open form before entry or submission",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Add a sample"
+        },
+        {
+          "kind": "label",
+          "label": "Sample ID"
+        },
+        {
+          "kind": "label",
+          "label": "Read mode"
+        },
+        {
+          "kind": "label",
+          "label": "Input folder"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:browse-folder",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:save-sample",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:sample-id",
+          "enabled": true
+        },
+        {
+          "id": "field:sample-mode",
+          "enabled": true
+        },
+        {
+          "id": "field:sample-path",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-folder-picker",
+      "page_id": "samples",
+      "dialog": "folders",
+      "state": "Choose an input folder from the workspace host",
+      "assertions": [
+        "The folder filter is visible after the native directory listing loads.",
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Choose a folder"
+        },
+        {
+          "kind": "label",
+          "label": "Folder path"
+        },
+        {
+          "kind": "label",
+          "label": "Find a subfolder"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:folder-filter",
+          "enabled": true
+        },
+        {
+          "id": "ui:folder-go",
+          "enabled": true
+        },
+        {
+          "id": "ui:folder-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:folder-page",
+          "enabled": false
+        },
+        {
+          "id": "ui:folder-select",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:folder-hidden",
+          "enabled": true
+        },
+        {
+          "id": "field:folder-path",
+          "enabled": true
+        },
+        {
+          "id": "field:folder-query",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-import",
+      "page_id": "samples",
+      "dialog": "import",
+      "state": "Open form before entry or submission",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Import a sample table"
+        },
+        {
+          "kind": "label",
+          "label": "Table contents"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:import-samples",
+          "enabled": false
+        },
+        {
+          "id": "ui:preview-samples",
+          "enabled": true
+        },
+        {
+          "id": "ui:sample-template",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:sample-upload",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 1,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-manifest",
+      "page_id": "samples",
+      "dialog": "manifest",
+      "state": "Open form before entry or submission",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Import HybAs libraries"
+        },
+        {
+          "kind": "label",
+          "label": "Manifest path"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:import-manifest",
+          "enabled": false
+        },
+        {
+          "id": "ui:preview-manifest",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:manifest-path",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-details",
+      "page_id": "samples",
+      "dialog": "isolate",
+      "state": "Selected isolate, files tab",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Analysis folders"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:isolate-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-isolate-analysis",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-isolate-inputs",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-isolate",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 2,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-history",
+      "page_id": "samples",
+      "dialog": "isolate",
+      "state": "Selected isolate, history tab",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Recorded sample history"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:download-isolate-history",
+          "enabled": true
+        },
+        {
+          "id": "ui:isolate-node",
+          "enabled": true
+        },
+        {
+          "id": "ui:isolate-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-isolate",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 2,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sample-export",
+      "page_id": "samples",
+      "dialog": "isolate",
+      "state": "Selected isolate, export tab before destination selection",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Copy this isolate and its linked analyses"
+        },
+        {
+          "kind": "label",
+          "label": "Destination type"
+        },
+        {
+          "kind": "label",
+          "label": "Destination folder"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:browse-folder",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:isolate-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:preview-isolate-export",
+          "enabled": false
+        },
+        {
+          "id": "ui:start-isolate-export",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:isolate-export-destination",
+          "enabled": true
+        },
+        {
+          "id": "field:isolate-export-kind",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:runs-current",
+      "page_id": "runs",
+      "dialog": "",
+      "state": "Current tab before filtering",
+      "assertions": [
+        "Two current runs are displayed.",
+        "Visible: ui:archive-run",
+        "Visible: field:run-search",
+        "Absent from the visible inventory: ui:restore-run"
+      ],
+      "observed_readings": [
+        {
+          "kind": "column",
+          "label": "Saved run"
+        },
+        {
+          "kind": "column",
+          "label": "Execution"
+        },
+        {
+          "kind": "column",
+          "label": "Assessment coverage"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:archive-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:clear-run-filters",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-list",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:run-filter-status",
+          "enabled": true
+        },
+        {
+          "id": "field:run-filter-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:run-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 2,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:runs-filtered",
+      "page_id": "runs",
+      "dialog": "",
+      "state": "Current tab filtered by search",
+      "assertions": [
+        "One row matches. Lucy reports its ID and the displayed execution label and omits the two nonmatching IDs."
+      ],
+      "observed_readings": [
+        {
+          "kind": "column",
+          "label": "Execution"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:archive-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:clear-run-filters",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-list",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:run-filter-status",
+          "enabled": true
+        },
+        {
+          "id": "field:run-filter-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:run-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 1,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:runs-table-read",
+      "page_id": "runs",
+      "dialog": "",
+      "state": "Lucy reads the filtered native runs table",
+      "assertions": [
+        "The chat response identifies the displayed run and its execution value under the visible table headers. The two nonmatching records are absent."
+      ],
+      "observed_readings": [
+        {
+          "kind": "column",
+          "label": "Saved run"
+        },
+        {
+          "kind": "column",
+          "label": "Execution"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:archive-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:clear-run-filters",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-list",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:run-filter-status",
+          "enabled": true
+        },
+        {
+          "id": "field:run-filter-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:run-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 1,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:runs-empty-search",
+      "page_id": "runs",
+      "dialog": "",
+      "state": "Search matches no saved runs",
+      "assertions": [
+        "Zero rendered run rows.",
+        "Absent from the visible inventory: ui:run-detail",
+        "Absent from the visible inventory: ui:archive-run",
+        "Absent from the visible inventory: ui:restore-run"
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "No runs in this list."
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:clear-run-filters",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-list",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:run-filter-status",
+          "enabled": true
+        },
+        {
+          "id": "field:run-filter-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:run-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:runs-archived",
+      "page_id": "runs",
+      "dialog": "",
+      "state": "Archived tab with one archived run",
+      "assertions": [
+        "The only rendered record is the archived fixture.",
+        "Visible: ui:restore-run",
+        "Absent from the visible inventory: ui:archive-run"
+      ],
+      "observed_readings": [
+        {
+          "kind": "column",
+          "label": "Execution"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:clear-run-filters",
+          "enabled": true
+        },
+        {
+          "id": "ui:new-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:restore-run",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-list",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:run-filter-status",
+          "enabled": true
+        },
+        {
+          "id": "field:run-filter-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:run-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:run-selected",
+      "page_id": "run",
+      "dialog": "",
+      "state": "Selected draft with incomplete readiness checks",
+      "assertions": [
+        "Visible: ui:saved-run-tab",
+        "Visible: ui:refresh-run-checks",
+        "Absent from the visible inventory: ui:dry-run",
+        "Absent from the visible inventory: ui:prepare"
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Map pilot"
+        },
+        {
+          "kind": "heading",
+          "label": "Your saved run"
+        },
+        {
+          "kind": "heading",
+          "label": "Run checks"
+        },
+        {
+          "kind": "label",
+          "label": "Read mode"
+        },
+        {
+          "kind": "label",
+          "label": "CPU per run"
+        },
+        {
+          "kind": "label",
+          "label": "Physical RAM budget"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:edit-run-settings",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-install",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-run-checks",
+          "enabled": true
+        },
+        {
+          "id": "ui:saved-run-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:use-run-databases",
+          "enabled": true
+        },
+        {
+          "id": "ui:view-results",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 5,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:run-more-actions",
+      "page_id": "run",
+      "dialog": "",
+      "state": "Selected draft with the additional run actions expanded",
+      "assertions": [
+        "Visible: ui:dry-run",
+        "Visible: ui:prepare",
+        "Visible: ui:run"
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Run checks"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:check-run-environments",
+          "enabled": false
+        },
+        {
+          "id": "ui:dry-run",
+          "enabled": false
+        },
+        {
+          "id": "ui:edit-run-settings",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-install",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": true
+        },
+        {
+          "id": "ui:prepare",
+          "enabled": false
+        },
+        {
+          "id": "ui:refresh-run-checks",
+          "enabled": true
+        },
+        {
+          "id": "ui:run",
+          "enabled": false
+        },
+        {
+          "id": "ui:saved-run-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:start-checked-run",
+          "enabled": false
+        },
+        {
+          "id": "ui:use-run-databases",
+          "enabled": true
+        },
+        {
+          "id": "ui:view-results",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 5,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:run-activity",
+      "page_id": "run",
+      "dialog": "",
+      "state": "Selected draft, activity tab",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Run activity"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:edit-run-settings",
+          "enabled": true
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": true
+        },
+        {
+          "id": "ui:job-log",
+          "enabled": true
+        },
+        {
+          "id": "ui:job-usage",
+          "enabled": true
+        },
+        {
+          "id": "ui:saved-run-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:use-run-databases",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 2,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:run-results",
+      "page_id": "run",
+      "dialog": "",
+      "state": "Selected draft, results tab",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Results & downloads"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:copy-results",
+          "enabled": false
+        },
+        {
+          "id": "ui:edit-run-settings",
+          "enabled": false
+        },
+        {
+          "id": "ui:email-results",
+          "enabled": false
+        },
+        {
+          "id": "ui:go-reports",
+          "enabled": false
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": false
+        },
+        {
+          "id": "ui:open-analysis-folder",
+          "enabled": false
+        },
+        {
+          "id": "ui:output-files",
+          "enabled": false
+        },
+        {
+          "id": "ui:saved-run-tab",
+          "enabled": false
+        },
+        {
+          "id": "ui:use-run-databases",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 3,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:run-methods",
+      "page_id": "run",
+      "dialog": "",
+      "state": "Selected draft, methods tab",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Run-specific Methods"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:edit-run-settings",
+          "enabled": false
+        },
+        {
+          "id": "ui:go-runs",
+          "enabled": false
+        },
+        {
+          "id": "ui:refresh-methods",
+          "enabled": false
+        },
+        {
+          "id": "ui:saved-run-tab",
+          "enabled": false
+        },
+        {
+          "id": "ui:use-run-databases",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 2,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:draft-unstarted",
+      "page_id": "draft",
+      "dialog": "",
+      "state": "Open editor without unfinished changes",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "No unfinished draft."
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:new-run",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:draft-purpose",
+      "page_id": "draft",
+      "dialog": "",
+      "state": "New draft at purpose selection",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "New run"
+        },
+        {
+          "kind": "heading",
+          "label": "What would you like to do?"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:leave-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-config-tab",
+          "enabled": false
+        },
+        {
+          "id": "ui:run-config-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-purpose",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:draft-inputs",
+      "page_id": "draft",
+      "dialog": "",
+      "state": "Input selection before draft save",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "New run"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:leave-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:run-config-tab",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sequences-empty",
+      "page_id": "sequences",
+      "dialog": "",
+      "state": "No saved pipeline sequence",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Create your first pipeline sequence"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:new-sequence",
+          "enabled": false
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:sequence-create",
+      "page_id": "sequences",
+      "dialog": "",
+      "state": "New sequence before stage selection",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "New pipeline sequence"
+        },
+        {
+          "kind": "heading",
+          "label": "Pipeline order"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:sequence-add-step",
+          "enabled": true
+        },
+        {
+          "id": "ui:sequence-cancel",
+          "enabled": true
+        },
+        {
+          "id": "ui:sequence-next",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:results-register",
+      "page_id": "reports",
+      "dialog": "",
+      "state": "Saved report and run cards",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "From a run to its results."
+        },
+        {
+          "kind": "heading",
+          "label": "Results by run"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-report",
+          "enabled": true
+        },
+        {
+          "id": "ui:register-report",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:view-results",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:results-archived",
+          "enabled": true
+        },
+        {
+          "id": "field:results-pipeline",
+          "enabled": true
+        },
+        {
+          "id": "field:results-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:results-chat-clear-run-filter",
+      "page_id": "reports",
+      "dialog": "",
+      "state": "Lucy clears a restored run filter after chat approval",
+      "assertions": [
+        "The initial filter is a fixture. The report remains hidden through plan review and becomes visible after approval in the normal Lucy composer.",
+        "Visible: ui:open-report",
+        "Absent from the visible inventory: ui:all-reports"
+      ],
+      "observed_readings": [],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-report",
+          "enabled": true
+        },
+        {
+          "id": "ui:register-report",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:view-results",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:results-archived",
+          "enabled": true
+        },
+        {
+          "id": "field:results-pipeline",
+          "enabled": true
+        },
+        {
+          "id": "field:results-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:report-viewer",
+      "page_id": "reports",
+      "dialog": "report",
+      "state": "Open local synthetic HTML report",
+      "assertions": [
+        "The report iframe renders the heading and measurement supplied by the synthetic report file.",
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Scenario report"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:download-report",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-original",
+          "enabled": true
+        },
+        {
+          "id": "ui:open-report-folder",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:results-add",
+      "page_id": "reports",
+      "dialog": "register-report",
+      "state": "Add report form before choosing a local HTML file",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Add an existing HTML report"
+        },
+        {
+          "kind": "label",
+          "label": "Report label"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:save-report",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:report-name",
+          "enabled": true
+        },
+        {
+          "id": "field:report-path",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:comparisons-none",
+      "page_id": "comparisons",
+      "dialog": "",
+      "state": "Comparison with no selected runs",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Choose runs to compare."
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:clear-selection",
+          "enabled": true
+        },
+        {
+          "id": "ui:comparison-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 2,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:comparisons-selected",
+      "page_id": "comparisons",
+      "dialog": "",
+      "state": "Two saved runs selected",
+      "assertions": [
+        "Two comparison cards are rendered."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Map pilot"
+        },
+        {
+          "kind": "heading",
+          "label": "Map reserve"
+        },
+        {
+          "kind": "label",
+          "label": "Sample"
+        },
+        {
+          "kind": "label",
+          "label": "Parent"
+        },
+        {
+          "kind": "label",
+          "label": "Result inheritance"
+        },
+        {
+          "kind": "label",
+          "label": "Resources"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:compare-configurations",
+          "enabled": true
+        },
+        {
+          "id": "ui:comparison-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:view-results",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:comparison-reference",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:comparison-parent",
+      "page_id": "comparisons",
+      "dialog": "",
+      "state": "Variant creation without a completed parent",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Choose a parent run"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:comparison-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:setup-guide",
+      "page_id": "install",
+      "dialog": "",
+      "state": "Setup tab: guide",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "From this computer to your first run."
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:app-updates",
+          "enabled": true
+        },
+        {
+          "id": "ui:bootstrap",
+          "enabled": true
+        },
+        {
+          "id": "ui:conda",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:existing-install",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-step",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:smoke",
+          "enabled": true
+        },
+        {
+          "id": "ui:versions",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:setup-pipeline",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:setup-software",
+      "page_id": "install",
+      "dialog": "",
+      "state": "Setup tab: software",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Local environment manager"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:app-updates",
+          "enabled": true
+        },
+        {
+          "id": "ui:bootstrap",
+          "enabled": true
+        },
+        {
+          "id": "ui:conda",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:existing-install",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:smoke",
+          "enabled": true
+        },
+        {
+          "id": "ui:versions",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:setup-hardware",
+      "page_id": "install",
+      "dialog": "",
+      "state": "Setup tab: hardware",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "This computer"
+        },
+        {
+          "kind": "heading",
+          "label": "GPU & CUDA"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:apply-power-preset",
+          "enabled": true
+        },
+        {
+          "id": "ui:calculate-swap",
+          "enabled": true
+        },
+        {
+          "id": "ui:detect-hardware",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:save-pipeline-compute",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:compute-default-tool",
+          "enabled": true
+        },
+        {
+          "id": "field:hardware-target",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 5,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:setup-workstation",
+      "page_id": "install",
+      "dialog": "",
+      "state": "Setup tab: workstation",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Check this workstation"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:start-workstation",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:workstation-runner",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:setup-compatibility",
+      "page_id": "install",
+      "dialog": "",
+      "state": "Setup tab: compatibility",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Versions and compatibility"
+        },
+        {
+          "kind": "heading",
+          "label": "Registered installations and runners"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:app-updates",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:download-compatibility",
+          "enabled": true
+        },
+        {
+          "id": "ui:recovery-setup",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-compatibility",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:versions",
+          "enabled": true
+        },
+        {
+          "id": "ui:view-results",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:compatibility-archived",
+          "enabled": true
+        },
+        {
+          "id": "field:compatibility-pipeline",
+          "enabled": true
+        },
+        {
+          "id": "field:compatibility-review",
+          "enabled": true
+        },
+        {
+          "id": "field:compatibility-search",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 3,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 17
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:resources-hybas",
+      "page_id": "resources",
+      "dialog": "",
+      "state": "Resources route with HybAs selected",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Your databases, connected."
+        },
+        {
+          "kind": "heading",
+          "label": "Find installed databases"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:browse-database",
+          "enabled": true
+        },
+        {
+          "id": "ui:browse-folder",
+          "enabled": true
+        },
+        {
+          "id": "ui:check-database",
+          "enabled": true
+        },
+        {
+          "id": "ui:database-tool",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:download-database",
+          "enabled": false
+        },
+        {
+          "id": "ui:redownload-database",
+          "enabled": true
+        },
+        {
+          "id": "ui:reload-databases",
+          "enabled": true
+        },
+        {
+          "id": "ui:reset-database",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:save-databases",
+          "enabled": false
+        },
+        {
+          "id": "ui:scan-databases",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:use-databases-for-runs",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 3,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:resources-basis",
+      "page_id": "resources",
+      "dialog": "",
+      "state": "BaSIS resources before installation",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Find installed databases"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:basis-bundle-location",
+          "enabled": true
+        },
+        {
+          "id": "ui:basis-review-list",
+          "enabled": true
+        },
+        {
+          "id": "ui:basis-view-starter",
+          "enabled": true
+        },
+        {
+          "id": "ui:browse-database",
+          "enabled": true
+        },
+        {
+          "id": "ui:browse-folder",
+          "enabled": true
+        },
+        {
+          "id": "ui:cancel-ui-task",
+          "enabled": true
+        },
+        {
+          "id": "ui:check-database",
+          "enabled": false
+        },
+        {
+          "id": "ui:database-tool",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:download-database",
+          "enabled": false
+        },
+        {
+          "id": "ui:reload-databases",
+          "enabled": true
+        },
+        {
+          "id": "ui:reset-database",
+          "enabled": false
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:save-databases",
+          "enabled": false
+        },
+        {
+          "id": "ui:scan-databases",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:use-databases-for-runs",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:basis-inventory-source",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 13,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:resources-genescope",
+      "page_id": "resources",
+      "dialog": "",
+      "state": "GeneScope reference builder before runner setup",
+      "assertions": [
+        "Build database is disabled."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Database Builder"
+        },
+        {
+          "kind": "heading",
+          "label": "Built databases"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:build-reference",
+          "enabled": false
+        },
+        {
+          "id": "ui:database-tool",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:setup-tab",
+          "enabled": true
+        },
+        {
+          "id": "ui:validate-reference-spec",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:reference-cores",
+          "enabled": true
+        },
+        {
+          "id": "field:reference-memory",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 2,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:storage-review",
+      "page_id": "storage",
+      "dialog": "",
+      "state": "Storage inventory before explicit cleanup preview",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Reclaim disk space"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:cancel-ui-task",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-storage",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-storage-cleanup",
+          "enabled": true
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:settings-hybas",
+      "page_id": "configure",
+      "dialog": "",
+      "state": "HybAs defaults page",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Your defaults, your settings."
+        },
+        {
+          "kind": "heading",
+          "label": "Default compute resources"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:calculate-swap",
+          "enabled": true
+        },
+        {
+          "id": "ui:check-run-config",
+          "enabled": false
+        },
+        {
+          "id": "ui:config-tool",
+          "enabled": true
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:download-yaml",
+          "enabled": false
+        },
+        {
+          "id": "ui:open-compute-hardware",
+          "enabled": true
+        },
+        {
+          "id": "ui:pipeline-power-preset",
+          "enabled": true
+        },
+        {
+          "id": "ui:reload-run-defaults",
+          "enabled": false
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": true
+        },
+        {
+          "id": "ui:save-config",
+          "enabled": false
+        },
+        {
+          "id": "ui:save-pipeline-compute",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:yaml-upload",
+          "enabled": false
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 5,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:settings-basis",
+      "page_id": "configure",
+      "dialog": "",
+      "state": "BaSIS defaults page",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Default compute resources"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:check-run-config",
+          "enabled": false
+        },
+        {
+          "id": "ui:config-tool",
+          "enabled": false
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:download-yaml",
+          "enabled": false
+        },
+        {
+          "id": "ui:open-compute-hardware",
+          "enabled": false
+        },
+        {
+          "id": "ui:pipeline-power-preset",
+          "enabled": false
+        },
+        {
+          "id": "ui:reload-run-defaults",
+          "enabled": false
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:save-config",
+          "enabled": false
+        },
+        {
+          "id": "ui:save-pipeline-compute",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:yaml-upload",
+          "enabled": false
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 4,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:settings-genescope",
+      "page_id": "configure",
+      "dialog": "",
+      "state": "GeneScope defaults page",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Default compute resources"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:check-run-config",
+          "enabled": false
+        },
+        {
+          "id": "ui:config-tool",
+          "enabled": false
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:download-yaml",
+          "enabled": false
+        },
+        {
+          "id": "ui:open-compute-hardware",
+          "enabled": false
+        },
+        {
+          "id": "ui:pipeline-power-preset",
+          "enabled": false
+        },
+        {
+          "id": "ui:reload-run-defaults",
+          "enabled": false
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:save-config",
+          "enabled": false
+        },
+        {
+          "id": "ui:save-pipeline-compute",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:yaml-upload",
+          "enabled": false
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 4,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:jobs-history",
+      "page_id": "jobs",
+      "dialog": "",
+      "state": "Finished job, historical row and no active work",
+      "assertions": [],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Active jobs"
+        },
+        {
+          "kind": "heading",
+          "label": "Job history"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:cleanup-failed-items",
+          "enabled": false
+        },
+        {
+          "id": "ui:clear-history",
+          "enabled": false
+        },
+        {
+          "id": "ui:clear-job-history",
+          "enabled": false
+        },
+        {
+          "id": "ui:discard-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:download-history",
+          "enabled": false
+        },
+        {
+          "id": "ui:history-page",
+          "enabled": false
+        },
+        {
+          "id": "ui:job-log",
+          "enabled": false
+        },
+        {
+          "id": "ui:job-usage",
+          "enabled": false
+        },
+        {
+          "id": "ui:pause-queue",
+          "enabled": false
+        },
+        {
+          "id": "ui:recover-jobs",
+          "enabled": false
+        },
+        {
+          "id": "ui:refresh",
+          "enabled": false
+        },
+        {
+          "id": "ui:resume-wizard",
+          "enabled": false
+        },
+        {
+          "id": "ui:run-detail",
+          "enabled": false
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:history-kind",
+          "enabled": false
+        },
+        {
+          "id": "field:history-order",
+          "enabled": false
+        },
+        {
+          "id": "field:history-pipeline",
+          "enabled": false
+        },
+        {
+          "id": "field:history-search",
+          "enabled": false
+        },
+        {
+          "id": "field:history-status",
+          "enabled": false
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 2,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:job-resource-monitor",
+      "page_id": "jobs",
+      "dialog": "usage",
+      "state": "Open resource monitor for a finished job",
+      "assertions": [
+        "Lucy reports the same visible RAM and swap values as the selected monitor.",
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Resource use & progress"
+        },
+        {
+          "kind": "heading",
+          "label": "System memory"
+        },
+        {
+          "kind": "label",
+          "label": "RAM in use"
+        },
+        {
+          "kind": "label",
+          "label": "Swap in use"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-usage",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-download-csv",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-download-json",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-download-zip",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-section",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:job-resource-measurements",
+      "page_id": "jobs",
+      "dialog": "usage",
+      "state": "Measurement details for a finished job",
+      "assertions": [
+        "The background workspace is inert while this dialog is open."
+      ],
+      "observed_readings": [
+        {
+          "kind": "heading",
+          "label": "Job measurements"
+        },
+        {
+          "kind": "heading",
+          "label": "Measurement timing"
+        },
+        {
+          "kind": "heading",
+          "label": "Measurement scope & provenance"
+        }
+      ],
+      "observed_actions": [
+        {
+          "id": "ui:assistant-open",
+          "enabled": true
+        },
+        {
+          "id": "ui:close",
+          "enabled": true
+        },
+        {
+          "id": "ui:refresh-usage",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-download-csv",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-download-json",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-download-zip",
+          "enabled": true
+        },
+        {
+          "id": "ui:usage-section",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 0,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    },
+    {
+      "id": "scenario:lucy-map-review",
+      "page_id": "runs",
+      "dialog": "lucy",
+      "state": "Lucy opened from Runs, Review LLM plans enabled, typed catalogue questions",
+      "assertions": [
+        "Typed questions returned the screen-map summary, the first page of control sites for Runs and the second page."
+      ],
+      "observed_readings": [],
+      "observed_actions": [
+        {
+          "id": "ui:lucy-catalogue",
+          "enabled": true
+        },
+        {
+          "id": "ui:lucy-close",
+          "enabled": true
+        },
+        {
+          "id": "ui:lucy-export-log",
+          "enabled": true
+        },
+        {
+          "id": "ui:lucy-find-samples",
+          "enabled": true
+        },
+        {
+          "id": "ui:lucy-guided",
+          "enabled": true
+        },
+        {
+          "id": "ui:lucy-send",
+          "enabled": false
+        },
+        {
+          "id": "ui:lucy-settings",
+          "enabled": true
+        }
+      ],
+      "observed_fields": [
+        {
+          "id": "field:lucy-message",
+          "enabled": true
+        },
+        {
+          "id": "field:lucy-plan-mode",
+          "enabled": true
+        }
+      ],
+      "observed_navigation": [],
+      "outside_named_inventory": {
+        "actions": 0,
+        "fields": 0,
+        "navigation": 0
+      },
+      "other_visible_elements": {
+        "disclosure": 1,
+        "buttons_without_action_or_navigation": 0,
+        "links_without_action_or_navigation": 0
+      },
+      "source": "tests/test_browser_lucy_screen_map.py::test_reviewed_screen_scenarios"
+    }
+  ]
+}

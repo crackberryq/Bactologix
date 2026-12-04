@@ -139,7 +139,7 @@ def test_followup_checks_parent_variant_content_before_creating_child(screening_
     original, stat = path.read_bytes(), path.stat()
     path.write_bytes(b'X' + original[1:])
     os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
-    with pytest.raises(ValueError, match='variant input changed'):
+    with pytest.raises(ValueError, match='SHA-256 content mismatch|variant input changed'):
         create_followup(store, parent['id'], 'deep: {enabled: true}', True)
     assert len(store.all('runs')) == 1
     assert [p.name for p in (store.home / 'runs').iterdir()] == [parent['id']]
@@ -272,3 +272,48 @@ def test_new_scope_cannot_silently_run_on_old_source(screening, tmp_path):
     original = create_followup(store, parent['id'], 'deep: {enabled: true}', True)
     assert original['commit'] == parent['commit']
     assert original['followup_transition']['selection'] == 'screening'
+
+
+def test_guided_followup_inventory_binds_saved_receipt_and_registry_override(screening, tmp_path):
+    from test_basis_deep_inventory import put, registry, rows
+    store, parent = screening
+    metadata = Path(parent['output']) / 'safety/metadata'
+    table = tmp_path / 'inherited.tsv'
+    table.write_text('reference_id\nA\n')
+    old = put(tmp_path / 'old.json', registry('Original placement'))
+    receipt = put(tmp_path / 'prepared/deep_catalogue/provenance.json', {
+        'schema': 'basis-snakemake-resource-v1', 'resource': 'deep_catalogue', 'status': 'completed',
+        'cache_key': 'fixture-original', 'result': {'deep_updates': {
+            'reference_metadata': str(table), 'placement_registry': str(old),
+            'motif_rules': str(tmp_path / 'unused.json')}, 'provenance': {'reference_count': 42}}})
+    archive = metadata / 'resources/deep_catalogue.json'
+    archive.parent.mkdir()
+    archive.write_bytes(receipt.read_bytes())
+    put(metadata / 'config.json', {'deep': {'reference_metadata': str(table), 'placement_registry': str(old)},
+        'resource_receipts': [{'path': str(receipt), 'sha256': hashlib.sha256(receipt.read_bytes()).hexdigest()}]})
+    receipt.write_text('{}')
+    request = {'scope': 'saved-followup', 'id': parent['id'], 'text': '{}', 'enabled': True}
+    inventory = dispatch(store, 'basis_deep_inventory', request)['inventory']
+    assert inventory['version'] == 'Bundle fixture-orig'
+    assert rows(inventory)['Protein reference records']['count'] == 42
+    assert 'Original placement' in rows(inventory)['Family placement panels']['items'][0]
+    assert rows(inventory)['Motif rules']['status'] == 'Unspecified'
+
+    root = store.home / 'resources/basis-catalogs/edition'
+    reg = put(root / 'files/test.json', registry('Selected placement'))
+    manifest = put(root / 'catalog.json', {'schema': 'basis-reference-catalog-v1', 'name': 'Edition', 'version': '2',
+        'records': [{'kind': 'placement_registry', 'status': 'approved', 'path': 'files/test.json',
+                     'sha256': hashlib.sha256(reg.read_bytes()).hexdigest()}]})
+    store.put('basis_catalog_results', 'edition', {'action': 'build', 'output': str(root),
+              'placement_registry': str(reg), 'catalog_sha256': hashlib.sha256(manifest.read_bytes()).hexdigest()})
+    inventory = dispatch(store, 'basis_deep_inventory', {**request, 'catalog_id': 'edition'})['inventory']
+    assert 'Selected placement' in rows(inventory)['Family placement panels']['items'][0]
+    assert rows(inventory)['Protein reference records']['count'] == 42
+    assert any('Edition 2' in note for note in inventory['notes'])
+    child = create_followup(store, parent['id'], '{}', True, enabled=True, catalog_id='edition')
+    assert yaml.safe_load(child['config'])['deep']['placement_registry'] == str(reg)
+    assert not store.jobs()
+    archive.unlink()
+    unknown = dispatch(store, 'basis_deep_inventory', request)['inventory']
+    assert unknown['version'] == 'Reference bundle version unrecorded'
+    assert rows(unknown)['Protein reference records']['count'] == 1

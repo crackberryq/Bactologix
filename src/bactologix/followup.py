@@ -19,6 +19,8 @@ from . import __version__
 from .release_contract import approval, preflight
 
 
+from .storage_guard import mutation
+
 def _contract(store, commit, parent_commit):
     row = approval(store, 'basis', commit)
     cap = row.get('followup', {}) if row else {}
@@ -49,12 +51,15 @@ def available(run, store=None):
     return bool(source_options(store, run))
 
 
-def execution_directory(store, run):
-    """Shared outputs need shared Snakemake provenance, across frozen sources."""
-    parent = store.get('runs', run.get('parent'))
+def state_directory(parent):
+    """Follow-up attempts share their screening parent's scheduler state."""
     if not parent or parent['tool'] != 'basis':
         raise ValueError('The screening parent is required for follow-up execution')
-    root = Path(parent['folder']) / 'followup-state'
+    return Path(parent['folder']) / 'followup-state'
+
+
+def execution_directory(store, run):
+    root = state_directory(store.get('runs', run.get('parent')))
     if root.is_symlink():
         raise ValueError('Follow-up execution state must not be a symlink')
     root.mkdir(exist_ok=True)
@@ -127,7 +132,59 @@ def screening_sources(output):
     return result
 
 
-def create_followup(store, parent_id, text, reviewed=False, source_id='screening', scope=None):
+def form_options(text):
+    cfg = parse_config(text)
+    if set(cfg) - {"deep", "resource_receipts"}:
+        raise ValueError("Follow-up may set only deep and resource_receipts; screening paths and resources are fixed")
+    if not isinstance(cfg.setdefault("deep", {}), dict):
+        raise ValueError("deep must be a mapping")
+    if "enabled" in cfg["deep"] and type(cfg["deep"]["enabled"]) is not bool:
+        raise ValueError("deep.enabled must be true or false")
+    return cfg
+
+
+def apply_form_options(text, enabled):
+    if type(enabled) is not bool:
+        raise ValueError("Choose whether to enable DeepSafe")
+    cfg = form_options(text)
+    enabled = cfg["deep"].pop("enabled", enabled)
+    return {"text": yaml.safe_dump(cfg, sort_keys=False), "enabled": enabled}
+
+
+def review_config(store, text, choice, scope, catalog_id, enabled):
+    cfg = form_options(text)
+    if enabled is not None:
+        if type(enabled) is not bool or ("enabled" in cfg["deep"] and cfg["deep"]["enabled"] != enabled):
+            raise ValueError("Apply your advanced settings before reviewing this follow-up")
+        cfg["deep"]["enabled"] = enabled
+    aware = cfg['deep'].get('aware', {})
+    if not isinstance(aware, dict):
+        raise ValueError('deep.aware must be a mapping')
+    explicit_scope = aware.get('scope')
+    if scope is not None:
+        if explicit_scope is not None and explicit_scope != scope:
+            raise ValueError('The selected scope conflicts with the YAML scope')
+        if aware.get('enabled') is False:
+            raise ValueError('Enable AWARE to select a follow-up scope')
+        cfg['deep']['aware'] = {**aware, 'enabled': True, 'scope': scope}
+        explicit_scope = scope
+    if explicit_scope is not None and explicit_scope not in choice['scopes']:
+        raise ValueError('This follow-up source does not support the selected scope')
+    receipts = cfg.get("resource_receipts", [])
+    if not isinstance(receipts, list) or any(not isinstance(p, str) for p in receipts):
+        raise ValueError("resource_receipts must be a list of absolute file paths")
+    catalog_sources = []
+    if catalog_id:
+        from .basis_catalog_builder import select_registry
+        catalog_sources = select_registry(store, catalog_id, cfg['deep'])
+    cfg = bind_paths(cfg, "basis", store, {})
+    cfg.pop("resources", None)
+    cfg["resource_receipts"] = [str(absolute_path(p)) for p in receipts]
+    return cfg, catalog_sources
+
+
+@mutation
+def create_followup(store, parent_id, text, reviewed=False, source_id='screening', scope=None, catalog_id=None, enabled=None):
     parent = store.get("runs", parent_id)
     if not parent or not available(parent, store):
         raise ValueError("Choose a screening run using the BaSIS AWARE follow-up adapter")
@@ -159,34 +216,17 @@ def create_followup(store, parent_id, text, reviewed=False, source_id='screening
     preflight(store, 'basis', binding['commit'], source)
     workflow_hash = tree_digest(source)
     controller = current_controller(store, {**parent, **binding})
-    cfg = parse_config(text)
-    if set(cfg) - {"deep", "resource_receipts"}:
-        raise ValueError("Follow-up may set only deep and resource_receipts; screening paths and resources are fixed")
-    if not isinstance(cfg.get("deep"), dict) or cfg["deep"].get("enabled") is not True:
+    cfg, catalog_sources = review_config(store, text, choice, scope, catalog_id, enabled)
+    if cfg["deep"].get("enabled") is not True:
         raise ValueError("Explicitly enable follow-up in the reviewed configuration")
-    aware = cfg['deep'].get('aware', {})
-    if not isinstance(aware, dict):
-        raise ValueError('deep.aware must be a mapping')
-    explicit_scope = aware.get('scope')
-    if scope is not None:
-        if explicit_scope is not None and explicit_scope != scope:
-            raise ValueError('The selected scope conflicts with the YAML scope')
-        if aware.get('enabled') is False:
-            raise ValueError('Enable AWARE to select a follow-up scope')
-        cfg['deep']['aware'] = {**aware, 'enabled': True, 'scope': scope}
-        explicit_scope = scope
-    if explicit_scope is not None and explicit_scope not in choice['scopes']:
-        raise ValueError('This follow-up source does not support the selected scope')
-    receipts = cfg.get("resource_receipts", [])
-    if not isinstance(receipts, list) or any(not isinstance(p, str) for p in receipts):
-        raise ValueError("resource_receipts must be a list of absolute file paths")
-    cfg = bind_paths(cfg, "basis", store, {})
-    cfg.pop("resources", None)
-    cfg["resource_receipts"] = [str(absolute_path(p)) for p in receipts]
+    if enabled is not None:
+        submitted = form_options(text)
+        submitted["deep"]["enabled"] = enabled
+        text = yaml.safe_dump(submitted, sort_keys=False)
     if any(not Path(p).is_file() for p in cfg["resource_receipts"]):
         raise ValueError("A selected resource receipt is missing")
     cfg.update(isolate=parent["output"], threads=parent["cores"], memory_mb=parent["memory_mb"])
-    sources = screening_sources(parent["output"])
+    sources = screening_sources(parent["output"]) + catalog_sources
     sources.extend({"path": p, "sha256": hashlib.sha256(Path(p).read_bytes()).hexdigest()} for p in cfg["resource_receipts"])
     rid = identifier("run")
     folder = store.home / "runs" / rid
@@ -220,6 +260,8 @@ def create_followup(store, parent_id, text, reviewed=False, source_id='screening
                       'scope': effective_aware.get('scope', 'all-supported'),
                       'aware_enabled': effective_aware.get('enabled', False),
                       'selection': source_id, 'release_contract': contract}
+        if catalog_id:
+            transition['reference_catalog'] = {'build': catalog_id, 'sources': catalog_sources}
         encoded = json.dumps(transition, indent=2) + '\n'
         (folder / 'followup-transition.json').write_text(encoded)
         run['followup_transition'] = transition

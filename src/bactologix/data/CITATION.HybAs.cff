@@ -1,28 +1,25 @@
 cff-version: 1.2.0
-message: >-
-  If you use HybAs Aware, please cite the software repository using the
-  metadata below. Update this file later to point to the associated paper
-  once it is publicly available.
-title: "HybAs 9.0.0-AWARE"
+message: If you use HybAs Aware, please cite the software repository using the metadata
+  below and cite the tools and databases used in the analysis.
+title: HybAs AWARE
 type: software
-abstract: >-
-  Engineering-grade hybrid bacterial genome assembly, taxon-aware QC,
-  provenance capture, and downstream genome analysis.
+abstract: Engineering-grade hybrid bacterial genome assembly, taxon-aware QC, provenance
+  capture, and downstream genome analysis.
 authors:
-  - family-names: "Goldstein"
-    given-names: "Jimi"
-    affiliation: "Human Link"
-repository-code: "https://github.com/crackberryq/Bactomics_HybAs"
-url: "https://github.com/crackberryq/Bactomics_HybAs"
-license: "MIT"
+- family-names: Goldstein
+  given-names: Jimi
+  affiliation: Human Link
+repository-code: https://github.com/crackberryq/Bactomics_HybAs
+url: https://github.com/crackberryq/Bactomics_HybAs/tree/92bf128b99f89913a7ccb33d9d9c90df9ec80af3
+license: MIT
 keywords:
-  - "bacterial genome assembly"
-  - "hybrid assembly"
-  - "Snakemake"
-  - "provenance"
-  - "quality control"
-  - "genome analysis"
-  - "nanopore"
-  - "Illumina"
-version: "9.0.0-AWARE"
-date-released: "2026-10-19"
+- bacterial genome assembly
+- hybrid assembly
+- Snakemake
+- provenance
+- quality control
+- genome analysis
+- nanopore
+- Illumina
+version: v10.0.0a13
+commit: 92bf128b99f89913a7ccb33d9d9c90df9ec80af3

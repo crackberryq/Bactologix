@@ -1,5 +1,1 @@
-Goldstein, J. (2026). Bactologix (Version 0.1.0a86.dev4; native alpha) [Computer software].
-
-
-
-
+Goldstein, Jimi (2026). Bactologix (Version 0.1.0a178.dev1) [Computer software]. https://github.com/crackberryq/Bactologix

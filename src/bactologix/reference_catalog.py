@@ -5,10 +5,15 @@ from pathlib import Path
 from .application_package import application
 from .databases import _json
 from .runs import parse_config, template
+from .storage_guard import mutation
 
 
+@mutation
 def register(store, path):
-    path = str(Path(path).expanduser().resolve())
+    candidate = Path(path).expanduser().resolve()
+    if not candidate.is_dir():
+        return  # A scan may have finished just before removal of the selected build.
+    path = str(candidate)
     key = hashlib.sha256(path.encode()).hexdigest()
     store.put('reference_packages', key, {'path': path})
 

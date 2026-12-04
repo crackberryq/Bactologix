@@ -1,10 +1,14 @@
 cff-version: 1.2.0
-message: "Cite GeneScope (formerly MICP Scope), the exact version/commit used, and its underlying tools and databases."
+message: Cite GeneScope (formerly MICP Scope), the exact version/commit used, and
+  its underlying tools and databases.
 type: software
-title: "GeneScope (formerly MICP Scope)"
+title: GeneScope (formerly MICP Scope)
 authors:
-  - family-names: Goldstein
-    given-names: Jimi
-    affiliation: Human Link
-    orcid: https://orcid.org/0000-0002-7829-0090
-repository-code: "https://github.com/crackberryq/Bactomics_GeneScope"
+- family-names: Goldstein
+  given-names: Jimi
+  affiliation: Human Link
+  orcid: https://orcid.org/0000-0002-7829-0090
+repository-code: https://github.com/crackberryq/Bactomics_GeneScope
+version: genescope-dev-28bf38c4
+commit: 28bf38c44eb07fe8e4865f67d59ef6b4028f51dc
+url: https://github.com/crackberryq/Bactomics_GeneScope/tree/28bf38c44eb07fe8e4865f67d59ef6b4028f51dc

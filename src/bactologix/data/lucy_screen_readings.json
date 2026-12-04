@@ -1,0 +1,507 @@
+{
+  "schema_version": 1,
+  "access_modes": {
+    "structured": "Labelled observation of the active screen",
+    "visible_text": "Bounded excerpt of visible text",
+    "report_attachment": "Text and tables of an explicitly attached report",
+    "visual_only": "Visual detail without a conversational value reader"
+  },
+  "readings": [
+    {
+      "id": "reading:home-counts",
+      "title": "Workspace summary counts",
+      "domains": [
+        "Home"
+      ],
+      "views": [
+        "overview"
+      ],
+      "access": "structured",
+      "description": "Registered samples, active jobs and runs needing attention, as shown in the Home summary.",
+      "scope": "Home is open. Recent runs have their own shorter list.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:overview"
+      ]
+    },
+    {
+      "id": "reading:recent-run-states",
+      "title": "Recent runs on Home",
+      "domains": [
+        "Home"
+      ],
+      "views": [
+        "overview"
+      ],
+      "access": "structured",
+      "description": "Execution status for the recent sample and run rows. The list on Home shows up to eight runs.",
+      "scope": "Home shows recent runs. A fresh workspace can have no rows.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:overview"
+      ]
+    },
+    {
+      "id": "reading:sample-read-modes",
+      "title": "Registered sample read modes",
+      "domains": [
+        "Samples"
+      ],
+      "views": [
+        "samples"
+      ],
+      "access": "structured",
+      "description": "Sample identifiers and recorded read modes in the current sample table.",
+      "scope": "The Samples table is visible. Its current search determines which rows appear.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:samples"
+      ]
+    },
+    {
+      "id": "reading:isolate-record-totals",
+      "title": "Isolate record and export counts",
+      "domains": [
+        "Samples",
+        "Isolate records"
+      ],
+      "views": [
+        "samples"
+      ],
+      "access": "structured",
+      "description": "Labelled counts and sizes in the selected isolate record, export preview or copy receipt.",
+      "scope": "The matching isolate panel or receipt is open and the relevant count is displayed.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:isolateFiles",
+        "src/bactologix/ui/workspace.js:isolateExportForm",
+        "src/bactologix/ui/workspace.js:isolateReceipt"
+      ]
+    },
+    {
+      "id": "reading:run-list",
+      "title": "Run count, status and displayed progress",
+      "domains": [
+        "Runs"
+      ],
+      "views": [
+        "runs"
+      ],
+      "access": "structured",
+      "description": "Current or archived tab, active filters, matching count, execution states and the progress text shown for each captured row. The complete count can exceed the row detail limit.",
+      "scope": "The Runs list is visible, including when its current filters return no matches.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:runsPage",
+        "src/bactologix/ui/workspace.js:runTable"
+      ]
+    },
+    {
+      "id": "reading:saved-run-outcomes",
+      "title": "Run execution and assessment coverage",
+      "domains": [
+        "Run details",
+        "Results"
+      ],
+      "views": [
+        "run"
+      ],
+      "access": "structured",
+      "description": "Separate labelled cards for execution status and evidence coverage on the saved run.",
+      "scope": "The selected run shows its overview status cards.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:renderSavedRun"
+      ]
+    },
+    {
+      "id": "reading:run-readiness",
+      "title": "Run validation and readiness",
+      "domains": [
+        "Run details"
+      ],
+      "views": [
+        "run"
+      ],
+      "access": "visible_text",
+      "description": "Visible check results and the next action indicated for this saved run. Only captured text is available through the general screen reader.",
+      "scope": "The run is selected and its readiness panel is open.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:runReadiness"
+      ]
+    },
+    {
+      "id": "reading:draft-review",
+      "title": "Draft compute and sample totals",
+      "domains": [
+        "Run editor"
+      ],
+      "views": [
+        "draft"
+      ],
+      "access": "structured",
+      "description": "Sample count, CPU per run and memory budget on the draft review.",
+      "scope": "A draft is open at the review step and the computed budget is visible.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:runReview"
+      ]
+    },
+    {
+      "id": "reading:sequence-plan",
+      "title": "Sequence pipeline order and member states",
+      "domains": [
+        "Pipeline sequences"
+      ],
+      "views": [
+        "sequences"
+      ],
+      "access": "visible_text",
+      "description": "Visible text on saved sequence cards or the review step covers pipeline order, member isolates and the displayed state. The text excerpt may omit rows.",
+      "scope": "A saved sequence or a sequence review exists on the active screen.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:sequenceCards",
+        "src/bactologix/ui/workspace.js:sequenceReviewPanel"
+      ]
+    },
+    {
+      "id": "reading:job-state",
+      "title": "Queue and job status",
+      "domains": [
+        "Activity",
+        "Jobs"
+      ],
+      "views": [
+        "jobs"
+      ],
+      "access": "visible_text",
+      "description": "Visible active job and history text with the current queue or job state. A captured excerpt can cover only part of the history.",
+      "scope": "Activity is open. History filters determine which completed attempts appear.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:jobs",
+        "src/bactologix/ui/workspace.js:jobCard"
+      ]
+    },
+    {
+      "id": "reading:job-measurements",
+      "title": "Per-job CPU and process memory",
+      "domains": [
+        "Resources",
+        "Activity"
+      ],
+      "views": [
+        "jobs",
+        "run"
+      ],
+      "access": "structured",
+      "description": "Labelled job readings such as CPU and process RAM, including the live or recorded wording presented for the job.",
+      "scope": "A job progress card or the job’s measurement detail is visible and observations are available.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:jobTelemetry",
+        "src/bactologix/ui/workspace.js:usageDiagnostics"
+      ]
+    },
+    {
+      "id": "reading:memory-and-storage",
+      "title": "System memory, swap and free disk space",
+      "domains": [
+        "Resources",
+        "Activity",
+        "Storage"
+      ],
+      "views": [
+        "jobs",
+        "run"
+      ],
+      "access": "structured",
+      "description": "System RAM and swap in use and free space for labelled monitored volumes, with the units displayed in the resource monitor.",
+      "scope": "The selected job’s resource monitor is open. Each measurement depends on its source being available.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:usageCapacity",
+        "src/bactologix/ui/workspace.js:usageDetail"
+      ]
+    },
+    {
+      "id": "reading:observed-phase",
+      "title": "Observed workflow phase",
+      "domains": [
+        "Resources",
+        "Activity",
+        "Run details"
+      ],
+      "views": [
+        "jobs",
+        "run"
+      ],
+      "access": "structured",
+      "description": "The most recently observed activity label for the selected job. Its scope is the monitoring cycle.",
+      "scope": "Job resource details display an Observed activity phase.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:monitorCycle"
+      ]
+    },
+    {
+      "id": "reading:resource-chart-peaks",
+      "title": "Resource history chart peaks",
+      "domains": [
+        "Resources",
+        "Activity"
+      ],
+      "views": [
+        "jobs",
+        "run"
+      ],
+      "access": "structured",
+      "description": "Displayed maximum CPU use, sampled RAM, download rate or upload rate for the selected job. Sampling notes and the no-measurement state are part of the reading when shown.",
+      "scope": "The resource detail dialog displays a chart with a labelled peak or an explicit no-measurement state.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:usageChart",
+        "src/bactologix/ui/workspace.js:usageDetail"
+      ]
+    },
+    {
+      "id": "reading:resource-history-chart",
+      "title": "Resource history chart points",
+      "domains": [
+        "Resources",
+        "Activity"
+      ],
+      "views": [
+        "jobs",
+        "run"
+      ],
+      "access": "structured",
+      "description": "Read the numbered intervals behind the CPU, sampled RAM, download and upload charts, including elapsed seconds, units, gaps and partial readings. Ask “read CPU interval 3”, “show RAM intervals 1 to 5” or “read the last network point”. Each chart also has a keyboard-accessible interval table.",
+      "scope": "The selected job’s resource monitor shows a chart. Numbering follows the displayed intervals, including gaps. Each chart groups its history into at most 100 intervals. Lucy reads up to 10 consecutive intervals at a time.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:usageChart",
+        "src/bactologix/ui/lucy_controls.js:observations"
+      ]
+    },
+    {
+      "id": "reading:storage-capacity",
+      "title": "Storage capacity and saved measurements",
+      "domains": [
+        "Storage"
+      ],
+      "views": [
+        "storage"
+      ],
+      "access": "visible_text",
+      "description": "Visible capacity and measurement text covers available space, logical file bytes and allocated blocks. A saved measurement has its own timestamp.",
+      "scope": "Storage shows a capacity reading or a previously measured inventory. A general screen excerpt can omit values.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:storagePage"
+      ]
+    },
+    {
+      "id": "reading:reports-register",
+      "title": "Saved report table",
+      "domains": [
+        "Results & reports"
+      ],
+      "views": [
+        "reports"
+      ],
+      "access": "visible_text",
+      "description": "Report, sample, run, execution and assessment columns visible in the report list. A general excerpt can omit rows.",
+      "scope": "The results register is visible with its current run scope.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:reportsPage"
+      ]
+    },
+    {
+      "id": "reading:report-evidence",
+      "title": "Selected report text and table values",
+      "domains": [
+        "Results & reports"
+      ],
+      "views": [
+        "reports",
+        "run"
+      ],
+      "access": "report_attachment",
+      "description": "Indexed visible report text, headings and table values with revision-specific citations. Each answer is bound to the selected report.",
+      "scope": "A saved report is open and the user has attached it with Read this report.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:reportDocument"
+      ]
+    },
+    {
+      "id": "reading:report-chart",
+      "title": "Chart-only report values",
+      "domains": [
+        "Results & reports"
+      ],
+      "views": [
+        "reports",
+        "run"
+      ],
+      "access": "visual_only",
+      "description": "A quantity shown only in a report graphic has no readable numeric evidence unless the report also provides that value as text or in a table.",
+      "scope": "The selected report shows the quantity only as pixels or chart geometry.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:reportDocument"
+      ]
+    },
+    {
+      "id": "reading:compared-settings",
+      "title": "Saved settings and provenance differences",
+      "domains": [
+        "Comparisons"
+      ],
+      "views": [
+        "comparisons"
+      ],
+      "access": "visible_text",
+      "description": "Visible rows compare saved setting values and provenance against the selected reference. The excerpt can omit other pages or fields.",
+      "scope": "A comparison exists and its settings table is displayed with the current filter and page.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:comparisonTable"
+      ]
+    },
+    {
+      "id": "reading:detected-hardware",
+      "title": "Detected hardware capacity",
+      "domains": [
+        "Hardware & resources",
+        "Resources"
+      ],
+      "views": [
+        "install"
+      ],
+      "access": "structured",
+      "description": "Labelled hardware cards show primary detected values such as processor capacity and memory.",
+      "scope": "The hardware tab is open and detection has returned results.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:hardwarePanel"
+      ]
+    },
+    {
+      "id": "reading:installation-status",
+      "title": "Application and pipeline availability",
+      "domains": [
+        "Installation & environments"
+      ],
+      "views": [
+        "install"
+      ],
+      "access": "visible_text",
+      "description": "Visible release, installed runner, environment and compatibility records. Expanded or paged sections affect which text is readable.",
+      "scope": "The relevant installation or compatibility tab is open.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:installSoftware",
+        "src/bactologix/ui/workspace.js:compatibilityPanel"
+      ]
+    },
+    {
+      "id": "reading:database-readiness",
+      "title": "Database and model readiness",
+      "domains": [
+        "Databases & models",
+        "Resources"
+      ],
+      "views": [
+        "resources",
+        "install"
+      ],
+      "access": "visible_text",
+      "description": "Visible database or model records describe preparation state and the status of the selected data source.",
+      "scope": "The database and model view is active. Status depends on the registered pipeline and its data sources.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:resourcePage",
+        "src/bactologix/ui/workspace.js:resources"
+      ]
+    },
+    {
+      "id": "reading:settings-panel",
+      "title": "Pipeline defaults and editor context",
+      "domains": [
+        "Settings"
+      ],
+      "views": [
+        "configure"
+      ],
+      "access": "visible_text",
+      "description": "Visible headings and explanatory text identify the selected pipeline and configuration section. A control’s current value belongs to its own field.",
+      "scope": "Settings is open on the selected pipeline tab.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:configuration"
+      ]
+    },
+    {
+      "id": "reading:genescope-builds",
+      "title": "GeneScope database builds and selected reference",
+      "domains": [
+        "Databases & models",
+        "Pipelines & databases"
+      ],
+      "views": [
+        "resources",
+        "install"
+      ],
+      "access": "structured",
+      "description": "The displayed name, version, unique build ID, status and selected-for-future-drafts indicator distinguish multiple builds from the same specification.",
+      "scope": "The GeneScope Database Builder is open in Pipelines & databases and has completed or registered builds. The native review shows the database location for a specific build.",
+      "sources": [
+        "src/bactologix/ui/workspace.js:referenceBuildCard",
+        "src/bactologix/ui/workspace.js:referenceBuilder"
+      ]
+    },
+    {
+      "id": "reading:visible-table-cells",
+      "title": "Visible table columns and rows",
+      "domains": [
+        "Workspace",
+        "Runs",
+        "Samples",
+        "Results",
+        "Resources",
+        "Comparisons",
+        "Installation & environments"
+      ],
+      "views": [
+        "overview",
+        "samples",
+        "runs",
+        "run",
+        "draft",
+        "sequences",
+        "install",
+        "configure",
+        "resources",
+        "reports",
+        "comparisons",
+        "jobs",
+        "storage"
+      ],
+      "access": "structured",
+      "description": "Show the readable column headers and numbered rows on the current screen. Ask “read the table on this screen”, “show the columns in table 1”, “read the Sample column of table 1”, or “read rows 2 to 4 of table 1”.",
+      "scope": "A native table with a single header row is visible. Counts use the current displayed page and filters. Paths, action buttons, private inputs and embedded reports are excluded. Up to 20 visible rows can be requested at a time.",
+      "sources": [
+        "src/bactologix/ui/lucy_controls.js:lucyVisibleTables"
+      ]
+    },
+    {
+      "id": "reading:disabled-controls",
+      "title": "Disabled and read-only controls",
+      "domains": [
+        "Workspace"
+      ],
+      "views": [
+        "overview",
+        "samples",
+        "runs",
+        "run",
+        "draft",
+        "sequences",
+        "install",
+        "configure",
+        "resources",
+        "reports",
+        "comparisons",
+        "jobs",
+        "storage"
+      ],
+      "access": "structured",
+      "description": "Ask “which controls are disabled?” or “why is the Save button greyed out?” Lucy reads visible labels and the descriptions, tooltips, busy states or read-only indicators supplied by the interface. If no explanation is shown, Lucy says so.",
+      "scope": "The current page or active dialog, excluding embedded reports, private fields and manual-only controls. Lucy checks the first 100 readable disabled controls and lists up to 20 matches.",
+      "sources": [
+        "src/bactologix/ui/lucy_controls.js:observations"
+      ]
+    }
+  ]
+}

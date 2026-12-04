@@ -1,4 +1,5 @@
 """Guided revisions preserve frozen provenance, original inputs and defaults."""
+import os
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,16 @@ from bactologix.ui_backend import dispatch
 from test_native import workspace, installation, sample
 from test_followup_adapter import screening
 from test_run_config import patch
+
+
+def test_lucy_editor_rechecks_saved_draft_before_open(workspace, installation, sample):
+    run = create_run(workspace, 'hybas', sample, 'threads: 2')
+    target = {'id': run['id'], 'draft_only': True}
+    assert dispatch(workspace, 'edit_run_settings', target)['edit_run']['id'] == run['id']
+    workspace.put('runs', run['id'], {**run, 'last_action': 'run'})
+    with pytest.raises(ValueError, match='no longer be edited as a draft'):
+        dispatch(workspace, 'edit_run_settings', target)
+    assert not dispatch(workspace, 'edit_run_settings', {'id': run['id']})['edit_run']['can_edit_draft']
 
 
 def request(store, run, changes=None):
@@ -62,6 +73,31 @@ def test_basis_revision_preserves_nested_settings(screening):
     assert new['project'] == 'Revised software fixture' and new['modules']['rgi']['enabled'] is False
     assert new['deep'] == old['deep'] and new['resources'] == old['resources']
     assert store.get('runs', parent['id']) == parent and child['parent'] == parent['id']
+
+
+def test_separate_revision_fingerprints_each_parent_input_once(workspace, installation, sample, monkeypatch):
+    from bactologix import runs
+    parent = create_run(workspace, 'hybas', sample, '{}')
+    payload = request(workspace, parent)
+    fingerprint = runs._fingerprint
+    paths = []
+
+    def record(path):
+        paths.append(str(path))
+        return fingerprint(path)
+
+    monkeypatch.setattr(runs, '_fingerprint', record)
+    dispatch(workspace, 'revise_run', payload)
+    assert sorted(paths) == sorted(item['path'] for item in parent['inputs'])
+
+    # Identical size and timestamp still require a fresh content check.
+    reads = Path(paths[0])
+    observed = reads.stat()
+    reads.write_bytes(b'x' * observed.st_size)
+    os.utime(reads, ns=(observed.st_atime_ns, observed.st_mtime_ns))
+    with pytest.raises(ValueError, match='Original inputs differ'):
+        dispatch(workspace, 'revise_run', payload)
+    assert len(workspace.all('runs')) == 2
 
 
 @pytest.mark.parametrize('change', ['signature', 'pipeline', 'budget', 'yaml', 'busy', 'archived', 'inputs', 'workflow'])
