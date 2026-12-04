@@ -213,11 +213,7 @@
       ],
       "tests": [
         "tests/test_isolate_assistant.py::test_scan_match_and_open",
-        "tests/test_lucy_dialogue.py::test_scanned_folder_and_registered_list_are_distinct",
-        "tests/test_browser_lucy_connection.py::test_lucy_scans_explicit_folder_and_registers_only_reviewed_choice",
-        "tests/test_lucy_sample_scan.py::test_explicit_location_discovery_is_local_and_preserves_registration",
-        "tests/test_lucy_sample_scan.py::test_windows_drive_and_spaced_paths",
-        "tests/test_lucy_sample_scan.py::test_explicit_location_discovery_is_local_and_preserves_registration"
+        "tests/test_lucy_dialogue.py::test_scanned_folder_and_registered_list_are_distinct"
       ]
     },
     {
@@ -1037,9 +1033,7 @@
       ],
       "tests": [
         "tests/test_lucy_view_answer.py::test_read_log_quotes_actual_text_and_requires_a_matching_view",
-        "tests/test_browser_lucy_connection.py::test_lucy_reads_filtered_runs_as_displayed",
-        "tests/test_browser_lucy_connection.py::test_lucy_reads_resource_values_from_open_monitor",
-        "tests/test_lucy_screen_read.py::test_filtered_runs_count_and_each_status"
+        "tests/test_lucy_accessible_readings.py::test_monitor_and_disabled_controls_in_lucy"
       ]
     },
     {
@@ -1869,8 +1863,7 @@
         "What did Kraken report for this sample?"
       ],
       "tests": [
-        "tests/test_browser_lucy_connection.py::test_report_lucy_binds_only_the_report_selected_by_the_reader",
-        "tests/test_browser_lucy_connection.py::test_report_questions_replay_typed_attachment_and_ground_taxonomy"
+        "tests/test_browser_lucy_connection.py::test_report_lucy_binds_only_the_report_selected_by_the_reader"
       ]
     },
     {
@@ -1909,7 +1902,7 @@
         "page:jobs"
       ],
       "tests": [
-        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+        "tests/test_lucy_catalog.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
       ],
       "aliases": [
         "which jobs are on hold",
@@ -1949,7 +1942,7 @@
         "ui:hold-job"
       ],
       "tests": [
-        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+        "tests/test_lucy_catalog.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
       ],
       "aliases": [
         "put a job on hold",
@@ -1987,7 +1980,7 @@
         "ui:release-job"
       ],
       "tests": [
-        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+        "tests/test_lucy_catalog.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
       ],
       "aliases": [
         "take my job off hold",
@@ -2019,7 +2012,7 @@
         "ui:review-reference-build-delete"
       ],
       "tests": [
-        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+        "tests/test_lucy_catalog.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
       ],
       "aliases": [
         "GeneScope builds",
@@ -2057,7 +2050,7 @@
         "ui:review-reference-build-delete"
       ],
       "tests": [
-        "tests/test_lucy_management_integration.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
+        "tests/test_lucy_catalog.py::test_management_goals_are_searchable_and_refer_to_registered_tools"
       ],
       "aliases": [
         "remove a duplicate GeneScope database",

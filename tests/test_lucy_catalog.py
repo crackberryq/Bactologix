@@ -51,6 +51,21 @@ def test_command_records_link_to_their_implementation_and_tests():
             assert name in python_functions(ROOT / path), ref
 
 
+@pytest.mark.parametrize(('goal', 'command'), [
+    ('list jobs', 'list_jobs'),
+    ('hold job', 'hold_job'),
+    ('release job', 'release_job'),
+    ('list reference builds', 'list_reference_builds'),
+    ('delete reference build', 'delete_reference_build'),
+])
+def test_management_goals_are_searchable_and_refer_to_registered_tools(goal, command):
+    assert command in catalogue.literal_search(goal)
+    record = next(row for row in catalogue.commands() if row['id'] == command)
+    assert record['native_refs']
+    assert all(catalogue.has_entry(ref) for ref in record['native_refs'])
+    assert not catalogue.dispatchable(command, {})
+
+
 def test_native_inventory_resolves_sources_and_related_actions():
     native = catalogue.inventory()
     sources = {}
