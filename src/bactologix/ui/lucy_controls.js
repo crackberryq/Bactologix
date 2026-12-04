@@ -62,9 +62,14 @@ function lucyVisibleTables(content, visible, request) {
   const columns=[];
   for(const cell of head.cells){
    const name=cellText(cell);
-   if(lucyTableColumns.has(name))columns.push({name,position:cell.cellIndex});
+   if(lucyTableColumns.has(name) || (table.closest('.usage-intervals')&&['Interval','Elapsed (s)','Reading'].includes(name)))
+    columns.push({name,position:cell.cellIndex});
   }
   const item={index,columns:columns.map(col=>col.name)};
+  if(table.closest('.usage-intervals')){
+   const title=cellText(table.closest('.usage-chart')?.querySelector('h3'));
+   if(title)item.title=title;
+  }
   snapshot.items.push(item);
   const selected=request.index===index||!request.index&&tables.length===1;
   if(!selected || !columns.length || request.headersOnly)continue;
@@ -239,7 +244,7 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   if(log && visible(log))fragments.push('Job log\n'+log.innerText.slice(-3000));
   const walker=doc.createTreeWalker(area,NodeFilter.SHOW_ELEMENT,{
    acceptNode:n=>{
-    if (n.matches(excluded+',svg,input,textarea,select,button,summary,[hidden],[inert],[aria-hidden="true"]')) return NodeFilter.FILTER_REJECT;
+    if (n.matches(excluded+',.usage-intervals,svg,input,textarea,select,button,summary,[hidden],[inert],[aria-hidden="true"]')) return NodeFilter.FILTER_REJECT;
     if (n.matches('h1,h2,h3,h4,p,dt,dd,td,th,pre,code,[role=status],[role=alert]') && visible(n)) return NodeFilter.FILTER_ACCEPT;
     return NodeFilter.FILTER_SKIP;
    }
@@ -257,7 +262,7 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   if (map.size>=max) map.delete(map.keys().next().value);
   map.set(key,value);
  }
- function observations(area,page,dialog,start,limit,tableRequest) {
+ function observations(area,page,dialog,start,limit,tableRequest,question,controls) {
   const facts=[],headings=[],excerpts=[],result={page,dialog,facts,headings,excerpts,truncated:false};
   if(dialog==='report')return result; // Report content belongs to the explicit report reader.
   const content=dialog?area:area.querySelector('#main')||area;
@@ -267,6 +272,29 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
    if(!node||!visible(node)||node.closest(privateParts)||node.querySelector(privateParts))return '';
    const value=clean(node.innerText,201);
    return value.length>200||lucyPrivateObservation(value)?'':value;
+  }
+  // Include only the labels and descriptions the interface supplies. Do not
+  // send field values, guess a missing reason, or copy these into model context.
+  if(/\b(?:disabled|unavailable|gr[ae]yed|read[ -]only)\b/i.test(question)){
+   const disabled=[];
+   for(const {node,row} of controls){
+    if(!row.disabled||row.manual||!area.contains(node)||node.closest('[data-private],[data-sensitive]')||
+       lucyPrivateObservation(row.label))continue;
+    const notes=[];
+    if(node.matches('[readonly]'))notes.push('Read-only field.');
+    if(node.closest('[aria-busy="true"],.is-busy'))notes.push('This part of the screen is busy.');
+    const descriptions=(node.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).slice(0,4)
+     .map(id=>area.querySelector('#'+CSS.escape(id)))
+     .map(el=>el&&!el.closest('[data-private],[data-sensitive]')&&
+       !el.querySelector('[data-private],[data-sensitive]')?shown(el):'');
+    for(const source of [node.getAttribute('aria-description'),...descriptions,node.title]){
+     const note=clean(source,201);
+     if(note&&note.length<=200&&note!==row.label&&!lucyPrivateObservation(note))notes.push(note);
+    }
+    disabled.push({label:row.label,note:[...new Set(notes)].join(' ').slice(0,400)});
+    if(disabled.length===100)break;
+   }
+   result.disabled=disabled;
   }
   function add(section,label,value){
    if(!label||!value||[section,label,value].some(lucyPrivateObservation))return;
@@ -313,7 +341,28 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
      add('Job resource charts',label,['Peak '+peak+'.',shown(chart.querySelector('small'))].filter(Boolean).join(' '));
     }else if(shown(chart.querySelector('p'))==='No usable measurements recorded.'){
      add('Job resource charts',label,'No usable measurements recorded.');
-    }
+    }else continue;
+    result.chart_job_id=chart.closest('.usage-charts').dataset.resourceJob;
+    if(!/\b(?:interval|point|bucket|bar)s?\b/i.test(question))continue;
+    // Each visible chart has a native text equivalent. Its disclosure can
+    // stay closed. Preserve gaps and row numbers exactly as drawn.
+    const details=chart.querySelector(':scope > details.usage-intervals');
+    const summary=details?.querySelector(':scope > summary');
+    if(!summary||!visible(summary))continue;
+    const rows=details.querySelector('table')?.tBodies[0]?.rows;
+    if(!rows||rows.length>100)continue;
+    (result.chart_points||={})[label]=Array.from(rows,(row,i)=>{
+     if(row.cells.length!==3||row.cells[0].textContent!==String(i+1)||
+        row.closest('[data-private],[data-sensitive],[hidden],[inert],[aria-hidden="true"]')||
+        row.querySelector('td *,th *,[data-private],[data-sensitive],[hidden],[inert],[aria-hidden="true"]'))return null;
+     const elapsed=row.cells[1].textContent,reading=row.cells[2].textContent;
+     // Only the numeric, localized units emitted by usageChart may be read
+     // from a closed disclosure. Never use arbitrary hidden text as a value.
+     if(elapsed.length>80||reading.length>80||
+        !/^[\p{Nd}.,’'\s\u066b\u066c]+–[\p{Nd}.,’'\s\u066b\u066c]+$/u.test(elapsed)||
+        !/^(?:Unavailable|<?[\p{Nd}.,’'\s\u066b\u066c]+ (?:%|MiB|(?:[KMGT]i)?B\/s)(?: \(partial\))?)$/u.test(reading))return null;
+     return [elapsed,reading];
+    });
    }
   }
   const components='.hardware-stats > article,.usage-capacity-grid > div,.usage-facts > div,.review-stats > div,.isolate-facts > div,.stats-grid > .stat';
@@ -353,7 +402,7 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   }
   return result;
  }
- function capture({includeObservations=true,runStart=1,runLimit=30,tableRequest=null}={}) {
+ function capture({includeObservations=true,runStart=1,runLimit=30,tableRequest=null,question=''}={}) {
   const area=scope(), snapshot=String(++state.serial);
   if (!area) return {snapshot,surface:'',location:'Workspace unavailable',text:'',controls:[]};
   const rows=entries(area), controls=[], bindings=new Map();
@@ -367,7 +416,7 @@ function createLucyControls(root, getLocation, getActionRevision, savedDraftLink
   // Detail and draft screens share their sidebar parent. Activity has no sidebar link.
   const pageId=root.querySelector('.nav-item[aria-current="page"]')?.dataset.nav||activeView,dialog=area.dataset.modalKind||'';
   return {snapshot,surface:screen,...(runContext?.()||{}),location,dialog_kind:dialog,page_id:pageId,
-          ...(includeObservations?{observations:observations(area,activeView||pageId,dialog,runStart,runLimit,tableRequest)}:{}),
+          ...(includeObservations?{observations:observations(area,activeView||pageId,dialog,runStart,runLimit,tableRequest,question,rows)}:{}),
           text:readable(area),controls};
  }
  function revisionOf(node){

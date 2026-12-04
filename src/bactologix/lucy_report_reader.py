@@ -330,7 +330,9 @@ def _rank(question, doc):
 
 def _model_selection(store, question, candidates):
     planner = lucy_provider.current()
-    if not planner or planner.name not in ('openai','ollama') or not planner.settings.enabled or store.get('settings', lucy_connection.PREFERENCE) != planner.name:
+    selected = store.get('settings', lucy_connection.PREFERENCE)
+    expected = 'ollama' if selected in lucy_connection.LOCAL else selected
+    if not planner or planner.name not in ('openai','ollama') or not planner.settings.enabled or expected != planner.name:
         return None
     ids = [p.id for p in candidates]
     schema = {'type':'object', 'properties':{'evidence_ids':{'type':'array','items':{'type':'string','enum':ids},

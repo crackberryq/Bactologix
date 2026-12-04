@@ -34,7 +34,11 @@ def test_native_controls_explain_consequences_targets_and_live_confirmation():
     assert 'put this waiting job on hold' in hold['aliases']
     assert {'action','id','revision'} <= set(hold['parameters'])
     assert {'page:jobs','backend:queue_control'} <= set(hold['related'])
-    assert hold['coverage'] == 'live_control'
+    # The dedicated conversation entry has its own confirmation. It does
+    # not grant generic access to the underlying workspace button.
+    assert hold['coverage'] == 'conversation_linked'
+    assert 'hold_job' in hold['related']
+    assert lucy_catalog.native_catalogue()['ui:hold-job']['native_access']['execution'] == 'manual_in_workspace'
     assert 'files and reports are preserved' in entries['ui:archive-run']['intent']
     assert 'hidden by display filters' in entries['ui:download-comparison']['intent']
     assert entries['ui:new-sample']['coverage'] == 'conversation_linked'

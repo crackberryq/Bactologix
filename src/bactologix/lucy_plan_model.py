@@ -245,7 +245,7 @@ def _tool_descriptions(actions):
     return tools
 
 
-def _visible_controls(snapshot, request, budget):
+def _visible_controls(snapshot, request, budget, topics=()):
     """Give the model compact current control metadata; omit all field contents."""
     rows = []
     controls = snapshot.get('controls', [])
@@ -267,7 +267,11 @@ def _visible_controls(snapshot, request, budget):
                 rows.append(row)
                 break
     words = set(re.findall(r'[\w]+', request.casefold()))
-    rows.sort(key=lambda r: len(words & set(re.findall(r'[\w]+', _encode(r).casefold()))), reverse=True)
+    # A near page name can help rank existing navigation choices. Never
+    # manufacture a control or use a fuzzy match for a target ID.
+    pages = {key for key in topics if key.startswith('page:')}
+    rows.sort(key=lambda r: (len(words & set(re.findall(r'[\w]+', _encode(r).casefold()))),
+                             r['id'] in pages), reverse=True)
     selected = []
     for r in rows:
         size = len(_encode(r).encode()) + 1
@@ -328,24 +332,54 @@ def _cited_answer(reply, manuals):
 
 
 def _fit(header, data, settings):
-    """Preserve the request, full tool list, displayed choices and proposal semantics."""
+    """Keep the active screen, references and latest exchange intact, or ask for narrower scope."""
     def prompt():
         return header + _encode(data)
     def fits():
         return len(prompt().encode('utf-8')) <= settings.prompt_bytes
     if fits():
         return prompt()
-    # Reduce directory noise first. IDs directly referenced by the request,
-    # current selection or displayed list are ranked first in each directory.
-    directories = list(data.get('records', {}).values())
-    while any(len(d['items']) > 3 for d in directories) and not fits():
-        largest = max(directories, key=lambda d: len(d['items']))
-        largest['more'] = True
-        largest['items'] = largest['items'][:max(3, len(largest['items']) // 2)]
+    # A bare "the second one" needs the last choices. Older prose can usually
+    # go first because Lucy carries the selection and review separately.
+    dialogue = list(data.get('dialogue', []))
+    data['dialogue'] = dialogue
+    keep = 2 if len(dialogue) >= 2 and dialogue[-1]['role'] != dialogue[-2]['role'] else 1
+    while len(dialogue) > keep and not fits():
+        first = dialogue.pop(0)
+        if len(dialogue) > keep and first['role'] == 'user' and dialogue[0]['role'] == 'assistant':
+            dialogue.pop(0)
+        data['earlier_dialogue_omitted'] = True
+        if 'request' in data:
+            data['request'] = data.pop('request')
+    if fits():
+        return prompt()
+    # Directory order is only a hint. Referenced rows can be outside the
+    # first three, especially for a displayed list or a follow-up question.
+    records = data.get('records', {})
+    references = _encode([data.get(key) for key in
+                          ('request', 'conversation', 'view', 'previous', 'dialogue', 'earlier_steps')]).casefold()
+    tokens = [word.strip('.') for word in re.findall(r'[\w.-]+', references)]
+    mentioned = set(tokens) | {a + b for a, b in zip(tokens, tokens[1:]) if b.isdigit()}
+
+    def referenced(value):
+        return value.casefold() in mentioned or _encode(value.casefold()) in references
+
+    for directory in records.values():
+        if fits():
+            break
+        rows = directory['items']
+        kept = [row for index, row in enumerate(rows)
+                if index < 3 or referenced(row['id'])
+                or ('sample_id' in row and referenced(row['sample_id']))]
+        if len(kept) < len(rows):
+            directory.update(items=kept, more=True)
+    while len(data.get('manuals', [])) > 1 and not fits():
+        data['manuals'].pop()
+    while len(data.get('catalogue_matches', [])) > 1 and not fits():
+        data['catalogue_matches'].pop()
     # The schema already carries every tool's arguments. Keep all names, effects
     # and signatures in the prompt. Spend prose on the functions most closely
-    # related to the current request or the plan being revised before dropping
-    # conversation or evidence used to resolve the user's actual target.
+    # related to the current request or the plan being revised.
     tools = data.get('tools', {})
     if tools and not fits():
         def words(value):
@@ -353,6 +387,7 @@ def _fit(header, data, settings):
                     if len(word) > 2 and word not in {'the', 'and', 'this', 'that', 'with', 'your', 'for'}}
         request = words(data.get('request', ''))
         preserve = {s.get('action') for s in data.get('previous', {}).get('steps', ())}
+        preserve.update(data.get('suggested_read_tools', ()))
         for row in data.get('catalogue_matches', ()):
             preserve.add(row.get('tool'))
             preserve.update(route.get('tool') for route in row.get('dedicated_routes', ()))
@@ -363,16 +398,10 @@ def _fit(header, data, settings):
             if fits():
                 break
             tools[name].pop('description', None)
-    # Prefer the most recent complete turns, including the question we are answering.
-    while data.get('view', {}).get('controls') and not fits():
-        data['view']['controls'].pop()
-    while len(data.get('manuals', [])) > 1 and not fits():
-        data['manuals'].pop()
-    while len(data.get('catalogue_matches', [])) > 1 and not fits():
-        data['catalogue_matches'].pop()
-    while data['dialogue'] and not fits():
-        data['dialogue'].pop(0)
-        data['earlier_dialogue_omitted'] = True
+    if not fits():
+        data.pop('suggested_read_tools', None)
+    # Silently dropping a duplicate control or the last reply can turn
+    # ambiguity into a false unique match. The caller handles overflow.
     return prompt() if fits() else None
 
 
@@ -967,8 +996,14 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
             conversation['positions']['second'] = display[1]
         if len(display) == 2:
             conversation['positions'].update(former=display[0], latter=display[1])
+    from .lucy_catalog import lookup_suggestions
+    from .lucy_plan_catalogue import search, suggested_reads
+    topics = lookup_suggestions(message)
     if 'use_native_control' in actions:
-        view['controls'] = _visible_controls(snapshot, message, min(950, settings.prompt_bytes // 12))
+        view['controls'] = _visible_controls(snapshot, message, min(950, settings.prompt_bytes // 12), topics)
+        controls = snapshot.get('controls')
+        if isinstance(controls, list) and len(controls) > len(view['controls']):
+            view['controls_partial'] = True
     # An unsaved proposal is revisable, but the saved-run editing tool has
     # nothing to target if there are no runs. Its alternative is the updated
     # proposed save that the review contract already understands.
@@ -976,6 +1011,7 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
     if not records['runs']['items'] and not records['runs']['more']:
         offered.pop('edit_assembly_draft', None)
     data = {'records': records, 'view': view}
+    hints = suggested_reads(topics, offered)
     if (('save_assembly_draft' in actions or 'edit_assembly_draft' in actions)
             and not lucy_management_intent.is_management_lookup_or_change(message)):
         data['assembly_options'] = _assembly_options(store, message, conversation, view, prior, records)
@@ -995,11 +1031,10 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
     asks_method = explain_hint or re.search(r'\bhow (?:does|is|do (?:i|you))\b|\bwhat (?:can|could) (?:i|we)\b|\b(?:mean|means|meaning|methodology)\b',
                                             message, re.I)
     sources = fetch_sources(message) if explain_hint else []
-    from .lucy_plan_catalogue import search
     catalogue_hint = re.search(r'\b(?:catalogue|catalog|button|menu|field|toolbar|navigate)\b', message, re.I)
     catalogue = [row for row in search(message, limit=5)
                  if _catalogue_relevant(message, row)] if catalogue_hint else []
-    data.update(previous=prior, dialogue=dialogue, conversation=conversation, request=message)
+    data.update(previous=prior, conversation=conversation, request=message)
     consulted = set()
     # A technical manual cannot contain results for identified workspace
     # records. Restrict the output protocol, leaving tool and step selection to
@@ -1009,6 +1044,10 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
     for attempt in range(3):
         # Each discovery turn can identify a newly relevant operation. Repack
         # its original description as well as the complete tool signatures.
+        data['dialogue'] = dialogue
+        data.pop('earlier_dialogue_omitted', None)
+        if hints:
+            data['suggested_read_tools'] = hints
         data['tools'] = _tool_descriptions(offered)
         if catalogue:
             data['catalogue_matches'] = [
@@ -1030,6 +1069,11 @@ def propose(store, message, context, snapshot, turns, *, actions, previous=None)
         exposed = {src['id'] for src in data.get('manuals', [])}
         exposed.update(row['source_id'] for row in data.get('catalogue_matches', []))
         lucy_diagnostics.event('catalogue_context', offered_tools=sorted(offered),
+                               suggested_read_tools=data.get('suggested_read_tools', []),
+                               dialogue_kept=len(data['dialogue']), earlier_dialogue_omitted=data.get('earlier_dialogue_omitted', False),
+                               controls_kept=len(view.get('controls', [])), controls_partial=view.get('controls_partial', False),
+                               descriptions_kept=sum('description' in t for t in data['tools'].values()),
+                               prompt_bytes=len(prompt.encode()) if prompt else None,
                                source_ids=sorted(exposed), prompt_fits=prompt is not None)
         schema = _plan_schema(offered, options.get('fields', {}), records, sorted(exposed),
                               workspace_only=workspace_only, consulted=consulted, draft_status=draft_status)

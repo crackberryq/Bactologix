@@ -5,7 +5,7 @@ import json
 import re
 import secrets
 
-from . import lucy_diagnostics, lucy_plan_model, lucy_plan_native, lucy_plan_tools, lucy_workspace_commands
+from . import lucy_diagnostics, lucy_plan_model, lucy_plan_native, lucy_plan_tools, lucy_provider, lucy_workspace_commands
 from .lucy_review_evidence import settings_evidence
 from .lucy_tasks import plan_progress
 
@@ -346,6 +346,45 @@ def _repair_evidence(message, scope, context):
     return steps
 
 
+def _local_read(store, message, ctx, snapshot):
+    """Reuse ordinary read handlers under the review lock, before inference."""
+    from . import (lucy_catalog, lucy_connection, lucy_resource_status, lucy_result_queries,
+                   lucy_run_lookup, lucy_sample_inventory, lucy_workspace)
+    if store.channel != 'dev' or store.get('settings', lucy_connection.PREFERENCE) not in lucy_connection.LOCAL:
+        return None
+    if any(ctx.get(key) for key in ('guided_selecting', 'guided_field', 'run_management', 'await')):
+        return None
+    query = ' '.join(message.casefold().strip(' .!?').split())
+    help_reply = lucy_catalog.chat(message, ctx)
+    if help_reply is not None:
+        return lucy_diagnostics.routed('catalogue', help_reply)
+    # Do not let a partial match consume a compound request or a requested edit.
+    if re.search(r'\b(?:then|also|and|change|edit|set|save|start|delete|remove|launch)\b|[;\n]', message, re.I):
+        return None
+    if re.fullmatch(r'(?:please )?(?:list|show) (?:all )?(?:my |our |the )?(?:registered )?(?:samples|isolates)', query):
+        return lucy_diagnostics.routed('sample_inventory', lucy_sample_inventory.registered_samples(
+            store, ctx, list_names=True, include_read_modes=True))
+    inventory = lucy_sample_inventory.read_inventory(store, message, ctx)
+    if inventory is not None:
+        return lucy_diagnostics.routed('sample_inventory', inventory)
+    capacity = lucy_resource_status.answer(store, message, ctx, snapshot)
+    if capacity is not None:
+        return lucy_diagnostics.routed('resource_status', capacity)
+    runs = lucy_run_lookup.answer(store, message, ctx)
+    if runs is not None:
+        return lucy_diagnostics.routed('run_lookup', runs)
+    # A bare request for a listing can be read directly. Questions about the
+    # contents of a report still need their original evidence and context.
+    if (re.fullmatch(r'(?:(?:please|show|list|check|any|all|my|the|saved|available|me|are|there|do|i|have) )*'
+                     r'(?:reports?|results?)(?: ready)?', query)
+            or (ctx.get(lucy_result_queries.STATE) and re.fullmatch(r'(?:number )?\d+', query))):
+        return lucy_diagnostics.routed('result_queries', lucy_result_queries.answer(store, message, ctx, snapshot))
+    text = lucy_workspace.visible_read(message, snapshot)
+    if text:
+        return lucy_diagnostics.routed('visible_read', {'text': text, 'context': ctx})
+    return None
+
+
 def _handle(store, payload, cid):
     message, ctx = payload['message'].strip(), payload['context']
     request = payload['request_id']
@@ -440,6 +479,10 @@ def _handle(store, payload, cid):
     if status == 'pending' and not target:
         return _reply('A new plan was shown after this message was composed. Send your correction on that plan.', ctx,
                       plan_review=_preview(record, ctx)['plan_review'])
+    if not target and status not in ('pending', 'executing', 'preparing') and not payload.get('report_op'):
+        answer = _local_read(store, message, ctx, payload.get('snapshot'))
+        if answer is not None:
+            return answer
     draft_steps = ([s for s in record.get('steps', ()) if s['action'] in DRAFT_ACTIONS]
                    if status in ('pending', 'done', 'stopped') else [])
     if draft_steps and _asking_about_draft_write(message):
@@ -511,6 +554,8 @@ def _handle(store, payload, cid):
         plan_progress('Asking the model to interpret your request.')
         proposal = lucy_plan_model.propose(store, message, ctx, planner_view, turns,
                                            actions=lucy_plan_tools.catalogue(), previous=prior)
+    if proposal['kind'] in ('invalid', 'unavailable', 'unsupported'):
+        lucy_provider.unresolved()
     if draft_steps and proposal['kind'] == 'draft_write_status':
         if not discussion:
             # A possible revision was staged before inference. This reply only
@@ -545,6 +590,7 @@ def _handle(store, payload, cid):
         steps = lucy_plan_tools.prepare(store, proposal['steps'], snapshot=payload.get('snapshot'))
     except ValueError as exc:
         lucy_diagnostics.event('plan_rejected', error=str(exc))
+        lucy_provider.unresolved()
         return question(str(exc))
     if prior:
         effects = lucy_plan_tools.catalogue()
@@ -575,6 +621,7 @@ def _handle(store, payload, cid):
     else:
         story = lucy_plan_model.narrate(store, message, ctx, turns, steps=public_steps, previous=prior)
         if story['kind'] != 'preview':
+            lucy_provider.unresolved()
             return question(story['text'])
     if acknowledgement:
         story['text'] += f' To approve removal of this build, enter {acknowledgement}.'

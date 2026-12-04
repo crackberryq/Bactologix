@@ -328,7 +328,7 @@ def _model_input(message, snapshot, controls, clarification, seen, allow_capabil
     return rules + _json(payload), payload['capabilities'], candidates
 
 
-def next_step(message, snapshot, history=None):
+def next_step(message, snapshot, history=None, *, local_only=False):
     """Plan one grounded interaction, or return an observed answer or clarification."""
     if not isinstance(message, str) or not 0 < len(message.strip()) <= 2000 or not isinstance(snapshot, dict):
         return {'op': 'unhandled'}
@@ -387,6 +387,8 @@ def next_step(message, snapshot, history=None):
         return _ask('I’m waiting for the workspace to report what happened.')
     if len(seen) >= 12 or cursor == len(segments):
         return _answer(observation)
+    if local_only:
+        return None
 
     allow_capability = not seen and not clarified and len(segments) == 1 and _may_route_capability(message)
     settings = isolate_assistant.model_settings()
@@ -402,6 +404,8 @@ def next_step(message, snapshot, history=None):
     try:
         proposal = isolate_assistant.local_json(prompt)
     except isolate_assistant.OllamaError as exc:
+        from . import lucy_provider
+        lucy_provider.unresolved()
         return _answer(observation or str(exc))
     except ValueError:
         return _answer(observation) if observation else {'op': 'unhandled', 'reason': 'model_unavailable'}

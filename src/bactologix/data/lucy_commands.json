@@ -2064,6 +2064,60 @@
         "delete a GeneScope reference build",
         "remove the extra database build"
       ]
+    },
+    {
+      "id": "notification_history",
+      "title": "Read saved notifications",
+      "description": "Count alerts or read up to ten entries in the same order as Notifications. Unread counts follow your preferences.",
+      "domain": "Workspace",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_workspace_reads.py:answer",
+      "inputs": [
+        {
+          "name": "range",
+          "type": "string",
+          "required": false,
+          "description": "One position or a consecutive range of up to ten notifications."
+        }
+      ],
+      "context": [
+        "Installed Dev workspace."
+      ],
+      "effects": "Read only. Keeps the current selection and any pending review.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads local records without a model call.",
+      "examples": [
+        "How many unread notifications do I have?",
+        "Read my unread alerts",
+        "Read alerts 2 to 4"
+      ],
+      "tests": [
+        "tests/test_lucy_workspace_reads.py::test_unread_notifications_are_local_bounded_and_preserve_review"
+      ]
+    },
+    {
+      "id": "application_version",
+      "title": "Read the installed version and citation",
+      "description": "Identify this Bactologix build or read its packaged citation.",
+      "domain": "Workspace",
+      "operation": "read",
+      "route": null,
+      "source": "src/bactologix/lucy_workspace_reads.py:answer",
+      "inputs": [],
+      "context": [
+        "Installed Dev workspace."
+      ],
+      "effects": "Read only. Keeps the current selection and any pending review.",
+      "confirmation": "No confirmation required.",
+      "verification": "Reads local records without a model call.",
+      "examples": [
+        "What version of Bactologix am I using?",
+        "How do I cite Bactologix?"
+      ],
+      "tests": [
+        "tests/test_lucy_workspace_reads.py::test_installed_version_and_citation_are_local"
+      ]
     }
   ]
 }

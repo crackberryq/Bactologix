@@ -25,7 +25,10 @@ def release_citations(root, release_date=None):
             release_date = datetime.now(timezone.utc).date()
     repo = project['urls']['Repository']
     tag = ('dev-v' if version.is_devrelease else 'v') + str(version)
-    url = f'{repo}/releases/tag/{tag}'
+    # Private previews have no public release tag. Keep their project link
+    # resolvable and retain the exact build number in every citation format.
+    private_previews = {'0.1.0a178.dev1'}
+    url = repo if str(version) in private_previews else f'{repo}/releases/tag/{tag}'
     citation.update(version=str(version), url=url)
     citation['repository-code'] = repo
     citation['date-released'] = release_date

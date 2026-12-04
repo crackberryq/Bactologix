@@ -206,7 +206,8 @@ def turn(log, payload):
         snapshot = payload.get('snapshot')
         context = payload.get('context')
         event('turn_started', message=payload.get('message') if isinstance(payload.get('message'), str) else None,
-              mode='review' if payload.get('plan_mode') is True else 'classic', plan_id=_ref(payload.get('plan_id')),
+              mode=('cloud_question' if payload.get('cloud_question') is True else
+                    'review' if payload.get('plan_mode') is True else 'classic'), plan_id=_ref(payload.get('plan_id')),
               page=_text(snapshot.get('page_id'), 130) if isinstance(snapshot, dict) else None,
               context=({k: _text(context[k], 130) for k in ('sample','last_run','mode','tool') if k in context}
                        if isinstance(context, dict) else {}))
@@ -230,6 +231,9 @@ def finished(result, started):
     if isinstance(reply, dict):
         _reply(reply)
     event('turn_finished', reply=reply.get('text') if isinstance(reply, dict) else None,
+          route=reply.get('route') if isinstance(reply, dict) else None,
+          offer_cloud=reply.get('offer_cloud') if isinstance(reply, dict) else None,
+          cloud_suggestion=reply.get('cloud_suggestion') if isinstance(reply, dict) else None,
           run_id=reply.get('run_id') if isinstance(reply, dict) else None,
           duration_ms=round(1000*(monotonic()-started)))
 
@@ -268,7 +272,8 @@ def model_call(provider, model):
 def _catalogue_digest():
     digest = hashlib.sha256()
     root = files('bactologix').joinpath('data')
-    for name in ('lucy_commands.json', 'lucy_features.json', 'lucy_native_inventory.json', 'lucy_manuals.json'):
+    from .lucy_knowledge import SOURCES
+    for name in SOURCES:
         digest.update(root.joinpath(name).read_bytes())
     return digest.hexdigest()
 

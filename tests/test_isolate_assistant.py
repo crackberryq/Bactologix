@@ -65,8 +65,8 @@ def test_default_ollama_request_and_larger_local_model(monkeypatch):
     assert assistant.local_json('small request')['names'] == ['isolate1']
     default = requests.pop()
     assert default[0] == 'generate' and default[1]['model'] == 'gemma4:e2b' and default[1]['think'] is False
-    assert default[1]['options'] == {'num_ctx': 4096, 'temperature': 0}
-    large_prompt = 'choose from this local catalog ' * 600
+    assert default[1]['options'] == {'num_ctx': 8192, 'temperature': 0}
+    large_prompt = 'choose from this local catalog ' * 900
     with pytest.raises(ValueError, match='budget'):
         assistant.local_json(large_prompt)
     assert not requests

@@ -150,7 +150,7 @@ def _lucy_preferences(store, state):
         settings = lucy_connection.public_settings(store)
         state['lucy_connection'] = settings
         enabled = settings['provider'] == 'openai' or (
-            settings['provider'] == 'ollama' and state['lucy_model_enabled'])
+            settings['provider'] in lucy_connection.LOCAL and state['lucy_model_enabled'])
         state['lucy_model'] = {'plan_mode': settings['configured'] and enabled}
     return state
 
@@ -735,16 +735,16 @@ def dispatch(store, kind, p):
         rows = manifest_inputs.commit(store, str(local_path(p["path"])), p.get("token"))
         return {"message": f"Imported {len(rows)} manifest samples.", "navigate": "samples"}
     if kind == 'lucy_chat':
-        from . import lucy_actions, lucy_provider
-        if store.channel == 'dev' and lucy_provider.current() is None:
-            from . import lucy_connection
-            with lucy_provider.active(lucy_connection.planner(store)):
-                return lucy_actions.handle(store, p, _create_run_drafts)
-        return lucy_actions.handle(store, p, _create_run_drafts)
-    if kind == 'assistant_saved_matches':
-        from .isolate_assistant import saved_matches
-        return {'assistant_output_matches': saved_matches(p.get('rows'), p.get('question')), 'keep_modal': True}
-    if kind in {'assistant_scan', 'assistant_match', 'assistant_open_draft'}:
+        from . import lucy_connection
+        return lucy_connection.chat(store, p, _create_run_drafts)
+    if kind in {'assistant_saved_matches', 'assistant_match'}:
+        from . import isolate_assistant, lucy_connection
+        with lucy_connection.desktop(store, p):
+            if kind == 'assistant_match':
+                return isolate_assistant.handle(store, kind, p)
+            matches = isolate_assistant.saved_matches(p.get('rows'), p.get('question'))
+            return {'assistant_output_matches': matches, 'keep_modal': True}
+    if kind in {'assistant_scan', 'assistant_open_draft'}:
         from . import isolate_assistant
         return isolate_assistant.handle(store, kind, p)
     if kind == "add_sample":

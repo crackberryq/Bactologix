@@ -34,6 +34,9 @@ MONITOR = re.compile(r'(?:what (?:is|does) (?:this |the )?(?:resource|usage) mon
                      r'(?:resource|monitor) (?:readings|measurements))')
 READING = re.compile(r'\b(?:cpu|ram|memory|swap|disk|storage|resources?|gpu|cores?|jobs?)\b')
 CHART = re.compile(r'\b(?:chart|graph|plot)s?\b')
+INTERVAL = re.compile(r'\b(?:interval|point|bucket|bar)s?\b')
+ORDINALS = ('first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth')
+DISABLED = r'(?:disabled|unavailable|gr[ae]yed(?: out)?|read[ -]only)'
 CHART_METRICS = {
     'CPU use (%)': r'\bcpu\b',
     'Sampled RAM (MiB)': r'\b(?:ram|memory|rss)\b',
@@ -48,6 +51,8 @@ def _text(value, limit=160):
         return ''
     # A spaced slash separates measured and total usage in the native monitor.
     value = re.sub(r'(?<=\s)/(?=\s)', '∕', value)
+    # Preserve displayed transfer units without exempting file paths from redaction.
+    value = re.sub(r'(?<=\d) ((?:[KMGT]i)?B)/s(?=[ .)]|$)', r' \1∕s', value)
     return ' '.join(lucy_diagnostics._text(value, limit).replace('∕', '/').split())
 
 
@@ -110,7 +115,9 @@ def _table_answer(record, request, title):
     if action == 'list' or not index and count > 1:
         lines = [f'{title} shows {count} visible table' + ('s.' if count != 1 else '.')]
         for item in items:
-            lines.append(f'Table {item["index"]} · ' + (', '.join(headers(item)) or 'No readable columns'))
+            name = _text(item.get('title'), 80)
+            lines.append(f'Table {item["index"]} · ' + (name + ' · ' if name else '')
+                         + (', '.join(headers(item)) or 'No readable columns'))
         if count > len(items):
             lines.append(f'The first {len(items)} tables are listed.')
         lines.append('Ask “read table 1” or choose another table number.')
@@ -122,7 +129,8 @@ def _table_answer(record, request, title):
     cols = headers(item)
     if not cols:
         return f'Table {index} in {title} has no readable data columns.'
-    lines = [f'{title} · Table {index}', 'Readable columns · ' + ', '.join(cols)]
+    name = _text(item.get('title'), 80)
+    lines = [f'{title} · Table {index}' + (' · ' + name if name else ''), 'Readable columns · ' + ', '.join(cols)]
     if action == 'headers':
         return '\n'.join(lines)
     if item.get('unreadable'):
@@ -246,16 +254,120 @@ def _overview_excerpt(observed, visible_text):
     return list(dict.fromkeys(sections + details))
 
 
-def _chart_peaks(observed, origin, text):
-    if observed.get('dialog') != 'usage' or not origin.get('job_id'):
+def _disabled_request(text):
+    # Allow action names such as “Save” only inside a question about their state.
+    text = re.sub(TABLE_SCOPE, '', text)
+    if re.fullmatch(rf'(?:which|what) (?:buttons|controls|fields) are {DISABLED}'
+                    rf'|(?:list|show|read)(?: me)? (?:the )?{DISABLED} (?:buttons|controls|fields)', text):
+        return ''
+    named = re.fullmatch(rf'why is (?:the )?(.{{1,160}}?) (?:button |control |field )?{DISABLED}', text)
+    if not named:
+        return None
+    label = named[1].strip('“”"')
+    return '' if label in ('this', 'it', 'these') else label
+
+
+def _disabled_answer(observed, target):
+    items = observed.get('disabled')
+    if not isinstance(items, list):
+        return 'I couldn’t read disabled controls here. Ask again from the current screen.'
+    exact, partial = [], []
+    for item in items[:100]:
+        if not isinstance(item, dict):
+            continue
+        label = _text(item.get('label'), 220)
+        if label and (not target or target in label.casefold()):
+            note = _text(item.get('note'), 400) or 'No explanation is shown.'
+            matches = exact if label.casefold() == target else partial
+            matches.append(f'{label} — {note}')
+    lines = exact or partial
+    if not lines:
+        answer = 'I couldn’t find a matching disabled control.' if target else 'I found no readable disabled controls.'
+    else:
+        answer = 'Disabled or read-only controls on this screen\n' + '\n'.join(lines[:20])
+        if len(lines) > 20:
+            answer += '\nShowing the first 20 matches. Ask about a specific label.'
+    if len(items) >= 100:
+        answer += '\nI checked the first 100 readable disabled controls.'
+    return answer
+
+
+def _interval_window(text):
+    """Use the table’s one-based numbering. A missing reading still has an interval."""
+    number = re.search(r'\b(?:interval|point|bucket)s? (?:number |#)?([0-9]{1,9})\b'
+                       r'(?:\s*(?:to|through|[-–])\s*([0-9]{1,9})\b)?', text)
+    if number:
+        return int(number[1]), int(number[2] or number[1])
+    ordinal = re.search(r'\b(' + '|'.join(ORDINALS) + r'|last|latest|[0-9]{1,9}(?:st|nd|rd|th)) '
+                        r'(?:\w+ ){0,3}(?:interval|point|bucket)\b', text)
+    if ordinal:
+        word = ordinal[1]
+        if word in ('last', 'latest'):
+            return -1, -1
+        index = ORDINALS.index(word) + 1 if word in ORDINALS else int(word[:-2])
+        return index, index
+    if re.search(r'\b(?:intervals|points|buckets)\b', text) and not re.search(r'\b\d+\b', text):
+        return 1, 10
+    return None
+
+
+def _chart_intervals(observed, origin, text, labels):
+    if re.search(r'\bbars?\b', text):
+        return 'Gaps have no bar. Use the numbered interval table, for example “read CPU interval 3”.'
+    window = _interval_window(text)
+    if not window:
+        return 'Ask for an interval number, for example “read CPU interval 3” or “show RAM intervals 1 to 5”.'
+    first, last = window
+    if first != -1 and (first < 1 or last < first or last-first >= 10):
+        return 'Choose up to 10 consecutive intervals, starting at interval 1 or later.'
+    series = observed.get('chart_points')
+    if not isinstance(series, dict):
+        return 'No chart intervals are available in the visible resource monitor.'
+    if observed.get('chart_job_id') != origin['job_id']:
+        return 'The chart changed. Ask again from the requested job’s resource monitor.'
+    lines = []
+    for label in CHART_METRICS:
+        if labels and label not in labels:
+            continue
+        points = series.get(label)
+        if not isinstance(points, list) or not 1 <= len(points) <= 100:
+            if label in labels:
+                lines.append(f'{label} — No intervals available.')
+            continue
+        start, end = (len(points), len(points)) if first == -1 else (first, min(last, len(points)))
+        count = len(points)
+        lines.append(f'{label} · {count} interval' + ('s' if count != 1 else ''))
+        if start > len(points):
+            lines.append(f'There is no interval {start}.')
+            continue
+        for index in range(start, end+1):
+            pair = points[index-1]
+            elapsed, value = map(_text, pair) if isinstance(pair, list) and len(pair) == 2 else ('', '')
+            if elapsed and value:
+                lines.append(f'Interval {index} · {elapsed} seconds · {value}')
+            else:
+                lines.append(f'Interval {index} · No readable measurement.')
+        if end < len(points) and last > first:
+            lines.append(f'To continue, ask for intervals {end+1} to {min(end+10, len(points))}.')
+    if not lines:
+        return 'No chart intervals are available in the visible resource monitor.'
+    return f"Elapsed job time for {_text(origin['job_id'])}\n" + '\n'.join(lines)
+
+
+def _chart_answer(observed, origin, text):
+    if observed.get('dialog') != 'usage' or not isinstance(origin.get('job_id'), str) or not origin['job_id']:
         return 'Open the job’s resource monitor to read its charts.'
+    if observed.get('chart_job_id', origin['job_id']) != origin['job_id']:
+        return 'The chart changed. Ask again from the requested job’s resource monitor.'
     named_jobs = set(re.findall(r'\bjob-[a-z0-9._-]+', text))
     if named_jobs and named_jobs != {origin['job_id'].casefold()}:
         return 'That chart belongs to a different job. Open the requested job’s resource monitor.'
+    labels = {label for label, pattern in CHART_METRICS.items() if re.search(pattern, text)}
+    if INTERVAL.search(text):
+        return _chart_intervals(observed, origin, text, labels)
     if not re.search(r'\b(?:peak|maximum|max|highest)\b', text) or re.search(
             r'\b(?:bucket|interval|first|last|second|third|bar|point|when|yesterday|ago)\b', text):
-        return 'I can read the peak value and caption printed on each resource chart.'
-    labels = {label for label, pattern in CHART_METRICS.items() if re.search(pattern, text)}
+        return 'Ask for the peak or a numbered interval, for example “read CPU chart interval 3”.'
     facts = observed.get('facts')
     lines = [f'{_text(item.get("label"))} — {_text(item.get("value"), 280)}'
              for item in facts[:40] if isinstance(item, dict) and item.get('section') == 'Job resource charts'
@@ -297,7 +409,8 @@ def answer(question, observed, origin, *, visible_text=''):
     if not isinstance(observed, dict) or not isinstance(origin, dict):
         return None
     text = _question(question)
-    if WORKSPACE.search(text) or ACTION.search(text):
+    disabled = _disabled_request(text)
+    if WORKSPACE.search(text) or (disabled is None and ACTION.search(text)):
         return None
     table = _table_request(text)
     page = origin.get('page')
@@ -311,18 +424,21 @@ def answer(question, observed, origin, *, visible_text=''):
     run_query = intent and (page == 'runs' and not origin.get('dialog') or (window or explicit) and 'run' in text)
     overview = OVERVIEW.fullmatch(text) or MONITOR.fullmatch(text)
     readings = READING.findall(text)
-    chart = CHART.search(text) and re.match(r'(?:what|which|how|show|read|list)\b', text) and any(
-        re.search(pattern, text) for pattern in CHART_METRICS.values())
+    metric = any(re.search(pattern, text) for pattern in CHART_METRICS.values())
+    chart = re.match(r'(?:what|which|how|show|read|list)\b', text) and (
+        CHART.search(text) and metric or INTERVAL.search(text) and origin.get('dialog') == 'usage')
     reading_query = readings and explicit and re.match(r'(?:what|which|how much|how many|show|list|read)\b', text)
-    if not (run_query or overview or reading_query or chart or table):
+    if disabled is None and not (run_query or overview or reading_query or chart or table):
         return None
     if observed.get('page') != page or (observed.get('dialog') or '') != (origin.get('dialog') or ''):
         return 'The screen changed before I could read it. Ask again from the current view.'
+    if disabled is not None:
+        return _disabled_answer(observed, disabled)
     if table:
         title = _text(origin.get('dialog') or PAGES.get(page), 80) or 'the current view'
         return _table_answer(observed.get('tables'), table, title)
     if chart:
-        return _chart_peaks(observed, origin, text)
+        return _chart_answer(observed, origin, text)
     if run_query and (page != 'runs' or origin.get('dialog')):
         return f'You’re viewing {PAGES.get(page, "the workspace")}. Open the Runs list to ask about its visible rows.'
     runs = observed.get('runs')

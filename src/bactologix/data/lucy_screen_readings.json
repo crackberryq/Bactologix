@@ -263,11 +263,12 @@
         "jobs",
         "run"
       ],
-      "access": "visual_only",
-      "description": "Individual CPU and RAM history points drawn in the plot require a labelled point series for conversational access. The monitor’s separately displayed numbers have their own readings.",
-      "scope": "A job resource chart contains historical telemetry.",
+      "access": "structured",
+      "description": "Read the numbered intervals behind the CPU, sampled RAM, download and upload charts, including elapsed seconds, units, gaps and partial readings. Ask “read CPU interval 3”, “show RAM intervals 1 to 5” or “read the last network point”. Each chart also has a keyboard-accessible interval table.",
+      "scope": "The selected job’s resource monitor shows a chart. Numbering follows the displayed intervals, including gaps. Each chart groups its history into at most 100 intervals. Lucy reads up to 10 consecutive intervals at a time.",
       "sources": [
-        "src/bactologix/ui/workspace.js:usageChart"
+        "src/bactologix/ui/workspace.js:usageChart",
+        "src/bactologix/ui/lucy_controls.js:observations"
       ]
     },
     {
@@ -472,6 +473,34 @@
       "scope": "A native table with a single header row is visible. Counts use the current displayed page and filters. Paths, action buttons, private inputs and embedded reports are excluded. Up to 20 visible rows can be requested at a time.",
       "sources": [
         "src/bactologix/ui/lucy_controls.js:lucyVisibleTables"
+      ]
+    },
+    {
+      "id": "reading:disabled-controls",
+      "title": "Disabled and read-only controls",
+      "domains": [
+        "Workspace"
+      ],
+      "views": [
+        "overview",
+        "samples",
+        "runs",
+        "run",
+        "draft",
+        "sequences",
+        "install",
+        "configure",
+        "resources",
+        "reports",
+        "comparisons",
+        "jobs",
+        "storage"
+      ],
+      "access": "structured",
+      "description": "Ask “which controls are disabled?” or “why is the Save button greyed out?” Lucy reads visible labels and the descriptions, tooltips, busy states or read-only indicators supplied by the interface. If no explanation is shown, Lucy says so.",
+      "scope": "The current page or active dialog, excluding embedded reports, private fields and manual-only controls. Lucy checks the first 100 readable disabled controls and lists up to 20 matches.",
+      "sources": [
+        "src/bactologix/ui/lucy_controls.js:observations"
       ]
     }
   ]

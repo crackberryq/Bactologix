@@ -3,15 +3,18 @@ import base64
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from . import lucy_capacity
 from .local import browse_folders, local_path
 from .runs import register_sample, valid_id
 
@@ -25,7 +28,8 @@ def folders(store, root):
 
 
 DEFAULT_MODEL = 'gemma4:e2b'
-DEFAULT_CONTEXT = 4096
+MIN_CONTEXT = 4096
+DEFAULT_CONTEXT = 8192
 MAX_CONTEXT = 131072
 # Ollama model names and optional namespaces/tags. An endpoint, an absolute
 # path or shell syntax is never accepted as a model selector.
@@ -63,7 +67,7 @@ def model_settings():
             or re.search(r'(?:^|[/:._-])cloud(?:$|[/:._-])', name, re.I)):
         return ModelSettings('', DEFAULT_CONTEXT, 'Set BACTOLOGIX_LUCY_MODEL to an installed local model name.')
     context = os.environ.get('BACTOLOGIX_LUCY_CONTEXT_TOKENS', str(DEFAULT_CONTEXT)).strip()
-    if not re.fullmatch(r'[0-9]{1,6}', context) or not DEFAULT_CONTEXT <= int(context) <= MAX_CONTEXT:
+    if not re.fullmatch(r'[0-9]{1,6}', context) or not MIN_CONTEXT <= int(context) <= MAX_CONTEXT:
         return ModelSettings(name, DEFAULT_CONTEXT, 'Set BACTOLOGIX_LUCY_CONTEXT_TOKENS to a number from 4096 to 131072.')
     return ModelSettings(name, int(context))
 
@@ -139,6 +143,24 @@ def _windows_program(name, relative):
     return None
 
 
+def _run_bridge(args, payload):
+    if not lucy_capacity.monitored():
+        return subprocess.run(args, input=payload, capture_output=True, check=True, timeout=_OLLAMA_TIMEOUT + 5)
+    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as client:
+        try:
+            with lucy_capacity.interruptible(client.kill):
+                stdout, stderr = client.communicate(payload, timeout=_OLLAMA_TIMEOUT + 5)
+        except BaseException as exc:
+            client.kill()
+            if isinstance(exc, OSError):
+                # Once started, this client may already have sent the request.
+                raise OllamaError('bridge', 'Windows localhost', 'The Windows HTTP client stopped responding.') from exc
+            raise
+        result = subprocess.CompletedProcess(args, client.returncode, stdout, stderr)
+        result.check_returncode()
+        return result
+
+
 def _windows_http(executable, url, payload, use_curl):
     route = 'Windows localhost via ' + ('curl.exe' if use_curl else 'PowerShell')
     if use_curl:
@@ -170,8 +192,7 @@ def _windows_http(executable, url, payload, use_curl):
         args = [executable, '-NoProfile', '-NonInteractive', '-EncodedCommand',
                 base64.b64encode(script.encode('utf-16-le')).decode('ascii')]
     try:
-        proc = subprocess.run(args, input=payload if payload is not None else b'',
-                              capture_output=True, check=True, timeout=_OLLAMA_TIMEOUT + 5)
+        proc = _run_bridge(args, payload or b'')
     except subprocess.TimeoutExpired as exc:
         raise _timeout(route) from exc
     except subprocess.CalledProcessError as exc:
@@ -193,6 +214,53 @@ def _windows_http(executable, url, payload, use_curl):
     return body, route
 
 
+def _local_http(endpoint, url, payload):
+    headers = {'Content-Type': 'application/json; charset=utf-8'}
+    if not lucy_capacity.monitored():
+        with urlopen(Request(url, payload, headers), timeout=_OLLAMA_TIMEOUT) as response:
+            return response.read(_MAX_REPLY + 1)
+    # Keep the connected socket available even while waiting for response headers.
+    # Closing only this socket lets Ollama cancel the request without stopping peers.
+    conn = HTTPConnection('127.0.0.1', 11434, timeout=_OLLAMA_TIMEOUT)
+    try:
+        conn.connect()
+        sock = conn.sock
+        with lucy_capacity.interruptible(lambda: sock.shutdown(socket.SHUT_RDWR)):
+            conn.request('POST' if payload is not None else 'GET', '/api/' + endpoint, payload, headers)
+            with conn.getresponse() as response:
+                if response.status != 200:
+                    raise _server_error('Linux localhost', response.status, response.read(4096))
+                return response.read(_MAX_REPLY + 1)
+    finally:
+        conn.close()
+
+
+def _observe_release(program=None, use_curl=False):
+    # An interrupted request may outlive its client. Record one brief snapshot,
+    # never issue an unload against an Ollama instance shared with other apps.
+    from . import lucy_diagnostics
+    count = None
+    url = _OLLAMA_BASE + 'ps'
+    try:
+        if program is None:
+            with urlopen(Request(url), timeout=1) as response:
+                body = response.read(65536)
+        elif use_curl:
+            body = subprocess.run([program, '-q', '--silent', '--fail', '--noproxy', '*',
+                                   '--max-time', '1', '--max-filesize', '65536', url],
+                                  capture_output=True, check=True, timeout=2).stdout
+        else:
+            # Don't start another PowerShell session under pressure.
+            body = b'{}'
+        result = json.loads(body)
+        if isinstance(result, dict) and isinstance(result.get('models'), list):
+            count = len(result['models'])
+    except (ValueError, OSError, HTTPException, subprocess.SubprocessError):
+        pass
+    lucy_diagnostics.event('local_release', resident_count=count,
+                           observation='unverified' if count is None else 'models_resident' if count else 'empty')
+
+
 def _ollama_request(endpoint, data=None):
     if endpoint not in ('tags', 'show', 'generate'):
         raise ValueError('Unsupported local Ollama endpoint.')
@@ -207,6 +275,10 @@ def _ollama_request(endpoint, data=None):
         if program:
             try:
                 body, route = _windows_http(program, url, payload, use_curl)
+            except OllamaError as exc:
+                if endpoint == 'generate' and exc.code == 'sleeping':
+                    _observe_release(program, use_curl)
+                raise
             except OSError:
                 # The executable is present but Windows interop cannot start
                 # it. Only this pre-dispatch case can safely try another route.
@@ -216,11 +288,14 @@ def _ollama_request(endpoint, data=None):
     else:
         route = 'Linux localhost'
         try:
-            with urlopen(Request(url, payload, {'Content-Type': 'application/json; charset=utf-8'}), timeout=_OLLAMA_TIMEOUT) as response:
-                body = response.read(_MAX_REPLY + 1)
+            body = _local_http(endpoint, url, payload)
+        except OllamaError as exc:
+            if endpoint == 'generate' and exc.code == 'sleeping':
+                _observe_release()
+            raise
         except HTTPError as exc:
             raise _server_error(route, exc.code, exc.read(4096)) from exc
-        except (OSError, URLError) as exc:
+        except (OSError, URLError, HTTPException) as exc:
             if isinstance(getattr(exc, 'reason', exc), TimeoutError):
                 raise _timeout(route) from exc
             if unavailable_bridge or os.environ.get('WSL_DISTRO_NAME'):
@@ -278,19 +353,22 @@ def local_json(prompt):
                 format=_RESPONSE_SCHEMA.get() or 'json', prompt=prompt,
                 options={'temperature': 0, 'num_ctx': settings.context_tokens})
     try:
-        # An alias on a local Ollama server can point to a cloud model. Check
-        # user-selected models before including any workspace data in a request.
-        if settings.model == DEFAULT_MODEL:
-            data['think'] = False
-        else:
-            details = _ollama_post('show', {'model': settings.model})
-            if (not isinstance(details, dict) or not details or details.get('error')
-                    or details.get('remote_model') or details.get('remote_host')):
-                raise ValueError('Select a model installed locally in Ollama.')
-            thinking = details.get('thinking') or {}
-            if isinstance(thinking, dict) and False in (thinking.get('values') or []):
+        from . import lucy_provider
+        with lucy_capacity.admission():
+            lucy_provider.note_route('ollama')
+            # An alias on a local Ollama server can point to a cloud model. Check
+            # user-selected models before including any workspace data in a request.
+            if settings.model == DEFAULT_MODEL:
                 data['think'] = False
-        response = _ollama_post('generate', data)
+            else:
+                details = _ollama_post('show', {'model': settings.model})
+                if (not isinstance(details, dict) or not details or details.get('error')
+                        or details.get('remote_model') or details.get('remote_host')):
+                    raise ValueError('Select a model installed locally in Ollama.')
+                thinking = details.get('thinking') or {}
+                if isinstance(thinking, dict) and False in (thinking.get('values') or []):
+                    data['think'] = False
+            response = _ollama_post('generate', data)
         if response.get('done_reason') == 'length':
             raise OllamaError('context', 'generation', 'Ollama reached its output or context limit before finishing the reply.')
         try:
@@ -317,6 +395,8 @@ def ask_model(names, question, subject='folder names'):
             raise ValueError()
         return [name for name in names if name in suggested]
     except (ValueError, KeyError, TypeError) as exc:
+        if isinstance(exc, OllamaError) and exc.code in ('sleeping', 'busy'):
+            raise
         raise ValueError('Lucy could not match that wording. Choose a scanned folder or check your local Ollama model.') from exc
 
 
@@ -348,7 +428,8 @@ def handle(store, kind, p):
         previous = p.get('previous')
         if isinstance(previous, list) and re.search(r'\b(?:one|those|them)\b', p['question'], re.I):
             candidates = [n for n in names if n in previous]
-        matches = resolve(candidates, p['question'])
+        with lucy_capacity.workspace(store):
+            matches = resolve(candidates, p['question'])
     else:
         matches = names
     return {'assistant_list': {'root': root, 'names': names, 'matches': matches}, 'keep_modal': True}

@@ -28,6 +28,18 @@ def simulated_openai(request, timeout):
     assert 'test-one-1234567890abcdef' not in str(body)
     assert 'test-two-1234567890abcdef' not in str(body)
     prompt = body['input']
+    if os.getenv('LUCY_TEST_QUESTION_FILE'):
+        trace = Path(os.environ['LUCY_TEST_QUESTION_FILE'])
+        with trace.open('a', encoding='utf-8') as out:
+            out.write(json.dumps(body) + '\n')
+        deadline = monotonic() + 28
+        while not trace.with_suffix('.reply').exists() and monotonic() < deadline:
+            sleep(.05)
+        answer = json.dumps({'answer': 'Reviewed help only.', 'lookup': 'List my samples'})
+        if prompt == 'Invalid reply fixture':
+            answer = '{}'
+        message = {'type': 'message', 'content': [{'type': 'output_text', 'text': answer}]}
+        return io.BytesIO(json.dumps({'status': 'completed', 'output': [message]}).encode())
     if 'APPROVAL PREVIEW' in prompt:
         reply = {'kind':'preview', 'text':'I’ll list the registered samples in this workspace.'}
     elif 'WORKSPACE REQUEST' in prompt:
@@ -176,6 +188,94 @@ def test_key_survives_restart_and_is_absent_from_workspace_and_replies(dev_store
         if target.is_file():
             raw = target.read_bytes()
             assert not any(value.encode() in raw for value in secrets), target.name
+
+
+def test_assisted_keyboard_review_scroll_and_local_followup(dev_store, tmp_path, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+
+    trace = tmp_path / 'cloud.jsonl'
+    monkeypatch.setenv('LUCY_TEST_QUESTION_FILE', str(trace))
+    dev_store.put('settings', 'lucy-chat-provider', 'offline')
+    with serve_workspace(tmp_path) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('BACTOLOGIX_BROWSER_EXECUTABLE'))
+        page, _ = open_lucy(browser, url)
+        dialog = page.get_by_role('dialog', name='Lucy', exact=True)
+        button = lambda name: dialog.get_by_role('button', name=name, exact=True)
+        composer = dialog.get_by_label('Message Lucy')
+        log = dialog.get_by_role('log')
+        live = dialog.locator('#lucy-announcements')
+        expect(composer).to_be_focused()
+        for key in ['Tab'] * 16 + ['Shift+Tab'] * 16:
+            page.keyboard.press(key)
+            assert dialog.evaluate('el => el.contains(el.getRootNode().activeElement)')
+        expect(button('Ask cloud')).to_be_hidden()
+        button('Lucy settings').click()
+        dialog.get_by_label('Chat provider').select_option('assisted')
+        dialog.get_by_label('OpenAI API key').fill('sk-test-two-1234567890abcdef')
+        button('Save settings').click()
+        expect(dialog.locator('#lucy-settings-result')).to_contain_text('saved', ignore_case=True)
+        button('Lucy settings').click()
+        page.set_viewport_size({'width': 320, 'height': 520})
+        for index in range(1, 4):
+            composer.fill('How many samples do I have?')
+            composer.press('Enter')
+            expect(log.locator('.lucy-answer').nth(index - 1)).to_contain_text('0 registered samples')
+        expect(live).to_contain_text('0 registered samples')
+        expect(log).to_have_attribute('aria-live', 'off')
+        assert not trace.exists()
+        composer.fill('Keep this private')
+        button('Ask cloud').click()
+        question = dialog.get_by_label('Question for OpenAI')
+        expect(question).to_be_focused()
+        question.press('Escape')
+        expect(button('Ask cloud')).to_be_focused()
+        expect(composer).to_have_value('Keep this private')
+        assert not trace.exists()
+        button('Ask cloud').click()
+        question.fill('Explain the interface')
+        button('Send question to OpenAI').click()
+        expect(log.locator('.lucy-answer')).to_have_count(4)
+        log.evaluate('el => {el.scrollTop = 0}')
+        jump = button('Jump to latest')
+        expect(jump).to_be_visible()
+        expect(dialog.locator('#lucy-waiting')).to_contain_text('taking a little longer', timeout=18000)
+        trace.with_suffix('.reply').touch()
+        expect(live).to_contain_text('Reviewed help only.', timeout=15000)
+        expect(dialog.locator('#lucy-waiting')).to_be_empty()
+        assert log.evaluate('el => el.scrollTop') == 0
+        jump.click()
+        expect(log).to_be_focused()
+        expect(jump).to_be_hidden()
+        assert log.evaluate('el => el.scrollHeight - el.clientHeight - el.scrollTop') < 3
+        expect(log.locator('.lucy-answer')).to_have_count(4)
+        button('Actions').click()
+        button('Ask Lucy locally · List my samples').click()
+        expect(log.locator('.lucy-answer').nth(4)).to_contain_text('0 registered samples')
+        request, = [json.loads(line) for line in trace.read_text(encoding='utf-8').splitlines()]
+        assert request['input'] == 'Explain the interface' and 'tools' not in request
+        assert 'Keep this private' not in str(request) and '0 registered samples' not in str(request)
+        # The narrow rail collapses after the lookup. Reopen it to exercise
+        # retry buttons with both the sleep banner and actions visible.
+        expect(button('Actions')).to_have_attribute('aria-expanded', 'false')
+        button('Actions').click()
+        button('Ask cloud').click()
+        question.fill('Invalid reply fixture')
+        button('Send question to OpenAI').click()
+        button('Edit and retry').click()
+        expect(question).to_have_value('Invalid reply fixture')
+        question.press('Escape')
+        local_question = 'Could you explain the difference between color themes in simple terms?'
+        composer.fill(local_question)
+        composer.press('Enter')
+        expect(live).to_contain_text('sleep', timeout=15000)
+        button('Edit and retry').click()
+        expect(composer).to_have_value(local_question)
+        expect(composer).to_be_focused()
+        expect(log.locator('.lucy-answer')).to_have_count(7)
+        assert len(trace.read_text(encoding='utf-8').splitlines()) == 2
+        button('Close Lucy').click()
+        expect(page.get_by_role('button', name='Open Lucy assistant')).to_be_focused()
+        browser.close()
 
 
 def activate_pinned_tool(store, tool, checkout_var):
@@ -527,5 +627,8 @@ def test_report_lucy_binds_only_the_report_selected_by_the_reader(dev_store, tmp
 if __name__ == '__main__':
     from bactologix import lucy_provider
     from streamlit.web import cli
+    if os.getenv('LUCY_TEST_QUESTION_FILE'):
+        from bactologix import lucy_capacity
+        lucy_capacity._pressure = lambda: True
     lucy_provider._open = simulated_openai
     cli.main()

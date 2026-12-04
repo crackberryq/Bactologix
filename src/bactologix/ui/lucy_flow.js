@@ -87,7 +87,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
   let remaining = 8000;
   for (let i=before.length-1; i>=0 && pairs.length<6 && remaining>64; --i) {
    const prior=before[i];
-   if (prior.conversationId!==turn.conversationId || prior.localBlock || prior.sensitive || prior.reportOp || prior.screenObservation || prior.sampleScan ||
+   if (prior.conversationId!==turn.conversationId || prior.localBlock || prior.sensitive || prior.cloudQuestion || prior.reportOp || prior.screenObservation || prior.sampleScan ||
        !prior.message || !prior.reply || !['done','error'].includes(prior.status)) continue;
    const details=prior.preview?.steps.map((step,index)=>(index+1)+'. '+step).join('\n');
    const user=bounded(prior.message,Math.min(2000,remaining));
@@ -102,9 +102,10 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
 
  function plan(turn) {
   const flow = turn.flow;
+  const provider=turn.expectedProvider?{expected_provider:turn.expectedProvider}:{};
   if(turn.reportOp){
    turn.transportId=turn.id;flow.phase='planning';
-   send({message:turn.message,request_id:turn.id,origin_turn_id:turn.id,conversation_id:turn.conversationId,
+   send({...provider,message:turn.message,request_id:turn.id,origin_turn_id:turn.id,conversation_id:turn.conversationId,
          ...(turn.reportOp==='ask' && state.context?.catalogue_page ? {context:{catalogue_page:state.context.catalogue_page}} : {}),
          aware_origin:turn.origin,report_op:turn.reportOp});
    if(state.open)render();
@@ -123,11 +124,11 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    const limit=rows?.[3]?Math.max(1,Math.min(20,Number(rows[3])-start+1)):rows?.[1].toLowerCase()==='row'?1:10;
    tableRequest={index:index?Number(index[1]):0,start,limit,headersOnly:/\btables\b/i.test(tableText)};
   }
-  const snapshot = controls.capture({includeObservations:!flow.history.length&&!turn.guided,runStart,runLimit,tableRequest});
+  const snapshot = controls.capture({includeObservations:!flow.history.length&&!turn.guided,runStart,runLimit,tableRequest,question:turn.message});
   flow.captured = snapshot;
   turn.transportId = flow.history.length ? nextId() : turn.id;
   flow.phase = 'planning';
-  send({message:flow.goal, context:state.context || {}, request_id:turn.transportId, origin_turn_id:turn.id,
+  send({...provider,message:flow.goal, context:state.context || {}, request_id:turn.transportId, origin_turn_id:turn.id,
         snapshot, history:flow.history, ...(turn.origin?{aware_origin:turn.origin,conversation_id:turn.conversationId}:{}), ...(turn.planMode ? {
          plan_mode:true, workspace_guided:true, conversation_id:turn.conversationId, turns:recentDialogue(turn),
          ...(turn.guided ? {guided:turn.guided} : {}),
@@ -141,7 +142,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  function prepareUserTurn(turn) {
   // The catalogue button reads the built-in index. It cannot approve or revise
   // the conversation's plan, and the model need not reproduce its contents.
-  turn.planMode=(state.reviewPlans===true||state.guidedSession===true||!!state.planPreview||!!state.recoverId) && !turn.catalogueHelp && !turn.reportOp;
+  turn.planMode=(state.reviewPlans===true||state.guidedSession===true||!!state.planPreview||!!state.recoverId) && !turn.catalogueHelp && !turn.reportOp && !turn.cloudQuestion;
   turn.conversationId=state.conversationId;
   // Bind the decision at Send. Another turn can replace a preview while queued.
   if (turn.planMode && state.planPreview) turn.reviewId=state.planPreview.id;
@@ -159,7 +160,7 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
    turn.localBlock = 'Enter credentials directly in the workspace.';
    return;
   }
-  if (!turn.reportOp && controls.humanInput && /^(?:type|set|check|uncheck)\s/i.test(text)) {
+  if (!turn.cloudQuestion && !turn.reportOp && controls.humanInput && /^(?:type|set|check|uncheck)\s/i.test(text)) {
    const snapshot = controls.capture({includeObservations:false});
    if (snapshot.controls.some(row => row.manual || row.acknowledgement)) {
     if (turn.planMode) {
@@ -172,6 +173,14 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  function start(turn) {
   turn.status = 'working';
   if (turn.localBlock) { finish(turn, turn.localBlock); wake(); return; }
+  if (turn.cloudQuestion){
+   // The user reviewed exactly this text. Cloud help cannot continue a pending
+   // action, attach a report, or collect the normal workspace snapshot.
+   turn.transportId=turn.id;
+   send({message:turn.message,request_id:turn.id,cloud_question:true});
+   if(state.open)render();
+   return;
+  }
   if(turn.reportOp){
    if(turn.originKey!==state.originKey||turn.conversationId!==state.conversationId){finish(turn,'The selected report changed. Choose the current report to continue.');wake();return;}
    const blocked=turn.reportOp==='read'&&lucyReportReviewBlock(state);
@@ -229,6 +238,18 @@ function createLucyFlow({state, controls, busy, send, pendingId, activity, rende
  }
 
  function receive(turn, reply) {
+  turn.route=reply.route||turn.route;
+  turn.offerCloud=reply.offer_cloud===true;
+  turn.retryable=reply.retryable===true||turn.offerCloud||['sleeping','busy'].includes(turn.route);
+  if(turn.cloudQuestion){
+   if(reply.control||reply.run_review||reply.plan_review){
+    finish(turn,'The cloud response included an unexpected action. Please ask again.','error');
+    return;
+   }
+   turn.cloudSuggestion=reply.cloud_suggestion;
+   finish(turn,reply.text||'OpenAI returned no answer.');
+   return;
+  }
   // A catalogue page is public help. Reading it leaves any report or approval bound.
   if(reply.reading_catalogue===true){
    if(reply.control||reply.run_review||reply.plan_review){fail(turn,'Invalid catalogue response.');return;}

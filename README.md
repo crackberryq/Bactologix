@@ -1,8 +1,12 @@
-# Bactologix 0.1.0a177.dev1 — Experimental development
+# Bactologix 0.1.0a178.dev1 — Experimental development
 
 This development branch restores the application files from the [verified Windows packages](docs/history/dev-174-177/). Each reconstruction retains the Dev173 repository tooling and tests unless separately updated. See the [change log](CHANGELOG.md) for the sequence. The desktop updater may offer an earlier release.
 
-Open **Lucy AWARE** beside **Notifications**. In **Lucy settings**, select **OpenAI**, paste your project API key in the masked field, and save. Bactologix Dev reads the saved key on later launches. Use this panel to test the connection, replace the key, or remove it. The key is stored as plain text in an owner-only file in the Linux or WSL account at `~/.config/bactologix-dev/lucy-openai.key`. Cloud chat sends your request and the workspace information needed to interpret it to OpenAI. Local and offline use remain available.
+Open **Lucy AWARE** beside **Notifications** and choose a mode in **Lucy settings**. **Basic** uses built-in commands and screen readings. **Local** adds Ollama when resources permit. **Assisted** adds the option to review, edit and send one question to OpenAI. Declining leaves it local. A previous **Direct OpenAI** selection remains available and can share workspace context with the provider. Choose Basic, Local or Assisted for local handling of ordinary messages.
+
+If you use cloud help, save your project key in Lucy settings. You can test, replace or remove it there. The key is stored as plain text in an owner-only file in your Linux or WSL account at `~/.config/bactologix-dev/lucy-openai.key`. Review any question before sending and review exported logs before sharing them.
+
+Local inference yields to running or eligible queued work in this workspace and to observed resource pressure. Basic lookups remain available. After the last observed pressure, allow a minute before trying again. Interrupted questions stay in chat. Lucy never automatically resends them to the cloud. Ask “How many unread notifications do I have?”, “Read alerts 1 to 3”, “What version of Bactologix am I using?” or “How do I cite Bactologix?” without a model.
 
 The context shown in **Lucy AWARE** identifies the screen and selection it opened from. In a saved HTML report, open Lucy and choose **Read this report**. Ask about a value, a table, or the report summary. Lucy uses the selected report for these questions and identifies the supporting text.
 
@@ -19,6 +23,10 @@ To use several installed pipelines on the same samples, ask “Can we build a pi
 For a saved result, try “What is the GC content of isolate 1?” or “Which AMR gene names did BaSIS report for isolate 1?” A follow-up such as “What did PathogenFinder score it?” uses the selected run. “Email the results for this run” prepares a message with the run’s reports. “Check resources” reads current capacity and job observations. For run management, try “Archive this run” or “Delete this run.” Lucy uses the workspace’s review and confirmation controls.
 
 Ask Lucy “Show the command catalogue” or “Search the catalogue for drafts” to find supported requests and the controls behind them. Ask “How do I check my environments?” or “What can I do in Storage?” for a guide to the relevant page and controls. For local model development, `bactologix-dev catalogue --json` exports command descriptions, feature guides and the native inventory. Use `--tools` for model-callable function definitions. To take the versioned guidance, examples, native inventory and action mappings to another model, run `python -m bactologix.lucy_knowledge lucy-knowledge.json` from the Bactologix Python environment. The catalogue guide explains how to add examples, test a command and configure another installed Ollama model. [Lucy command catalogue](docs/lucy-command-catalogue.md)
+
+Ask Lucy **“Show the screen map”** to trace the workspace screen by screen. The map includes control and display locations, conditions, native editor fields and browser-tested scenarios. **“Search the screen map for swap”** narrows the list. From the command line, **bactologix-dev catalogue --screen-map --json** exports the versioned map. The detailed source map and its historical browser observations refer to Dev177. The control inventory and visible readings are separate.
+
+Ask **“Show the columns in table 1”** to inspect the current filtered view, **“list jobs”** to find a waiting job by ID, or **“list GeneScope database builds”** to distinguish copies built from the same specification. Lucy can review a hold, release or single-build removal in chat. To remove a build, confirm the exact identifier shown in the preview.
 
 For the November 24 Dev update, select **Regenerate report** on a completed HybAs or BaSIS run. Bactologix saves a new report edition using the selected renderer. See [report regeneration](docs/report-refresh.md).
 

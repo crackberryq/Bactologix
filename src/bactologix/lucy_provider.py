@@ -14,6 +14,39 @@ DEFAULT_OPENAI_MODEL = 'gpt-6.2-sol'
 _ENDPOINT = 'https://api.openai.com/v1/responses'
 _REPLY_LIMIT = 512 * 1024
 _ACTIVE = ContextVar('lucy_planner', default=None)
+_TURN = ContextVar('lucy_route', default=None)
+
+# A cloud answer can suggest exactly one ordinary lookup for the user to
+# request locally. It never supplies function names, parameters or approvals.
+LOOKUPS = ('List saved drafts', 'List my samples', 'Check resources', 'List reports', 'List jobs')
+
+
+@contextmanager
+def track_route():
+    """Record actual transport use inside this worker, independent of preferences."""
+    turn = {'route': 'basic'}
+    token = _TURN.set(turn)
+    try:
+        yield turn
+    finally:
+        _TURN.reset(token)
+
+
+def note_route(name, message=''):
+    turn = _TURN.get()
+    if turn is not None:
+        turn.update(route=name, message=message)
+
+
+def unresolved():
+    turn = _TURN.get()
+    if turn is not None:
+        turn['unresolved'] = True
+
+
+def pause_reason():
+    turn = _TURN.get()
+    return turn['message'] if turn and turn['route'] in ('sleeping', 'busy') else ''
 
 
 class ProviderError(ValueError):
@@ -68,6 +101,7 @@ def _request(model, fields, key):
     if error:
         lucy_diagnostics.event('provider_unavailable', provider='openai', model=model, error=error)
         raise ProviderError(error)
+    note_route('openai')
     with lucy_diagnostics.model_call('openai', model):
         return _openai_response(model, fields, key)
 
@@ -105,8 +139,7 @@ def _openai_response(model, fields, key):
 
 def openai_text(instructions, question):
     """Run a user-requested explanation without tools or workspace write access."""
-    # This function is reached only by the explicit Ask GPT gesture. The
-    # independent chat planner may remain in Offline or Ollama mode.
+    # This function is reached only by the explicit guided Ask GPT gesture.
     key = _api_key()
     fields = {'instructions': _cloud_text(instructions, key), 'input': _cloud_text(question, key)}
     output = _request(DEFAULT_OPENAI_MODEL, fields, key)
@@ -125,6 +158,40 @@ def openai_text(instructions, question):
     if not answer:
         raise ProviderError('OpenAI returned no explanation.', invalid=True)
     return answer
+
+
+def ask_cloud(question):
+    """Send just the reviewed question and a fixed public interface description."""
+    key = _api_key()
+    schema = {'type': 'object', 'additionalProperties': False, 'required': ['answer', 'lookup'],
+              'properties': {'answer': {'type': 'string'},
+                             'lookup': {'type': 'string', 'enum': ['', *LOOKUPS]}}}
+    output = _request(DEFAULT_OPENAI_MODEL, {
+        'instructions': ('Give concise general help with the Bactologix interface. You cannot see workspace '
+                         'data, previous turns or the current screen. You cannot take actions or grant approvals. '
+                         'Never invent observations or claim to perform work. For a matching read request, suggest '
+                         'one listed local lookup the user can choose separately. Otherwise return an empty lookup.'),
+        'input': _cloud_text(question, key),
+        'text': {'format': {'type': 'json_schema', 'name': 'lucy_help', 'strict': True, 'schema': schema}},
+    }, key)
+    try:
+        messages = [item for item in output if item.get('type') != 'reasoning']
+        message, = messages
+        part, = message['content']
+        if message.get('type') != 'message' or part['type'] != 'output_text':
+            raise ValueError()
+        value = json.loads(part['text'])
+        if not isinstance(value, dict) or set(value) != {'answer', 'lookup'}:
+            raise ValueError()
+        answer, lookup = value['answer'], value['lookup']
+        if not isinstance(answer, str) or not answer.strip() or len(answer) > 12000 or lookup not in ('', *LOOKUPS):
+            raise ValueError()
+    except (KeyError, TypeError, ValueError, RecursionError):
+        raise ProviderError('OpenAI did not return a valid help answer. No workspace action was taken.', invalid=True) from None
+    result = {'text': _cloud_text(answer.strip(), key)}
+    if lookup:
+        result['cloud_suggestion'] = lookup
+    return result
 
 
 @dataclass(frozen=True)

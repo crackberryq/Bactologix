@@ -105,6 +105,7 @@ def test_unavailable_init_stale_button_and_explicit_approval(workspace, sample, 
 
 
 def test_offline_guidance_requires_explicit_cloud_button(workspace, runner, sample, monkeypatch):
+    monkeypatch.setattr(workspace, 'channel', 'dev')
     workspace.put('settings', lucy_connection.PREFERENCE, 'offline')
     status = {'available': True, 'saved': False, 'detail': ''}
     monkeypatch.setattr(lucy_credentials, 'status', lambda: status)
@@ -122,6 +123,11 @@ def test_offline_guidance_requires_explicit_cloud_button(workspace, runner, samp
     chat.choose('advice')
     assert requested == [False]
     status['saved'] = True
+    for provider in ('offline', 'ollama', 'assisted'):
+        workspace.put('settings', lucy_connection.PREFERENCE, provider)
+        chat.send('Review plan status')
+        assert 'ask_gpt' not in {row['id'] for row in chat.view['actions']}
+    workspace.put('settings', lucy_connection.PREFERENCE, 'openai')
     chat.send('Review plan status')
     assert 'OpenAI' in next(row['label'] for row in chat.view['actions'] if row['id'] == 'ask_gpt')
     chat.choose('ask_gpt')

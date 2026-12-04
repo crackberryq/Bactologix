@@ -25,10 +25,19 @@ GUIDE = ('Source records describe what the application can render. Browser scena
          'or “List screen map gaps”.')
 
 
+# A map is a historical source audit. Never relabel older browser evidence.
+REFERENCE_VERSION = {'0.1.0a178.dev1': '0.1.0a177.dev1'}.get(__version__, __version__)
+
+
+def provenance():
+    return (f'Source snapshot · Bactologix {data()["app_version"]}. '
+            'Line numbers and browser observations refer to that build. Use the live view for current controls.')
+
+
 @cache
 def data():
     doc = json.loads(files(__package__).joinpath('data', 'lucy_screen_map.json').read_text(encoding='utf-8'))
-    if doc['schema_version'] != 1 or doc['app_version'] != __version__:
+    if doc['schema_version'] != 1 or doc['app_version'] != REFERENCE_VERSION:
         raise ValueError('The packaged screen map has a different schema or application version.')
     return doc
 
@@ -95,7 +104,7 @@ def describe(identifier):
     if record is None:
         return None
     group, row, *_ = record
-    parts = [heading(identifier), 'Source · ' + row['source']]
+    parts = [heading(identifier), provenance(), 'Source · ' + row['source']]
     for key, value in row.items():
         if key in {'id', 'label', 'source'} or value is None or value == [] or value == '':
             continue
@@ -109,7 +118,7 @@ def describe(identifier):
 def summary():
     mapping = data()
     gaps = ', '.join(f'{kind.replace("_", " ")} ({count})' for kind, count in mapping['gap_kinds'].items())
-    return '\n'.join([f'Workspace screen map · Bactologix {__version__}',
+    return '\n'.join([f'Workspace screen map · Bactologix {__version__}', provenance(),
                       *(f'{label} · {mapping["coverage"][group]}' for group, label in GROUPS.items()),
                       'Gap detail · ' + gaps, GUIDE])
 
@@ -121,7 +130,7 @@ def page(query, area, group, offset, size):
         return 'No screen-map entries on this page for these filters.', None
     end = offset + len(selected)
     title = GROUPS.get(group, 'Screen map') + (f' in {area}' if area else '') + (f' matching “{query}”' if query else '')
-    text = '\n'.join([f'{title} · {offset + 1}–{end} of {len(matches)}', *(heading(key) for key in selected)])
+    text = '\n'.join([f'{title} · {offset + 1}–{end} of {len(matches)}', provenance(), *(heading(key) for key in selected)])
     return text, end if end < len(matches) else None
 
 

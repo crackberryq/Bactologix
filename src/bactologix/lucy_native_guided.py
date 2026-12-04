@@ -170,7 +170,11 @@ def _view(session, record):
         if row and row['available'] and row['active'] and row['options']:
             actions.append(_choice('field', f"{label} · {row['value']}", name))
     actions.append(_choice('advice', 'Explain these settings'))
-    if lucy_credentials.status()['saved']:
+    from . import lucy_connection, lucy_provider
+    planner = lucy_provider.current()
+    if (planner and planner.name == 'openai'
+            and session.store.get('settings', lucy_connection.PREFERENCE) == 'openai'
+            and lucy_credentials.status()['saved']):
         actions.append(_choice('ask_gpt', 'Ask GPT · send settings and manual excerpts to OpenAI'))
     if rid and not step:
         actions.extend([_choice('launch', 'Review and run'), _choice('assembly', 'New assembly'), _choice('workflows', 'Workflows')])

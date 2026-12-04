@@ -1,5 +1,6 @@
 """Read the packaged Lucy catalogue. Looking up a command never executes it."""
 from collections import Counter
+from difflib import get_close_matches
 from functools import cache
 from importlib.resources import files
 import json
@@ -203,7 +204,7 @@ def browse(group='', area=''):
             and (not area or any(d.casefold() == area for d in _domains(row)))]
 
 
-def search(query, *, group='', area=''):
+def literal_search(query, *, group='', area=''):
     """Rank qualified IDs, labels and natural aliases before descriptions and examples."""
     query = query.strip().casefold()
     words = _keywords(query)
@@ -224,6 +225,107 @@ def search(query, *, group='', area=''):
             continue
         matches.append((-score, identifier))
     return [entry for _, entry in sorted(matches)]
+
+
+# Approximate matches can suggest a lookup or a page. They never resolve a
+# record ID, select a control, or grant permission to dispatch a command.
+_LOOKUPS = frozenset({
+    'count_samples', 'list_samples', 'recall_isolate', 'list_saved_drafts',
+    'list_isolate_runs', 'draft_status', 'workspace_results', 'hybas_results',
+    'list_controls', 'read_view', 'read_control', 'host_capacity', 'job_resource_usage',
+    'ask_open_report', 'list_jobs',
+})
+_FILLER = frozenset('show list check any please get open take find about many have there you this that here '
+                    'use ask which one where something'.split())
+
+
+def _topics(text):
+    # Discard punctuation typed inside words ("re[ortd"). This representation
+    # is only used to find topics, never to rewrite names in the actual request.
+    words = _keywords(re.sub(r'[^\w\s-]', '', text)) - _FILLER
+    return {word for word in words if word.isalpha() and len(word) >= 3}
+
+
+def _fragments(text):
+    phrase = ' ' + _normalized(text) + ' '
+    return {phrase[i:i+3] for i in range(len(phrase) - 2)}
+
+
+@cache
+def _lookup_phrases():
+    phrases = {}
+    vocabulary = set()
+    for identifier, (_, row) in _index().items():
+        if identifier.startswith('page:'):
+            texts = [row['title'], *row.get('labels', [])]
+        elif identifier in _LOOKUPS and row.get('operation') == 'read':
+            texts = [row['title'], *row['examples']]
+        else:
+            continue
+        phrases[identifier] = [(_topics(text), _fragments(text)) for text in texts]
+        for words, _ in phrases[identifier]:
+            vocabulary.update(words)
+    return phrases, vocabulary
+
+
+def _overlap(left, right):
+    return 2 * len(left & right) / (len(left) + len(right))
+
+
+def lookup_suggestions(query, *, group='', area=''):
+    """Rank a few close, read-only catalogue topics without changing user input."""
+    if not query or len(query) > 2000:
+        return []
+    # Keep qualified IDs, filenames and names with digits out of the spelling
+    # vocabulary while still recognising the surrounding question.
+    query = ' '.join(word for word in query.split() if not re.search(r'[\d:_./\\-]', word.strip('.')))
+    if not query:
+        return []
+    phrases, vocabulary = _lookup_phrases()
+    wanted = set()
+    for word in _topics(query):
+        if word in vocabulary:
+            wanted.add(word)
+        elif 4 <= len(word) <= 30:
+            wanted.update(get_close_matches(word, vocabulary, n=2, cutoff=0.75))
+    if not wanted:
+        return []
+    if 'isolate' in wanted:
+        wanted.add('sample')
+    fragments = _fragments(query)
+    allowed = set(browse(group, area)) if group or area else None
+    ranked = []
+    for identifier, examples in phrases.items():
+        if allowed is not None and identifier not in allowed:
+            continue
+        # Match subjects even when word order changes. Character triples
+        # retain useful distinctions such as "how many" versus "show me".
+        score = max((_overlap(wanted, words) + _overlap(fragments, chars)
+                     for words, chars in examples if wanted & words), default=0)
+        if score >= 0.35:
+            ranked.append((score, identifier))
+    if not ranked:
+        return []
+    ranked.sort(key=lambda match: (-match[0], match[1]))
+    return [identifier for score, identifier in ranked[:3] if score >= ranked[0][0] * 0.75]
+
+
+def with_suggestions(query, matches, *, group='', area=''):
+    # Preserve exact identifiers, native labels and existing non-read matches.
+    suggestions = lookup_suggestions(query, group=group, area=area)
+    if not suggestions:
+        return matches
+    first = matches[:1]
+    if first and _normalized(query) in _search_documents()[first[0]][3]:
+        return matches
+    if first and first[0] in _LOOKUPS:
+        first = []
+    return list(dict.fromkeys([*first, *suggestions, *matches]))
+
+
+def search(query, *, group='', area=''):
+    matches = literal_search(query, group=group, area=area)
+    return with_suggestions(query, matches, group=group, area=area)
 
 
 @cache

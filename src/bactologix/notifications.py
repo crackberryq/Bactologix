@@ -168,6 +168,10 @@ def _panel_changes(db, events, prefs, timestamp):
     return [notices[key] for key in latest[:MAX_ITEMS]], writes, latest[MAX_ITEMS:]
 
 
+def is_unread(row, prefs):
+    return not row['read'] and row.get('active', True) and prefs.get(row['category'], True) is True
+
+
 def panel(store, jobs=None, runs=None):
     """Collect new saved outcomes and return a bounded notification center."""
     jobs = store.jobs() if jobs is None else jobs
@@ -195,7 +199,7 @@ def panel(store, jobs=None, runs=None):
             for (kind, key), value in writes.items():
                 _put(db, kind, key, value)
             db.executemany("DELETE FROM items WHERE kind='notifications' AND id=?", ((key,) for key in pruned))
-    eligible = [row for row in items if not row['read'] and row.get('active', True) and prefs[row['category']]]
+    eligible = [row for row in items if is_unread(row, prefs)]
     return {'items': items, 'unread': len(eligible), 'settings': prefs,
             'desktop_candidates': [row for row in eligible if not row['desktop_attempted']],
             'update_check': update_checks.panel(store)}

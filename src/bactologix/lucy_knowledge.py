@@ -38,7 +38,7 @@ def pack():
             'adapters defines their parameters and effects. Lucy checks availability '
             'and validates each proposed action against the live workspace. '
             'Manual sections carry source paths and release-specific guidance. The screen map includes static display '
-            'and control sites and a separate set of observed browser scenarios. These describe source evidence.'
+            'and control sites and a separate set of observed browser scenarios. Use the nested map app_version for historical source and browser evidence.'
         ),
         'resources': {
             name: json.loads(data.joinpath(name).read_text(encoding='utf-8'))

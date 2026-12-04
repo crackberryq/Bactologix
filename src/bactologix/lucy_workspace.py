@@ -112,6 +112,27 @@ def _checked_control(step, controls):
     return None
 
 
+def _reading(target):
+    value = target.get('value')
+    return f"{target['label']}: {value}" if value is not None else str(target.get('description') or target['label'])
+
+
+def visible_read(message, raw):
+    """Reuse the same visible labels and manual field exclusions as Basic."""
+    from .lucy_control_planner import next_step
+    if not isinstance(raw, dict) or not isinstance(raw.get('controls'), list):
+        return None
+    snapshot = _snapshot(raw)
+    step = next_step(message, snapshot, local_only=True) or {}
+    if step.get('op') == 'answer':
+        return step.get('text')
+    if step.get('op') == 'read':
+        target = _checked_control(step, snapshot['controls'])
+        if target:
+            return _reading(target)
+    return None
+
+
 def route(message, context, raw, history):
     from . import isolate_assistant, lucy_catalog
     from .lucy_control_planner import _may_route_capability, next_step
@@ -177,8 +198,7 @@ def route(message, context, raw, history):
         if target is None:
             return answer('That control is unavailable or has changed. Choose the current control before continuing.')
         if op == 'read':
-            value = target.get('value')
-            return answer(f"{target['label']}: {value}" if value is not None else str(target.get('description') or target['label']))
+            return answer(_reading(target))
         if EXPLANATION.match(goal):
             return answer('The relevant control is ' + str(target['label']) + '.')
         if clarification:
@@ -188,6 +208,10 @@ def route(message, context, raw, history):
         return answer('The last observed result was ' + history[-1]['outcome'][:500] +
                       '. I couldn’t identify another control for this request.')
     if step and step.get('reason') == 'model_unavailable':
+        from . import lucy_provider
+        lucy_provider.unresolved()
+        if reason := lucy_provider.pause_reason():
+            return answer(reason)
         settings = isolate_assistant.model_settings()
         detail = settings.unavailable_reason or f'Check that Ollama is running with {settings.model} installed.'
         return answer(f'I couldn’t interpret that wording with the local model. {detail} '

@@ -1,3 +1,11 @@
+## 0.1.0a178.dev1 — Lucy context and accessibility
+
+Lucy keeps recent choices and screen controls when older dialogue needs to be shortened. The default local context is 8,192 tokens. Spelling suggestions help find catalogue entries. A suggestion alone cannot execute an action.
+
+Choose Basic, Local or Assisted in Lucy settings. Local checks workspace jobs and resource pressure. Assisted offers an editable, single-question handoff. Existing Direct OpenAI settings retain their separate behavior.
+
+This preview adds keyboard focus handling, reply announcements, a return to the latest message, resource interval readings, disabled-control explanations where supplied, and local notification, version and citation lookups. The detailed source map retains the date and version of the earlier audit.
+
 ## 0.1.0a177.dev1 — Lucy workspace coverage and job visibility
 
 Changes span workspace navigation, job visibility, output listings, queue handling, chat diagnostics and the command catalogue. See the [Dev177 reconstruction record](docs/history/dev-174-177/177/).

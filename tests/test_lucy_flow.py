@@ -154,3 +154,45 @@ for(const [id,rows,expected] of [
  assert.deepEqual(turn.createdDrafts||[],expected);
 }
 """], check=True, timeout=10)
+
+
+def test_reviewed_cloud_question_stays_outside_plans_and_history():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is required for the chat flow unit test")
+    script = (Path(__file__).resolve().parents[1] / "src/bactologix/ui/lucy_flow.js").read_text()
+    subprocess.run([node, "-e", script + r"""
+const assert=require('node:assert/strict');
+const sent=[], snapshots=[];
+const plan={id:'private-plan',steps:['Open Runs'],actions:[{action:'use_native_control'}]};
+const approval={token:'private-approval'};
+const state={turns:[],open:true,reviewPlans:true,conversationId:'private-chat',
+ context:{sample:'private-sample'},controlConfirmation:approval,planPreview:plan,reportAttached:true};
+const flow=createLucyFlow({state,busy:()=>false,send:p=>sent.push(p),render:()=>{},isCurrent:()=>false,
+ controls:{capture:opts=>{snapshots.push(opts);return {controls:[]};},
+           apply:()=>assert.fail('cloud must never activate a control')}});
+function add(id,message,extra){
+ const t={id,message,status:'queued',...extra};
+ flow.prepareUserTurn(t);state.turns.push(t);flow.tick();return t;
+}
+const q=add('one','yes',{cloudQuestion:true});
+assert.deepEqual(sent,[{message:'yes',request_id:'one',cloud_question:true}]);
+assert.equal(snapshots.length,0);
+flow.receive(q,{text:'Reviewed text only',route:'openai',cloud_suggestion:'List jobs',context:{sample:'wrong'}});
+assert.equal(q.route,'openai');assert.equal(q.cloudSuggestion,'List jobs');
+assert.equal(state.context.sample,'private-sample');assert.equal(state.reportAttached,true);
+assert.equal(state.planPreview,plan);assert.equal(state.controlConfirmation,approval);
+const invalid=add('two','explain',{cloudQuestion:true});
+flow.receive(invalid,{control:{op:'click',id:'something'},text:'unexpected'});
+assert.equal(invalid.status,'error');assert.equal(state.planPreview,plan);
+const blocked=add('three','sk-example-invalid-placeholder',{cloudQuestion:true});
+assert.equal(blocked.message,'[Sensitive input omitted]');assert.equal(sent.length,2);
+delete state.controlConfirmation;delete state.planPreview;delete state.reportAttached;
+const ordinary=add('four','Show my settings',{expectedProvider:'assisted'});
+assert.equal(sent[2].expected_provider,'assisted');
+assert.deepEqual(sent[2].turns,[]);
+assert.equal(snapshots.length,1);assert.equal(snapshots[0].question,'Show my settings');
+flow.receive(ordinary,{text:'Please try again later.',route:'sleeping',offer_cloud:true});
+assert.equal(ordinary.offerCloud,true);assert.equal(ordinary.route,'sleeping');
+assert.equal(sent.length,3);
+"""], check=True, timeout=10)

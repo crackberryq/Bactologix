@@ -141,6 +141,6 @@ def test_classic_chat_reports_an_ollama_failure_for_unmatched_wording(workspace,
         raise cause
 
     monkeypatch.setattr(isolate_assistant, 'local_json', timed_out)
-    reply = turn(workspace, "how many isdolates do i have'", [control('r', 'Runs', 'nav')])
+    reply = turn(workspace, 'Could you help me make sense of these tabs?', [control('r', 'Runs', 'nav')])
     assert reply['text'] == str(cause)
     assert 'control' not in reply

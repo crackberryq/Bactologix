@@ -28,6 +28,16 @@ ALIASES = {'remove':'delete','erase':'delete','discard':'delete','emailing':'ema
            'drafted':'draft'}
 
 
+def suggested_reads(topics, offered):
+    """Give the planner names only. Suggestions cannot supply evidence, arguments or permission."""
+    names = []
+    for topic in topics:
+        name = 'find_results' if topic == 'hybas_results' else SEMANTIC.get(topic)
+        if name and offered.get(name, {}).get('effect') == 'read' and name not in names:
+            names.append(name)
+    return names
+
+
 def _catalogue_file(kind):
     return {'Lucy command':'lucy_commands.json','Feature guide':'lucy_features.json',
             'Screen reading':'lucy_screen_readings.json'}.get(kind,'lucy_native_inventory.json')
@@ -91,18 +101,19 @@ def search(query, *, limit=5, area=None):
     if ':' in query and not any(letter.isspace() for letter in query):
         key = query.casefold()
         return [_summary(key)] if key in lucy_catalog.browse(area=area) else []
-    ids = lucy_catalog.search(query,area=area) if query else lucy_catalog.browse(area=area)
+    ids = lucy_catalog.literal_search(query, area=area) if query else lucy_catalog.browse(area=area)
     if not ids and query:
         # Native catalogue search ranks complete word matches. Retry only
         # equivalent wording and conversational filler, never invent an action.
         terms = lucy_catalog._keywords(query) - FILLER
         normalized = ' '.join(ALIASES.get(term,term) for term in sorted(terms))
         list_query = query.casefold().startswith(('show ', 'list ')) and set(normalized.split()) & {'draft','sample','run','report'}
-        ids = lucy_catalog.search('list '+normalized,area=area) if list_query else []
+        ids = lucy_catalog.literal_search('list '+normalized,area=area) if list_query else []
         if not ids:
-            ids = lucy_catalog.search(normalized,area=area)
+            ids = lucy_catalog.literal_search(normalized,area=area)
         if not ids and terms:
             roots = set(normalized.split()) - {'saved','recorded','current'}
             if roots:
-                ids = lucy_catalog.search(' '.join(sorted(roots)),area=area)
+                ids = lucy_catalog.literal_search(' '.join(sorted(roots)),area=area)
+    ids = lucy_catalog.with_suggestions(query, ids, area=area)
     return [_summary(identifier) for identifier in ids[:min(limit,25)]]

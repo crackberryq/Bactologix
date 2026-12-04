@@ -4,6 +4,9 @@ import re
 
 NOUN = r'(?:isolates?|samples?)'
 COUNT = re.compile(r'\b(?:how many|number of|count|total)\b')
+# Recognise common spellings only inside the total-count grammar. Keep the
+# original text for every other route, including form actions and record IDs.
+COUNT_SPELLINGS = {'isdolate': 'isolate', 'isdolates': 'isolates', 'regisatered': 'registered'}
 # An unknown qualifier (e.g. "missing reads", "in this folder") changes the
 # population and must not receive the total of the workspace register.
 COUNT_WORDS = frozenset("""
@@ -65,9 +68,9 @@ def registered_samples(store, context, *, list_names, include_read_modes=False, 
     return result
 
 
-def answer(store, message, context, snapshot, history, *, intent_hint=None):
+def read_inventory(store, message, context, *, intent_hint=None):
     query = _normalize(message)
-    words = set(query.split())
+    words = {COUNT_SPELLINGS.get(word, word) for word in query.split()}
     count = (bool(COUNT.search(query)) and bool(words & {'samples', 'sample', 'isolates', 'isolate'})
              and words <= COUNT_WORDS)
     if intent_hint == 'count_samples':
@@ -76,10 +79,18 @@ def answer(store, message, context, snapshot, history, *, intent_hint=None):
                     'context': context}
         count = True
     list_names = bool(context.get('last_lookup') == 'registered_samples' and FOLLOW_LIST.fullmatch(query))
-    if not history and (count or list_names):
+    if count or list_names:
         # The Samples page uses this same register. Scanned folders and run
         # records can have different membership and never contribute to this count.
         return registered_samples(store, context, list_names=list_names)
+
+
+def answer(store, message, context, snapshot, history, *, intent_hint=None):
+    if not history:
+        result = read_inventory(store, message, context, intent_hint=intent_hint)
+        if result is not None:
+            return result
+    query = _normalize(message)
     continuing = bool(history and context.get('registration_goal') == message)
     if history and not continuing:
         return None
