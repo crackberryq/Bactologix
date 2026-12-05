@@ -143,13 +143,13 @@ def _windows_program(name, relative):
     return None
 
 
-def _run_bridge(args, payload):
+def _run_bridge(args, payload, *, timeout=_OLLAMA_TIMEOUT + 5):
     if not lucy_capacity.monitored():
-        return subprocess.run(args, input=payload, capture_output=True, check=True, timeout=_OLLAMA_TIMEOUT + 5)
+        return subprocess.run(args, input=payload, capture_output=True, check=True, timeout=timeout)
     with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as client:
         try:
             with lucy_capacity.interruptible(client.kill):
-                stdout, stderr = client.communicate(payload, timeout=_OLLAMA_TIMEOUT + 5)
+                stdout, stderr = client.communicate(payload, timeout=timeout)
         except BaseException as exc:
             client.kill()
             if isinstance(exc, OSError):
@@ -159,6 +159,59 @@ def _run_bridge(args, payload):
         result = subprocess.CompletedProcess(args, client.returncode, stdout, stderr)
         result.check_returncode()
         return result
+
+
+def _start_windows_ollama(route):
+    powershell = _windows_program('powershell.exe', 'WindowsPowerShell/v1.0/powershell.exe')
+    if not powershell:
+        raise _unreachable(route)
+    # Resolve the application in the Windows user's session. The command is
+    # fixed and receives no chat text, workspace paths, or model parameters.
+    script = r"""
+$ErrorActionPreference = 'Stop'
+function Test-OllamaPort {
+    $client = New-Object Net.Sockets.TcpClient
+    try {
+        $connection = $client.ConnectAsync('127.0.0.1', 11434)
+        return ($connection.Wait(250) -and $client.Connected)
+    } catch {
+        return $false
+    } finally {
+        $client.Dispose()
+    }
+}
+if (Test-OllamaPort) { exit 0 }
+if (-not (Get-Process -Name 'ollama app' -ErrorAction SilentlyContinue)) {
+    $app = Get-Command 'ollama app.exe' -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty Source
+    if (-not $app) {
+        $app = @('Programs\Ollama\ollama app.exe', 'Ollama\ollama app.exe') |
+            ForEach-Object { Join-Path $env:LOCALAPPDATA $_ } |
+            Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+            Select-Object -First 1
+    }
+    if (-not $app) { exit 2 }
+    Start-Process -FilePath $app -WorkingDirectory (Split-Path -LiteralPath $app)
+}
+$timer = [Diagnostics.Stopwatch]::StartNew()
+while ($timer.Elapsed.TotalSeconds -lt 12) {
+    if (Test-OllamaPort) { exit 0 }
+    Start-Sleep -Milliseconds 250
+}
+exit 3
+"""
+    encoded = base64.b64encode(script.encode('utf-16-le')).decode('ascii')
+    try:
+        _run_bridge([powershell, '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+                    b'', timeout=18)
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode == 2:
+            raise OllamaError('unreachable', route,
+                              'Lucy could not find the installed Windows Ollama app. Install Ollama or open it from its installation folder.') from exc
+        raise OllamaError('unreachable', route,
+                          'Lucy could not start Windows Ollama on port 11434. Check the Ollama app and try Test Ollama connection.') from exc
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise _unreachable(route) from exc
 
 
 def _windows_http(executable, url, payload, use_curl):
@@ -274,7 +327,15 @@ def _ollama_request(endpoint, data=None):
         program = _windows_program(name, relative)
         if program:
             try:
-                body, route = _windows_http(program, url, payload, use_curl)
+                try:
+                    body, route = _windows_http(program, url, payload, use_curl)
+                except OllamaError as exc:
+                    if exc.code != 'unreachable':
+                        raise
+                    # The connection failed before sending a request. Only
+                    # this failure can safely retry a generation after startup.
+                    _start_windows_ollama(exc.route)
+                    body, route = _windows_http(program, url, payload, use_curl)
             except OllamaError as exc:
                 if endpoint == 'generate' and exc.code == 'sleeping':
                     _observe_release(program, use_curl)
