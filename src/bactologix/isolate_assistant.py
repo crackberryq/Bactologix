@@ -161,10 +161,10 @@ def _run_bridge(args, payload, *, timeout=_OLLAMA_TIMEOUT + 5):
         return result
 
 
-def _start_windows_ollama(route):
+def _windows_ollama(*, start):
     powershell = _windows_program('powershell.exe', 'WindowsPowerShell/v1.0/powershell.exe')
     if not powershell:
-        raise _unreachable(route)
+        return 'unavailable'
     # Resolve the application in the Windows user's session. The command is
     # fixed and receives no chat text, workspace paths, or model parameters.
     script = r"""
@@ -181,17 +181,18 @@ function Test-OllamaPort {
     }
 }
 if (Test-OllamaPort) { exit 0 }
+$app = Get-Command 'ollama app.exe' -CommandType Application -ErrorAction SilentlyContinue |
+    Select-Object -First 1 -ExpandProperty Source
+if (-not $app) {
+    $app = @('Programs\Ollama\ollama app.exe', 'Ollama\ollama app.exe') |
+        ForEach-Object { Join-Path $env:LOCALAPPDATA $_ } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+        Select-Object -First 1
+}
+if (-not $app) { exit 2 }
+if (-not $start) { exit 4 }
 if (-not (Get-Process -Name 'ollama app' -ErrorAction SilentlyContinue)) {
-    $app = Get-Command 'ollama app.exe' -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1 -ExpandProperty Source
-    if (-not $app) {
-        $app = @('Programs\Ollama\ollama app.exe', 'Ollama\ollama app.exe') |
-            ForEach-Object { Join-Path $env:LOCALAPPDATA $_ } |
-            Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
-            Select-Object -First 1
-    }
-    if (-not $app) { exit 2 }
-    Start-Process -FilePath $app -WorkingDirectory (Split-Path -LiteralPath $app)
+    Start-Process -FilePath $app -WorkingDirectory ([IO.Path]::GetDirectoryName($app))
 }
 $timer = [Diagnostics.Stopwatch]::StartNew()
 while ($timer.Elapsed.TotalSeconds -lt 12) {
@@ -200,18 +201,27 @@ while ($timer.Elapsed.TotalSeconds -lt 12) {
 }
 exit 3
 """
+    script = ('$start = $true\n' if start else '$start = $false\n') + script
     encoded = base64.b64encode(script.encode('utf-16-le')).decode('ascii')
     try:
         _run_bridge([powershell, '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
-                    b'', timeout=18)
+                    b'', timeout=18 if start else 5)
     except subprocess.CalledProcessError as exc:
-        if exc.returncode == 2:
-            raise OllamaError('unreachable', route,
-                              'Lucy could not find the installed Windows Ollama app. Install Ollama or open it from its installation folder.') from exc
+        return {2: 'missing', 4: 'installed'}.get(exc.returncode, 'unavailable')
+    except (OSError, subprocess.TimeoutExpired):
+        return 'unavailable'
+    return 'running'
+
+
+def _start_windows_ollama(route):
+    status = _windows_ollama(start=True)
+    if status == 'running':
+        return
+    if status == 'missing':
         raise OllamaError('unreachable', route,
-                          'Lucy could not start Windows Ollama on port 11434. Check the Ollama app and try Test Ollama connection.') from exc
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise _unreachable(route) from exc
+                          'Lucy could not find the installed Windows Ollama app. Install Ollama or open it from its installation folder.')
+    raise OllamaError('unreachable', route,
+                      'Lucy could not start Windows Ollama on port 11434. Check the Ollama app and try again.')
 
 
 def _windows_http(executable, url, payload, use_curl):

@@ -175,3 +175,25 @@ def test_windows_ollama_starts_and_retries_only_after_connection_failure(monkeyp
     assert assistant.ollama_models() == []
     assert calls == [(assistant._OLLAMA_BASE + 'tags', None), route,
                      (assistant._OLLAMA_BASE + 'tags', None)]
+
+
+def test_lucy_settings_detects_ollama_without_starting_it(monkeypatch):
+    from types import SimpleNamespace
+    from bactologix import isolate_assistant, lucy_connection
+
+    calls = []
+
+    def windows_ollama(*, start):
+        calls.append(start)
+        return 'running' if start else 'installed'
+
+    monkeypatch.setattr(isolate_assistant, '_windows_ollama', windows_ollama)
+    store = SimpleNamespace(channel='dev')
+    session = {}
+    detect = {'id': '1' * 32, 'op': 'ollama-status'}
+    start = {'id': '2' * 32, 'op': 'ollama-run'}
+
+    assert lucy_connection.handle_settings(store, detect, session)['ollama'] == 'installed'
+    assert lucy_connection.handle_settings(store, start, session)['ollama'] == 'running'
+    assert lucy_connection.handle_settings(store, start, session)['ollama'] == 'running'
+    assert calls == [False, True]
