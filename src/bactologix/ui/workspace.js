@@ -2752,7 +2752,7 @@ function paintLucyCapacity(){
 function toggleLucySettings(open){
  U.lucy.settingsOpen=open;
  renderLucy();
- if(open)$('#lucy-provider')?.focus();
+ if(open){$('#lucy-provider')?.focus();applyLucySettings('ollama-status');}
  else {$('#lucy-settings-toggle')?.focus();followLucyTranscript($('#lucy-transcript'),false);}
 }
 function paintLucySettings(){
@@ -2768,6 +2768,8 @@ function paintLucySettings(){
   panel.innerHTML=`<h3>Connection settings</h3>
    <div class="field"><label for="lucy-provider">Chat provider</label><select id="lucy-provider" aria-describedby="lucy-sharing"><option value="offline">1 · Basic</option><option value="ollama">2 · Local (Ollama)</option><option value="assisted">3 · Assisted (optional OpenAI)</option><option value="openai">Direct OpenAI (legacy)</option></select></div>
    <p id="lucy-sharing" class="muted"></p>
+   <div id="lucy-ollama-settings"><p id="lucy-ollama-status" class="muted" role="status"></p>
+   <div class="button-row">${btn('lucy-settings-ollama-run','Run Ollama')}${btn('lucy-settings-ollama-status','Refresh Ollama status')}</div></div>
    <div class="field"><label for="lucy-api-key">OpenAI API key</label><input id="lucy-api-key" type="password" aria-describedby="lucy-key-status" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="2048"></div>
    <p id="lucy-key-status" class="muted"></p>
    <div class="button-row">${btn('lucy-settings-save','Save settings',true)}${btn('lucy-settings-test','Test OpenAI connection')}${btn('lucy-settings-remove','Remove saved key')}</div>
@@ -2782,6 +2784,15 @@ function paintLucySettings(){
   openai:'Direct OpenAI can automatically send relevant messages, sample identifiers and results to OpenAI for planning. Switching to or from this mode starts a new conversation and clears pending approvals. Earlier messages remain visible. Choose Assisted for a separate review before each cloud question.'
  };
  lucyText($('#lucy-sharing'),sharing[selected]||'');
+ const ollama=U.lucy.ollama;
+ const ollamaOp=U.lucy.settingsRequest?.op;
+ const ollamaStatus={running:'Ollama is running on Windows.',installed:'Ollama is installed on Windows and ready to start.',
+  missing:'Windows Ollama was not found.',unavailable:'Lucy could not detect Windows Ollama on this host.'};
+ const localOption=$('#lucy-provider').querySelector('option[value="ollama"]');
+ lucyText(localOption,'2 · Local (Ollama)'+({running:' · Running',installed:' · Installed',missing:' · Not found'}[ollama]||''));
+ lucyText($('#lucy-ollama-status'),ollamaOp==='ollama-run'?'Starting Ollama…':ollamaOp==='ollama-status'?'Checking Windows for Ollama…':ollamaStatus[ollama]||'');
+ $('[data-action="lucy-settings-ollama-run"]').disabled=busy||ollama!=='installed';
+ $('[data-action="lucy-settings-ollama-status"]').disabled=busy;
  $('#lucy-api-key').disabled=busy||!info.available;
  $('#lucy-provider').disabled=busy;
  $('#lucy-api-key').placeholder=info.saved?'Enter a replacement key':'Enter your API key';
@@ -2802,7 +2813,7 @@ function applyLucySettings(op){
   payload.provider=provider;
   if(input.value.trim())payload.key=input.value.trim();
  }
- input.value='';
+ if(!op.startsWith('ollama-'))input.value='';
  U.lucy.settingsRequest={id,op,provider};
  U.lucy.settingsNotice='';
  paintLucySettings();
@@ -2818,6 +2829,7 @@ function acceptLucySettingsResult(){
  if(!pending||result?.id!==pending.id)return;
  delete U.lucy.settingsRequest;
  U.lucy.settingsNotice=result.message;
+ if(result.ollama)U.lucy.ollama=result.ollama;
  if(result.ok&&['save','remove'].includes(pending.op)&&S.lucy_connection){
   const provider=$('#lucy-provider');if(provider)provider.value=S.lucy_connection.provider;
   if(!U.lucy.planPreview&&!U.lucy.recoverId)delete U.lucy.guidedSession;
@@ -3571,7 +3583,7 @@ function click(event){
  if(local==='lucy-actions'){toggleLucyActions(!U.lucy.actionsOpen);return;}
  if(local==='lucy-export-log'){exportLucyLog();return;}
  if(local==='lucy-settings'){toggleLucySettings(!U.lucy.settingsOpen);return;}
- if(['lucy-settings-save','lucy-settings-remove','lucy-settings-test'].includes(local)){
+ if(['lucy-settings-save','lucy-settings-remove','lucy-settings-test','lucy-settings-ollama-run','lucy-settings-ollama-status'].includes(local)){
   applyLucySettings(local.slice('lucy-settings-'.length));return;
  }
  if(local==='lucy-guided'){chooseLucyGuided(Number(event.target.closest('[data-action]').dataset.id));return;}

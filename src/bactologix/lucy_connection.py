@@ -139,8 +139,14 @@ def handle_settings(store, request, session):
     if ref in seen:
         return seen[ref]
     try:
-        message = _apply(store, request)
-        result = {'id': ref, 'ok': True, 'message': message}
+        op = request.get('op')
+        if store.channel == 'dev' and set(request) == {'id', 'op'} and op in ('ollama-status', 'ollama-run'):
+            with lucy_capacity.workspace(store):
+                status = isolate_assistant._windows_ollama(start=op == 'ollama-run')
+            result = {'id': ref, 'ok': True, 'message': '', 'ollama': status}
+        else:
+            message = _apply(store, request)
+            result = {'id': ref, 'ok': True, 'message': message}
     except (_InputError, lucy_credentials.CredentialError, lucy_provider.ProviderError) as exc:
         result = {'id': ref, 'ok': False, 'message': str(exc)}
     except Exception:
