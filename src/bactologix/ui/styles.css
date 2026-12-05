@@ -1047,7 +1047,7 @@ td{padding:18px 20px;line-height:1.55}
 #lucy-cloud-review h3{margin:0}
 #lucy-cloud-review p{max-width:65ch;color:var(--muted)}
 #lucy-cloud-review label{display:block;font-weight:600}
-#lucy-cloud-review textarea{display:block;box-sizing:border-box;width:100%;max-width:65ch;padding:12px;margin:6px 0 14px;border:1px solid var(--border);border-radius:10px;resize:vertical;font:inherit;color:var(--ink)}
+#lucy-cloud-review textarea{display:block;box-sizing:border-box;width:100%;max-width:65ch;padding:12px;margin:6px 0 14px;border:1px solid var(--border);border-radius:10px;resize:vertical;font:inherit;color:var(--ink);background:white;color-scheme:light}
 #lucy-cloud-review .button-row{flex-wrap:wrap}
 @media(max-width:560px){
  #lucy-root .modal-head{gap:6px;padding:10px}
