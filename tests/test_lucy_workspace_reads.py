@@ -1,4 +1,4 @@
-from bactologix import __version__, lucy_actions, lucy_screen_map
+from bactologix import __version__, lucy_actions, lucy_screen_map, lucy_workspace_reads
 from bactologix.store import Store
 
 
@@ -22,6 +22,9 @@ def test_unread_notifications_are_local_bounded_and_preserve_review(tmp_path, mo
     store.put('notification_state', 'preferences', {'updates': False})
     before = store.all('notifications')
     assert '10 saved, including 7 unread' in ask(store, 'How many unread notifications do I have?')
+    assert '7 unread' in ask(store, 'Any unread alerts in my notifications? Give me the number.')
+    assert '7 unread' in ask(store, 'How many things in the little notification bell have I not read yet?')
+    assert 'The notification badge shows 7.' in ask(store, 'What number should I see on the notification badge?')
     page = ask(store, 'Read my unread alerts')
     assert 'Notice 6' in page and 'Notice 1' not in page and 'alice' not in page
     assert 'Read unread alerts 6 to 7' in page
@@ -34,9 +37,30 @@ def test_unread_notifications_are_local_bounded_and_preserve_review(tmp_path, mo
 def test_installed_version_and_citation_are_local(tmp_path, monkeypatch):
     monkeypatch.setenv("BACTOLOGIX_CHANNEL", "dev")
     store = Store(tmp_path / 'workspace')
-    assert __version__ in ask(store, 'What version of Bactologix am I using?')
+    for query in (
+        'What version of Bactologix am I using?',
+        'Can you remind me of the exact Bactologix release installed here?',
+        'Which build of the app am I on today?',
+        'Which version am I currently using?',
+        'Tell me the exact installed Bactologix version number.',
+    ):
+        assert __version__ in ask(store, query)
     citation = ask(store, 'How do I cite Bactologix?')
     assert __version__ in citation and 'github.com/crackberryq/Bactologix' in citation
+    assert ask(store, 'Give me the citation for this Bactologix release.') == citation
+    assert lucy_workspace_reads.answer(store, 'Tell me the exact installed HybAs version number.') is None
+    assert lucy_workspace_reads.answer(store, 'Give me the citation for my assembly report.') is None
+
+
+def test_notification_badge_matches_bounded_ui_label(tmp_path, monkeypatch):
+    monkeypatch.setenv("BACTOLOGIX_CHANNEL", "dev")
+    store = Store(tmp_path / 'workspace')
+    question = 'What number should I see on the notification badge?'
+    assert 'The notification bell shows no badge.' in ask(store, question)
+    for i in range(100):
+        store.put('notifications', str(i), dict(active=True, read=False, category='jobs'))
+    answer = ask(store, question)
+    assert '100 unread' in answer and 'The notification badge shows 99+.' in answer
 
 
 def test_map_labels_the_recorded_build():

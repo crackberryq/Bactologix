@@ -1,3 +1,7 @@
+from unittest.mock import Mock
+
+import pytest
+
 from bactologix.ui_backend import dispatch
 from test_native import workspace, installation, sample
 
@@ -22,7 +26,6 @@ def test_inventory_resumes_after_numbered_selection(workspace, installation, sam
 
 
 def test_semantic_lookup_retains_sample_filter_and_reads_current_draft_state(tmp_path, monkeypatch):
-    from unittest.mock import Mock
     from bactologix import isolate_assistant, lucy_actions
     from bactologix.store import Store
 
@@ -53,3 +56,38 @@ def test_semantic_lookup_retains_sample_filter_and_reads_current_draft_state(tmp
     assert '0 saved drafts for B07-TB' in ask('list them', chosen['context'])['text']
     unsupported = ask('What was on the drawing board yesterday?', {})
     assert 'I can look up unarchived drafts' in unsupported['text'] and 'run-' not in unsupported['text']
+
+
+@pytest.mark.parametrize('provider', ['offline', 'ollama'])
+def test_saved_draft_count_paraphrases_use_workspace_without_a_model(tmp_path, monkeypatch, provider):
+    from bactologix import isolate_assistant, lucy_connection, lucy_run_lookup
+    from bactologix.store import Store
+
+    monkeypatch.setenv('BACTOLOGIX_CHANNEL', 'dev')
+    store = Store(tmp_path / 'workspace')
+    store.put('settings', lucy_connection.PREFERENCE, provider)
+    for run_id in ('run-saved', 'run-archived'):
+        store.put('runs', run_id, {'id': run_id, 'tool': 'hybas', 'sample': {'id': 'Desk-A'}})
+    store.put('run_visibility', 'run-archived', {'id': 'run-archived', 'archived': True})
+    original = store.all('runs')
+    model = Mock(side_effect=AssertionError('Draft counts must not use a model'))
+    monkeypatch.setattr(isolate_assistant, 'local_json', model)
+
+    questions = (
+        'Anything sitting in my drafts that I forgot about?',
+        'Tell me whether there are any saved run drafts in this workspace.',
+        'Are any of my drafts still around?',
+        'How many drafts have I got saved so far?',
+    )
+    for index, question in enumerate(questions):
+        reply = lucy_connection.chat(store, {
+            'request_id': f'count-{index}', 'conversation_id': '1' * 32, 'message': question, 'context': {},
+            'snapshot': {'location': 'Activity', 'controls': []},
+            'plan_mode': provider == 'ollama',
+        }, None)['lucy_reply']
+        assert '1 saved draft.' in reply['text']
+        assert 'run-saved' in reply['text'] and 'run-archived' not in reply['text']
+        assert reply['route'] == 'basic'
+    model.assert_not_called()
+    assert store.all('runs') == original and not store.jobs()
+    assert lucy_run_lookup.answer(store, 'How many drafts have I got saved so far, then start one?', {}) is None

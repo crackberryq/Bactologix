@@ -22,11 +22,21 @@ def _saved_alerts(store):
 def answer(store, message):
     q = re.sub(r'\s+', ' ', message.casefold()).strip(' .?!')
     q = re.sub(r'^(?:lucy[, ]+|please )+', '', q)
-    if re.fullmatch(r'(?:what|which) (?:bactologix )?version (?:of bactologix )?(?:am i (?:using|running|on)|is (?:this|installed))'
-                    r'|(?:show |read )?(?:the )?(?:app|bactologix) version', q):
+    if re.fullmatch(r'(?:what|which) (?:(?:app|bactologix) )?(?:version|build)(?: of (?:bactologix|the app))? '
+                    r'(?:am i (?:currently )?(?:using|running|on)(?: today)?|is (?:this|installed))'
+                    r'|(?:show(?: me)? |read |tell me |what is |(?:can|could) you remind me of )?'
+                    r'(?:the )?(?:exact )?(?:(?:currently )?installed )?(?:app|bactologix) '
+                    r'(?:version|build|release)(?: number|(?: installed)? here)?', q):
         return f'You are using Bactologix {__version__}.'
-    if re.fullmatch(r'how (?:do|should|can) i cite bactologix|(?:show |read )?(?:the )?bactologix citation', q):
+    if re.fullmatch(r'how (?:do|should|can) i cite bactologix|(?:show |read )?(?:the )?bactologix citation'
+                    r'|(?:give me|show me|read) (?:the )?citation for (?:this |the )?bactologix release', q):
         return (DATA / 'CITATION.txt').read_text(encoding='utf-8').strip()
+    badge = re.fullmatch(r'what number (?:should i|will i|do i) see on the notifications? badge', q)
+    if badge or re.fullmatch(
+        r'any unread alerts in my notifications(?:[?.] give me the number)?'
+        r'|how many (?:things|alerts|notifications) in the (?:little )?notification bell have i not read yet', q
+    ):
+        q = 'count unread notifications'
     match = re.fullmatch(
         r'(?P<verb>how many|count|do i have any|are there any|read|list|show)(?: me)? '
         r'(?:(?:my|the) )?(?P<unread>unread |new )?(?:notifications|alerts)(?: do i have| are there)?'
@@ -36,6 +46,11 @@ def answer(store, message):
     all_rows, unread = _saved_alerts(store)
     rows = unread if match['unread'] else all_rows
     summary = f'Notifications has {len(all_rows)} saved, including {len(unread)} unread.'
+    if badge:
+        if not unread:
+            return f'{summary} The notification bell shows no badge.'
+        label = '99+' if len(unread) > 99 else str(len(unread))
+        return f'{summary} The notification badge shows {label}.'
     if not rows or match['verb'] not in ('read', 'list', 'show'):
         return summary
     start = int(match['first'] or 1)

@@ -1,6 +1,9 @@
+from uuid import uuid4
+
 import pytest
 
 from bactologix import isolate_assistant, lucy_sample_inventory
+from bactologix.store import Store
 from bactologix.ui_backend import dispatch
 from test_native import workspace
 
@@ -18,6 +21,24 @@ def no_model(monkeypatch):
     def fail(*args, **kwargs):
         pytest.fail('This request must work offline without an LLM')
     monkeypatch.setattr(isolate_assistant, 'local_json', fail)
+
+
+@pytest.fixture(params=['offline', 'ollama'])
+def read_register(request, tmp_path, monkeypatch):
+    monkeypatch.setenv('BACTOLOGIX_CHANNEL', 'dev')
+    store = Store(tmp_path / 'register')
+    store.put('settings', 'lucy-chat-provider', request.param)
+    conversation = uuid4().hex
+
+    def read(message, context=None):
+        return dispatch(store, 'lucy_chat', {
+            'request_id': uuid4().hex, 'conversation_id': conversation, 'message': message,
+            'context': context or {}, 'snapshot': {'location': 'Activity', 'controls': []},
+            'history': [], 'plan_mode': request.param == 'ollama',
+            'workspace_guided': request.param == 'ollama',
+        })['lucy_reply']
+
+    return store, read
 
 
 @pytest.mark.parametrize('message', [
@@ -44,6 +65,67 @@ def test_filtered_count_is_not_the_total_and_count_updates(workspace):
     answer = lucy_sample_inventory.answer(workspace, 'How many hybrid samples?', {}, {}, [],
                                           intent_hint='count_samples')
     assert '1 registered sample' not in answer['text']
+
+
+@pytest.mark.parametrize('message', [
+    'What is the size of my sample register right now?',
+    'How many entries are already registered under Samples?',
+    'Give me the total in my sample register please.',
+])
+def test_register_count_paraphrases_use_the_live_register(read_register, message):
+    store, read = read_register
+    store.put('samples', 'Desk-01', {'id': 'Desk-01'})
+    store.put('runs', 'old-run', {'sample': {'id': 'Archive-01'}})
+    answer = read(message)
+    assert answer['text'] == 'You have 1 registered sample in this workspace.'
+    assert 'plan_review' not in answer
+    store.put('samples', 'Desk-02', {'id': 'Desk-02'})
+    assert read(message)['text'] == 'You have 2 registered samples in this workspace.'
+
+
+def test_named_membership_checks_only_registered_samples(read_register):
+    store, read = read_register
+    store.put('samples', 'Desk7123-C', {'id': 'Desk7123-C'})
+    store.put('runs', 'old-run', {'sample': {'id': 'Missing-7123'}})
+    ctx = {'sample': 'previous'}
+    found = read('Is desk7123-c in the registered sample list? Only check the register.', ctx)
+    absent = read('Is Missing-7123 registered here? Just check. Do not add or scan anything.', ctx)
+    assert found['text'] == 'Yes, Desk7123-C is registered in this workspace.'
+    assert absent['text'] == 'I found no registered sample with ID Missing-7123.'
+    assert found['context'] == absent['context'] == ctx
+    assert not store.jobs()
+
+
+def test_register_aliases_do_not_consume_filters_or_compound_actions(workspace):
+    for message in (
+        'How many entries are registered under Samples for this project?',
+        'What is the size of my hybrid sample register right now?',
+        'Give me the total in my sample register and then open Runs.',
+        'Is Desk7123-C in the registered sample list? If so, open it.',
+    ):
+        assert lucy_sample_inventory.read_inventory(workspace, message, {}) is None
+
+
+def test_ordinal_name_uses_exact_previously_displayed_order_without_selecting(read_register):
+    store, read = read_register
+    for sid in ('Desk-04', 'Desk-02', 'Desk-03'):
+        store.put('samples', sid, {'id': sid})
+    count = read('How many samples?', {'sample': 'Desk-04'})
+    missing_list = lucy_sample_inventory.read_inventory(store, 'What was the second name in that list?', count['context'])
+    assert missing_list is None
+    first_display = read('List them', count['context'])
+    assert first_display['text'].splitlines()[1:] == ['1. Desk-02', '2. Desk-03', '3. Desk-04']
+    store.put('samples', 'Desk-01', {'id': 'Desk-01'})
+    for message in (
+        'What was the second name in that list?',
+        'Remind me of entry number two, just its name.',
+        'What did you list immediately after the first name?',
+    ):
+        answer = read(message, first_display['context'])
+        assert answer['text'] == 'Desk-03'
+        assert answer['context']['sample'] == 'Desk-04'
+    other_list = dict(first_display['context'], choices=['Scan-05', 'Scan-06'], displayed_count=2)
+    assert lucy_sample_inventory.read_inventory(store, 'What was the second name in that list?', other_list) is None
 
 
 def test_sample_registration_navigates_and_stops_at_form(workspace):
