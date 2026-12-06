@@ -16,6 +16,17 @@ CID = re.compile(r'[a-fA-F0-9]{32}|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0
 SCREEN = re.compile(r'where am i|(?:what|which) (?:screen|page|view|tab)(?: am i (?:on|in)| is (?:this|open)| did i open lucy from)')
 SUBJECT = re.compile(r'(?:what|which) (report|run|draft|sample|isolate|sequence|job)(?: is (?:this|open|selected)| am i (?:on|viewing|looking at))')
 SELECTION = re.compile(r'\b(?:this|the current|the selected|the open) (?:one|sample|isolate|run|draft|report|sequence|job)\b', re.I)
+REPORT_QUESTION = re.compile(
+    r'what does (?:my|the|this)(?: open| selected| attached)? report say(?:\?'
+    r' i (?:have not|haven[’\']t) (?:selected|attached|selected or attached) a report)?'
+)
+REPORT_INSTRUCTIONS = 'Open a report, then type or choose “Read this report” to ask about it.'
+
+
+def report_instructions(question):
+    """Guide a report question that arrived outside the attached report flow."""
+    query = ' '.join(question.casefold().strip(' .!?').split())
+    return REPORT_INSTRUCTIONS if REPORT_QUESTION.fullmatch(query) else None
 
 
 def session_state(store, session):
@@ -149,7 +160,7 @@ def prepare(store, payload, state):
             state.pop('attachment', None)
             return reply('Left report questions.', report_attached=False)
         if op not in ('read', 'ask') or not viewer:
-            return reply('Open a report, then type or choose “Read this report” to ask about it.', report_attached=False)
+            return reply(REPORT_INSTRUCTIONS, report_attached=False)
         binding = state.get('attachment')
         if op == 'ask' and not binding:
             return reply('Type or choose “Read this report” so I can answer from the open report.', report_attached=False)

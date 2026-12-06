@@ -7,6 +7,12 @@ from .runs import dry_run_current, run_status
 
 
 DRAFTS = re.compile(r'(?:do (?:i|we) have|are there|list|show(?: me)?|check)(?: any| my| the| all| saved| current| pending| waiting)* drafts?(?: waiting)?(?: for (.+))?')
+DRAFT_COUNT = re.compile(
+    r'(?:how many (?:saved )?(?:run )?drafts (?:do (?:i|we) have|have (?:i|we) (?:got )?saved)(?: so far)?'
+    r'|are any of (?:my|our) drafts still around'
+    r'|anything (?:still )?sitting in (?:my|our) drafts(?: that (?:i|we) forgot about)?'
+    r'|tell me (?:whether|if) there are any (?:saved )?(?:run )?drafts(?: in (?:this|my|our) workspace)?)'
+)
 RUNS = re.compile(r'(?:check|list|show(?: me)?|find)(?: the| my| all)? (?:current )?runs for (.+)')
 SELECTED = re.compile(r'(?:(?:this|that|the selected|the current|my selected) (?:one|isolate|sample)|it)')
 FILTER = re.compile(r'\b(?:archived|completed|failed|cancelled|running|queued|validated|checked|today|yesterday|'
@@ -19,7 +25,7 @@ def answer(store, message, context, *, inferred_drafts=False):
     query = message.casefold().strip(' .!?')
     draft_request = DRAFTS.fullmatch(query)
     run_request = RUNS.fullmatch(query)
-    drafts = bool(draft_request or inferred_drafts)
+    drafts = bool(draft_request or DRAFT_COUNT.fullmatch(query) or inferred_drafts)
     target = draft_request[1] if draft_request else run_request[1] if run_request else None
     ctx = dict(context)
     pending = ctx.pop('run_lookup_choices', [])

@@ -25,6 +25,22 @@ FILTER = re.compile(r'\b(?:archived|completed|unregistered|missing|illumina|hybr
                     r'folder|directory|project|filtered|visible|page|today|yesterday|since|except|excluding|'
                     r'where|whose|with reads|starting with|begin with|start with|containing|matching)\b')
 FOLLOW_LIST = re.compile(r'(?:(?:can you |please )?(?:list|show|name) (?:them|their names)|which ones|what are (?:they|their names))')
+REGISTER_TOTAL = re.compile(
+    r'(?:please )?(?:(?:what is the (?:size|total) of|(?:give|show|tell) me the (?:total|count) (?:in|of)) '
+    r'(?:my|our|the) (?:sample|isolate) register(?: right now)?'
+    r'|how many entries are (?:already )?registered (?:under samples|in the samples register))(?: please)?'
+)
+REGISTER_MEMBERSHIP = re.compile(
+    r'is (?:(?:sample|isolate) )?(?P<id>[a-z0-9][a-z0-9_.-]{0,99}) '
+    r'(?:registered(?: here| in this workspace)?'
+    r'|in (?:samples|the (?:sample|isolate) register|the registered (?:sample|isolate) list))'
+    r'(?:\? (?:only check the register|just check(?:\. do not add or scan anything)?))?',
+    re.IGNORECASE | re.ASCII,
+)
+REGISTER_ORDER = 'displayed_register_order'
+ORDINAL_NAME = re.compile(r'what (?:was|is) the (first|second|third|fourth|fifth) name in (?:that|the) list')
+NUMBERED_NAME = re.compile(r'remind me of entry number (one|two|three|four|five|[0-9]{1,2}) just its name')
+NAME_AFTER = re.compile(r'what did you list immediately after the (first|second|third|fourth|fifth) name')
 
 
 def _normalize(message):
@@ -46,14 +62,17 @@ def registered_samples(store, context, *, list_names, include_read_modes=False, 
         else:
             total, = db.execute("SELECT COUNT(*) FROM items WHERE kind='samples'").fetchone()
             rows = db.execute(select + ' ORDER BY id COLLATE NOCASE, id LIMIT 50').fetchall() if list_names else []
-    ctx = {k: v for k, v in context.items() if k not in ('workspace_question', 'registration_goal')}
+    ctx = {k: v for k, v in context.items() if k not in ('workspace_question', 'registration_goal', REGISTER_ORDER)}
     ctx['last_lookup'] = 'registered_samples'
     noun = 'sample' if total == 1 else 'samples'
     text = (f'Registered inputs for {total} requested {noun}.' if sample_ids is not None
             else f'You have {total} registered {noun} in this workspace.')
     if list_names:
         ctx.pop('root', None)
-        ctx.update(kind='isolate', choices=[sid for sid, _ in rows], displayed_count=len(rows))
+        choices = [sid for sid, _ in rows]
+        ctx.update(kind='isolate', choices=choices, displayed_count=len(rows))
+        # Other workspace lists can replace choices without updating last_lookup.
+        ctx[REGISTER_ORDER] = choices
         if include_read_modes:
             from .lucy_answers import MODES
         for index, (sid, mode) in enumerate(rows, 1):
@@ -68,11 +87,40 @@ def registered_samples(store, context, *, list_names, include_read_modes=False, 
     return result
 
 
+def _read_displayed_name(query, context):
+    choices = context.get(REGISTER_ORDER)
+    if (context.get('last_lookup') != 'registered_samples' or context.get('kind') != 'isolate'
+            or context.get('root') or not isinstance(choices, list) or choices != context.get('choices')
+            or len(choices) != context.get('displayed_count') or not all(isinstance(s, str) for s in choices)):
+        return None
+    if match := ORDINAL_NAME.fullmatch(query):
+        number = ('first', 'second', 'third', 'fourth', 'fifth').index(match[1]) + 1
+    elif match := NUMBERED_NAME.fullmatch(query):
+        number = int(match[1]) if match[1].isdigit() else ('one', 'two', 'three', 'four', 'five').index(match[1]) + 1
+    elif match := NAME_AFTER.fullmatch(query):
+        number = ('first', 'second', 'third', 'fourth', 'fifth').index(match[1]) + 2
+    else:
+        return None
+    text = choices[number - 1] if 1 <= number <= len(choices) else f'The displayed sample list has {len(choices)} entries.'
+    return {'text': text, 'context': context}
+
+
 def read_inventory(store, message, context, *, intent_hint=None):
+    if intent_hint is None:
+        membership = REGISTER_MEMBERSHIP.fullmatch(' '.join(message.strip(' .?!').split()))
+        if membership:
+            sample_id = membership['id']
+            with store.connect() as db:
+                row = db.execute("SELECT id FROM items WHERE kind='samples' AND id = ? COLLATE NOCASE "
+                                 "ORDER BY id != ?, id LIMIT 1", (sample_id, sample_id)).fetchone()
+            text = (f'Yes, {row[0]} is registered in this workspace.' if row
+                    else f'I found no registered sample with ID {sample_id}.')
+            return {'text': text, 'context': context}
     query = _normalize(message)
     words = {COUNT_SPELLINGS.get(word, word) for word in query.split()}
-    count = (bool(COUNT.search(query)) and bool(words & {'samples', 'sample', 'isolates', 'isolate'})
-             and words <= COUNT_WORDS)
+    count = (REGISTER_TOTAL.fullmatch(query) is not None
+             or (bool(COUNT.search(query)) and bool(words & {'samples', 'sample', 'isolates', 'isolate'})
+                 and words <= COUNT_WORDS))
     if intent_hint == 'count_samples':
         if FILTER.search(query):
             return {'text': 'I can give the total for all registered samples. Which subset do you need?',
@@ -83,6 +131,8 @@ def read_inventory(store, message, context, *, intent_hint=None):
         # The Samples page uses this same register. Scanned folders and run
         # records can have different membership and never contribute to this count.
         return registered_samples(store, context, list_names=list_names)
+    if intent_hint is None:
+        return _read_displayed_name(query, context)
 
 
 def answer(store, message, context, snapshot, history, *, intent_hint=None):

@@ -87,3 +87,14 @@ def test_plan_receives_safe_origin_while_control_snapshot_keeps_live_target(stor
     chat(store, session, cid, 'look at it', origin, plan_mode=True, snapshot=live)
     assert heard[0]['context']['sample'] == 'sample-two'
     assert heard[0]['snapshot'] == {**live, 'aware_origin':{'page':'samples','dialog':'isolate','sample_id':'sample-two'}}
+
+
+@pytest.mark.parametrize('plan_mode', [False, True])
+def test_unattached_report_question_explains_how_to_select_report(store, monkeypatch, plan_mode):
+    monkeypatch.setattr(lucy_plan_model, 'propose', lambda *a, **kw: pytest.fail('unintended planner dispatch'))
+    answer = chat(store, {}, uuid4().hex,
+                  'What does my open report say? I have not selected or attached a report.',
+                  {'page': 'jobs'}, plan_mode=plan_mode)
+    assert answer['text'] == lucy_aware.REPORT_INSTRUCTIONS
+    assert 'plan_review' not in answer
+    assert lucy_aware.report_instructions('What does my report say and then start the run?') is None

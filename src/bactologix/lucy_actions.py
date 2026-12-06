@@ -67,8 +67,8 @@ def handle(store, payload, make_drafts):
         context = payload['context']
     if (getattr(store, 'channel', None) == 'dev' and not payload.get('history')
             and not payload.get('guided') and not payload.get('report_op')):
-        from . import lucy_workspace_reads
-        text = lucy_workspace_reads.answer(store, message)
+        from . import lucy_aware, lucy_workspace_reads
+        text = lucy_workspace_reads.answer(store, message) or lucy_aware.report_instructions(message)
         if text is not None:
             routed('workspace_read', {'text': text})
             return {'lucy_reply': {'text': text, 'context': context, 'screen_observation': True}, 'keep_modal': True}
